@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    One stacked ladder: every enlisted rank has lower seniority than every officer rank.
+    All seniorities sit below the Empire's knight (300) so an Empire noble reads as a noble first.
+    No award/lost thoughts: rituals give their own thoughts, and discharge must stay quiet.
+    Titles change only through our code (default no-op award worker + ceremony quest suppressed).
+  -->
+
+  <RoyalTitleDef Abstract="True" Name="PMC_RankBase">
+    <tags>
+      <li>PMC_Rank</li>
+    </tags>
+    <canBeInherited>false</canBeInherited>
+    <changeHeirQuestPoints>0</changeHeirQuestPoints>
+    <maxPsylinkLevel>0</maxPsylinkLevel>
+    <allowDignifiedMeditationFocus>false</allowDignifiedMeditationFocus>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef Abstract="True" Name="PMC_EnlistedRankBase" ParentName="PMC_RankBase">
+    <modExtensions>
+      <li Class="PMC.RankExtension">
+        <track>Enlisted</track>
+      </li>
+    </modExtensions>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef Abstract="True" Name="PMC_NCORankBase" ParentName="PMC_EnlistedRankBase">
+    <bedroomRequirements>
+      <li Class="RoomRequirement_Area">
+        <area>9</area>
+      </li>
+    </bedroomRequirements>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef Abstract="True" Name="PMC_OfficerRankBase" ParentName="PMC_RankBase">
+    <bedroomRequirements>
+      <li Class="RoomRequirement_Area">
+        <area>16</area>
+      </li>
+      <li Class="RoomRequirement_TerrainWithTags">
+        <labelKey>RoomRequirementAllFloored</labelKey>
+        <tags>
+          <li>Floor</li>
+          <li>FineFloor</li>
+        </tags>
+      </li>
+    </bedroomRequirements>
+  </RoyalTitleDef>
+
+  <!-- ===================== Enlisted track ===================== -->
+
+  <RoyalTitleDef ParentName="PMC_EnlistedRankBase">
+    <defName>PMC_Private</defName>
+    <label>private</label>
+    <description>The entry rank of the company. A private has signed the contract, drawn their kit and is learning what the company expects.</description>
+    <seniority>20</seniority>
+    <favorCost>1</favorCost>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef ParentName="PMC_EnlistedRankBase">
+    <defName>PMC_Corporal</defName>
+    <label>corporal</label>
+    <description>A soldier trusted to lead a fire team. Corporals keep the privates moving and pass orders down the line.</description>
+    <seniority>40</seniority>
+    <favorCost>4</favorCost>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef ParentName="PMC_NCORankBase">
+    <defName>PMC_Sergeant</defName>
+    <label>sergeant</label>
+    <description>A senior non-commissioned officer who runs a squad day to day. Sergeants expect a room of their own.</description>
+    <seniority>60</seniority>
+    <favorCost>6</favorCost>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef ParentName="PMC_NCORankBase">
+    <defName>PMC_SergeantMajor</defName>
+    <label>sergeant major</label>
+    <description>The most senior enlisted rank. A sergeant major keeps discipline across the whole unit. Going further requires a commission.</description>
+    <seniority>80</seniority>
+    <favorCost>8</favorCost>
+  </RoyalTitleDef>
+
+  <!-- ===================== Officer track ===================== -->
+
+  <RoyalTitleDef ParentName="PMC_OfficerRankBase">
+    <defName>PMC_SecondLieutenant</defName>
+    <label>second lieutenant</label>
+    <description>A newly commissioned officer. Second lieutenants take command of a small detachment and answer to HQ for it.</description>
+    <seniority>120</seniority>
+    <favorCost>10</favorCost>
+    <modExtensions>
+      <li Class="PMC.RankExtension">
+        <track>Officer</track>
+        <commandPoints>3</commandPoints>
+      </li>
+    </modExtensions>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef ParentName="PMC_OfficerRankBase">
+    <defName>PMC_Lieutenant</defName>
+    <label>lieutenant</label>
+    <description>An experienced junior officer, trusted with a platoon and with planning its operations.</description>
+    <seniority>150</seniority>
+    <favorCost>12</favorCost>
+    <modExtensions>
+      <li Class="PMC.RankExtension">
+        <track>Officer</track>
+        <commandPoints>4</commandPoints>
+      </li>
+    </modExtensions>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef ParentName="PMC_OfficerRankBase">
+    <defName>PMC_Captain</defName>
+    <label>captain</label>
+    <description>A company-grade commander. Captains run a field unit and its contracts on HQ's behalf.</description>
+    <seniority>180</seniority>
+    <favorCost>14</favorCost>
+    <modExtensions>
+      <li Class="PMC.RankExtension">
+        <track>Officer</track>
+        <commandPoints>5</commandPoints>
+      </li>
+    </modExtensions>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef ParentName="PMC_OfficerRankBase">
+    <defName>PMC_Major</defName>
+    <label>major</label>
+    <description>A field-grade officer who coordinates several units and speaks for HQ in the region.</description>
+    <seniority>220</seniority>
+    <favorCost>16</favorCost>
+    <modExtensions>
+      <li Class="PMC.RankExtension">
+        <track>Officer</track>
+        <commandPoints>6</commandPoints>
+      </li>
+    </modExtensions>
+  </RoyalTitleDef>
+
+  <RoyalTitleDef ParentName="PMC_OfficerRankBase">
+    <defName>PMC_Colonel</defName>
+    <label>colonel</label>
+    <description>The senior field commander of the company. Few officers ever reach this rank, and none without HQ's direct approval.</description>
+    <seniority>260</seniority>
+    <favorCost>20</favorCost>
+    <modExtensions>
+      <li Class="PMC.RankExtension">
+        <track>Officer</track>
+        <commandPoints>7</commandPoints>
+      </li>
+    </modExtensions>
+  </RoyalTitleDef>
+
+</Defs>

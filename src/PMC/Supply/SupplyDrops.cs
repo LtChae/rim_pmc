@@ -1,0 +1,151 @@
+using System.Collections.Generic;
+using System.Linq;
+using RimWorld;
+using Verse;
+
+namespace PMC
+{
+    /// <summary>
+    /// Entitlement, not shipments: HQ computes the authorized stock from headcount and drop-pods only the
+    /// shortfall to a supply beacon. Followers are never counted.
+    /// </summary>
+    public static class SupplyDrops
+    {
+        /// <summary>Scales every shortfall. Phase 4 ties this to the unit's standing; fixed for now.</summary>
+        public static float StandingFactor => 1f;
+
+        /// <summary>Delivers to every player home map that has a beacon. Returns the number of items dropped.</summary>
+        public static int DeliverAll(bool sendLetter = true, bool instant = false)
+        {
+            List<Map> beaconMaps = Find.Maps.Where(m => m.IsPlayerHome && Beacon(m) != null).ToList();
+            if (beaconMaps.Count == 0)
+                return 0;
+
+            // Members are counted where they are; anyone off-map (caravans, deployments) counts for the first beacon map.
+            var headcount = new Dictionary<Map, int>();
+            foreach (Map map in beaconMaps)
+                headcount[map] = 0;
+            foreach (Pawn pawn in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction)
+            {
+                if (!Membership.CountsTowardCapacity(pawn))
+                    continue;
+                Map map = pawn.MapHeld;
+                if (map == null || !headcount.ContainsKey(map))
+                    map = beaconMaps[0];
+                headcount[map]++;
+            }
+
+            int total = 0;
+            foreach (Map map in beaconMaps)
+                total += Deliver(map, headcount[map], sendLetter, instant);
+            return total;
+        }
+
+        public static Building Beacon(Map map)
+        {
+            List<Building> beacons = map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_SupplyBeacon);
+            return beacons.Count > 0 ? beacons[0] : null;
+        }
+
+        /// <param name="instant">Place items directly instead of by drop pod (self-test).</param>
+        private static int Deliver(Map map, int members, bool sendLetter, bool instant)
+        {
+            if (members <= 0)
+                return 0;
+            Dictionary<ThingDef, int> stock = CountIssuedStock(map);
+            var things = new List<Thing>();
+            foreach (SupplyEntry line in Entitlement.Lines)
+            {
+                int authorized = GenMath.RoundRandom(line.perMember * members);
+                stock.TryGetValue(line.thing, out int have);
+                int shortfall = GenMath.RoundRandom((authorized - have) * StandingFactor);
+                if (shortfall > 0)
+                    MakeThings(line, shortfall, things);
+            }
+            if (things.Count == 0)
+                return 0;
+
+            Building beacon = Beacon(map);
+            if (!DropCellFinder.TryFindDropSpotNear(beacon.Position, map, out IntVec3 cell, allowFogged: false, canRoofPunch: false))
+                cell = DropCellFinder.TradeDropSpot(map);
+            int count = things.Sum(t => t.stackCount);
+            if (instant)
+            {
+                foreach (Thing thing in things)
+                    GenPlace.TryPlaceThing(thing, cell, map, ThingPlaceMode.Near);
+            }
+            else
+            {
+                DropPodUtility.DropThingGroupsNear(cell, map, new List<List<Thing>> { things }, forbid: false, canRoofPunch: false, faction: PMCFaction.Faction);
+            }
+            if (sendLetter)
+            {
+                Find.LetterStack.ReceiveLetter("PMC_SupplyDropLabel".Translate(), "PMC_SupplyDropText".Translate(members, Summary(things)),
+                    LetterDefOf.PositiveEvent, new TargetInfo(cell, map));
+            }
+            PMCMod.Debug($"supply drop on {map}: {count} items for {members} members");
+            return count;
+        }
+
+        private static void MakeThings(SupplyEntry line, int count, List<Thing> into)
+        {
+            while (count > 0)
+            {
+                Thing thing = ThingMaker.MakeThing(line.thing, line.stuff ?? (line.thing.MadeFromStuff ? GenStuff.DefaultStuffFor(line.thing) : null));
+                thing.stackCount = System.Math.Min(count, line.thing.stackLimit);
+                thing.TryGetComp<CompQuality>()?.SetQuality(QualityCategory.Normal, ArtGenerationContext.Outsider);
+                CompIssued.MarkIssued(thing);
+                count -= thing.stackCount;
+                into.Add(thing);
+            }
+        }
+
+        /// <summary>Issued items already held by the unit on this map: on the ground, worn, equipped and carried.</summary>
+        public static Dictionary<ThingDef, int> CountIssuedStock(Map map)
+        {
+            var stock = new Dictionary<ThingDef, int>();
+            void Add(Thing t)
+            {
+                if (t == null || !CompIssued.IsIssued(t))
+                    return;
+                stock.TryGetValue(t.def, out int n);
+                stock[t.def] = n + t.stackCount;
+            }
+
+            foreach (SupplyEntry line in Entitlement.Lines)
+            {
+                foreach (Thing t in map.listerThings.ThingsOfDef(line.thing))
+                    Add(t);
+            }
+            foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned)
+            {
+                if (pawn.Faction == null || !pawn.Faction.IsPlayer || !pawn.RaceProps.Humanlike)
+                    continue;
+                if (pawn.apparel != null)
+                {
+                    foreach (Apparel a in pawn.apparel.WornApparel)
+                        Add(a);
+                }
+                if (pawn.equipment != null)
+                {
+                    foreach (ThingWithComps eq in pawn.equipment.AllEquipmentListForReading)
+                        Add(eq);
+                }
+                if (pawn.inventory != null)
+                {
+                    foreach (Thing t in pawn.inventory.innerContainer)
+                        Add(t);
+                }
+                Add(pawn.carryTracker?.CarriedThing);
+            }
+            return stock;
+        }
+
+        private static string Summary(List<Thing> things)
+        {
+            return string.Join("\n", things
+                .GroupBy(t => t.def)
+                .Select(g => "  - " + g.Key.LabelCap + " x" + g.Sum(t => t.stackCount)));
+        }
+    }
+}

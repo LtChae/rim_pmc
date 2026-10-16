@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Placeholder graphic references a vanilla texPath until original art exists. -->
+  <ThingDef ParentName="BuildingBase">
+    <defName>PMC_SupplyBeacon</defName>
+    <label>supply drop beacon</label>
+    <description>A homing beacon for company supply drops. HQ tops the unit's issued stock up to its authorized level on a schedule, and drops the shortfall near this beacon. Camp followers are not counted. Needs open sky nearby.</description>
+    <thingClass>Building</thingClass>
+    <graphicData>
+      <texPath>Things/Building/Misc/DropBeacon</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <color>(150,155,110)</color>
+      <shadowData>
+        <volume>(0.3, 0.2, 0.3)</volume>
+        <offset>(0,0,-0.1)</offset>
+      </shadowData>
+      <damageData>
+        <rect>(0.2,0.2,0.6,0.6)</rect>
+      </damageData>
+    </graphicData>
+    <altitudeLayer>Building</altitudeLayer>
+    <minifiedDef>MinifiedThing</minifiedDef>
+    <thingCategories>
+      <li>BuildingsMisc</li>
+    </thingCategories>
+    <statBases>
+      <MaxHitPoints>75</MaxHitPoints>
+      <WorkToBuild>600</WorkToBuild>
+      <Flammability>0.5</Flammability>
+      <Mass>5</Mass>
+    </statBases>
+    <fillPercent>0.15</fillPercent>
+    <pathCost>14</pathCost>
+    <rotatable>false</rotatable>
+    <costList>
+      <Steel>30</Steel>
+      <ComponentIndustrial>1</ComponentIndustrial>
+    </costList>
+    <building>
+      <destroySound>BuildingDestroyed_Metal_Small</destroySound>
+    </building>
+    <designationCategory>Misc</designationCategory>
+    <uiOrder>2210</uiOrder>
+  </ThingDef>
+
+  <!-- What HQ authorizes per counted member (soldiers and officers, never followers). Numbers are placeholders. -->
+  <PMC.SupplyEntitlementDef>
+    <defName>PMC_StandardEntitlement</defName>
+    <intervalDays>5</intervalDays>
+    <ceRoundsPerWeapon>150</ceRoundsPerWeapon>
+    <entries>
+      <li>
+        <thing>PMC_Ration</thing>
+        <perMember>10</perMember>
+      </li>
+      <li>
+        <thing>Apparel_CollarShirt</thing>
+        <stuff>Cloth</stuff>
+      </li>
+      <li>
+        <thing>Apparel_Pants</thing>
+        <stuff>Cloth</stuff>
+      </li>
+      <li>
+        <thing>Apparel_FlakVest</thing>
+      </li>
+      <li>
+        <thing>Apparel_SimpleHelmet</thing>
+        <stuff>Steel</stuff>
+      </li>
+      <li>
+        <thing>Gun_AssaultRifle</thing>
+      </li>
+      <li>
+        <thing>MedicineIndustrial</thing>
+        <perMember>2</perMember>
+      </li>
+    </entries>
+  </PMC.SupplyEntitlementDef>
+
+</Defs>

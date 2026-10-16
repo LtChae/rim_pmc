@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <GoodwillSituationDef>
+    <defName>PMC_UnderContract</defName>
+    <label>under contract</label>
+    <workerClass>PMC.GoodwillSituationWorker_UnderContract</workerClass>
+  </GoodwillSituationDef>
+
+</Defs>

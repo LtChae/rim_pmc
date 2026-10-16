@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <FactionDef ParentName="FactionBase">
+    <defName>PMC_Company</defName>
+    <label>private military company</label>
+    <description>A contract military corporation. It keeps field units supplied with rations, uniforms and arms, and in return expects them to hold ground, run patrols and take contracts wherever HQ sends them.\n\nThe company ranks its people on a strict enlisted and officer ladder, and pays in Performance: a record of merit that buys promotion and support.</description>
+    <pawnSingular>contractor</pawnSingular>
+    <pawnsPlural>contractors</pawnsPlural>
+    <categoryTag>Outlander</categoryTag>
+    <listOrderPriority>35</listOrderPriority>
+    <settlementGenerationWeight>0.5</settlementGenerationWeight>
+    <requiredCountAtGameStart>1</requiredCountAtGameStart>
+    <maxConfigurableAtWorldCreation>1</maxConfigurableAtWorldCreation>
+    <configurationListOrderPriority>75</configurationListOrderPriority>
+    <canSiege>false</canSiege>
+    <canStageAttacks>false</canStageAttacks>
+    <leaderTitle>managing director</leaderTitle>
+    <royalFavorLabel>Performance</royalFavorLabel>
+    <royalFavorIconPath>UI/Icons/RoyalFavor</royalFavorIconPath>
+    <royalTitleTags>
+      <li>PMC_Rank</li>
+    </royalTitleTags>
+    <factionIconPath>World/WorldObjects/Expanding/Town</factionIconPath>
+    <settlementTexturePath>World/WorldObjects/DefaultSettlement</settlementTexturePath>
+    <techLevel>Industrial</techLevel>
+    <factionNameMaker>PMC_NamerFaction</factionNameMaker>
+    <settlementNameMaker>NamerSettlementOutlander</settlementNameMaker>
+    <allowedCultures><li>Rustican</li></allowedCultures>
+    <classicIdeo>true</classicIdeo>
+    <backstoryFilters>
+      <li>
+        <categories>
+          <li>Outlander</li>
+        </categories>
+        <commonality>0.8</commonality>
+      </li>
+      <li>
+        <categories>
+          <li>Offworld</li>
+        </categories>
+        <commonality>0.2</commonality>
+      </li>
+    </backstoryFilters>
+    <colorSpectrum>
+      <li>(0.42, 0.45, 0.30)</li>
+      <li>(0.55, 0.52, 0.36)</li>
+    </colorSpectrum>
+    <allowedArrivalTemperatureRange>-40~45</allowedArrivalTemperatureRange>
+    <fixedLeaderKinds>
+      <li>PMC_Director</li>
+    </fixedLeaderKinds>
+    <caravanTraderKinds>
+      <li>Caravan_Outlander_CombatSupplier</li>
+    </caravanTraderKinds>
+    <baseTraderKinds>
+      <li>Base_Outlander_Standard</li>
+    </baseTraderKinds>
+    <maxPawnCostPerTotalPointsCurve>
+      <points>
+        <li>(0, 50)</li>
+        <li>(700, 100)</li>
+        <li>(1300, 150)</li>
+        <li>(100000, 10000)</li>
+      </points>
+    </maxPawnCostPerTotalPointsCurve>
+    <pawnGroupMakers>
+      <li>
+        <kindDef>Combat</kindDef>
+        <options>
+          <PMC_Contractor>10</PMC_Contractor>
+          <PMC_Marksman>3</PMC_Marksman>
+          <PMC_Veteran>4</PMC_Veteran>
+        </options>
+      </li>
+      <li>
+        <kindDef>Peaceful</kindDef>
+        <options>
+          <PMC_Contractor>10</PMC_Contractor>
+          <PMC_Veteran>2</PMC_Veteran>
+        </options>
+      </li>
+      <li>
+        <kindDef>Trader</kindDef>
+        <traders>
+          <Town_Trader>1</Town_Trader>
+        </traders>
+        <carriers>
+          <Muffalo>6</Muffalo>
+          <Dromedary>4</Dromedary>
+        </carriers>
+        <guards>
+          <PMC_Contractor>10</PMC_Contractor>
+          <PMC_Veteran>3</PMC_Veteran>
+        </guards>
+      </li>
+      <li>
+        <kindDef>Settlement</kindDef>
+        <options>
+          <PMC_Contractor>10</PMC_Contractor>
+          <PMC_Marksman>3</PMC_Marksman>
+          <PMC_Veteran>5</PMC_Veteran>
+        </options>
+      </li>
+    </pawnGroupMakers>
+    <disallowedRaidAgeRestrictions>
+      <li MayRequire="Ludeon.RimWorld.Biotech">Children</li>
+    </disallowedRaidAgeRestrictions>
+  </FactionDef>
+
+  <RulePackDef>
+    <defName>PMC_NamerFaction</defName>
+    <rulePack>
+      <rulesStrings>
+        <li>r_name->[prefix] [suffix]</li>
+        <li>r_name->[prefix] [noun] [suffix]</li>
+        <li>prefix->Ironline</li>
+        <li>prefix->Greywatch</li>
+        <li>prefix->Bastion</li>
+        <li>prefix->Northgate</li>
+        <li>prefix->Redcliff</li>
+        <li>prefix->Vantage</li>
+        <li>prefix->Steelmark</li>
+        <li>noun->Security</li>
+        <li>noun->Defense</li>
+        <li>noun->Tactical</li>
+        <li>noun->Logistics</li>
+        <li>suffix->Group</li>
+        <li>suffix->Solutions</li>
+        <li>suffix->Contracting</li>
+        <li>suffix->Services</li>
+        <li>suffix->Holdings</li>
+      </rulesStrings>
+    </rulePack>
+  </RulePackDef>
+
+</Defs>

@@ -1,0 +1,90 @@
+using LudeonTK;
+using RimWorld;
+using Verse;
+
+namespace PMC
+{
+    /// <summary>Dev-mode tools under Debug actions → Rim PMC.</summary>
+    public static class PMCDebugActions
+    {
+        private const string Category = "Rim PMC";
+
+        [DebugAction(Category, "Enlist (reinstate if stored)", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void Enlist(Pawn p)
+        {
+            AcceptanceReport report = Membership.CanEnlist(p);
+            if (!report.Accepted)
+            {
+                Messages.Message(report.Reason ?? "cannot enlist", MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            MembershipActions.Enlist(p);
+        }
+
+        [DebugAction(Category, "Make officer (2Lt)", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void MakeOfficer(Pawn p)
+        {
+            if (p.royalty != null && p.Faction == Faction.OfPlayer)
+                MembershipActions.SetRank(p, PMC_DefOf.PMC_SecondLieutenant);
+        }
+
+        [DebugAction(Category, "Promote one rank", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void Promote(Pawn p)
+        {
+            if (!MembershipActions.Promote(p))
+                Messages.Message("not promotable (no next rank, gate, or not enough Performance)", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "+10 Performance", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void AddPerformance(Pawn p)
+        {
+            Faction pmc = PMCFaction.Faction;
+            if (pmc != null && p.royalty != null)
+                p.royalty.GainFavor(pmc, 10);
+        }
+
+        [DebugAction(Category, "-5 Performance", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void RemovePerformance(Pawn p)
+        {
+            Faction pmc = PMCFaction.Faction;
+            if (pmc != null && p.royalty != null)
+                p.royalty.GainFavor(pmc, -5);
+        }
+
+        [DebugAction(Category, "Discharge (honorable)", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void DischargeHonorable(Pawn p) => MembershipActions.DischargeHonorable(p);
+
+        [DebugAction(Category, "Discharge (dishonorable)", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void DischargeDishonorable(Pawn p) => MembershipActions.DischargeDishonorable(p);
+
+        [DebugAction(Category, "Run self-test (changes this colony!)", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void SelfTest() => PMCSelfTest.Run();
+
+        [DebugAction(Category, "Supply drop now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void SupplyDropNow()
+        {
+            int count = SupplyDrops.DeliverAll();
+            if (count == 0)
+                Messages.Message("no shortfall, no beacon, or no members", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Log capacity", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void LogCapacity()
+        {
+            Log.Message($"[PMC] capacity {Capacity.Used()}/{Capacity.Total()}, next supply in {PMCGameComponent.Instance?.TicksUntilSupply.ToStringTicksToPeriod()}");
+        }
+
+        [DebugAction(Category, "Log PMC status", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void LogStatus(Pawn p)
+        {
+            Faction pmc = PMCFaction.Faction;
+            RoyalTitleDef rank = Membership.RankOf(p);
+            DischargeRecord record = PMCGameComponent.Instance?.PeekDischargeRecord(p);
+            Log.Message($"[PMC] {p}: status={Membership.Status(p)} rank={rank?.defName ?? "none"} " +
+                        $"performance={(pmc != null ? p.royalty?.GetFavor(pmc) : null)} " +
+                        $"conceited={p.royalty?.GetCurrentTitleInFaction(pmc)?.conceited} " +
+                        $"food={p.foodRestriction?.CurrentFoodPolicy?.label} apparel={p.outfits?.CurrentApparelPolicy?.label} " +
+                        $"stored={(record != null ? record.rank.defName + "/" + record.performance : "none")}");
+        }
+    }
+}

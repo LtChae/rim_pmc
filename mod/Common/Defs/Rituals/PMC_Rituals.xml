@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    Unit rituals. Hidden, classic Precept_Rituals: every ideo (including the hidden one each faction gets
+    without Ideology) carries them, so they work with Royalty alone. Started from the gizmo the game adds
+    to any PMC_Flagpole (alwaysStartAnytime + obligation target filter).
+  -->
+
+  <!-- ========================= Shared ========================= -->
+
+  <RitualObligationTargetFilterDef>
+    <defName>PMC_UnitColors</defName>
+    <workerClass>RitualObligationTargetWorker_ThingDef</workerClass>
+    <thingDefs>
+      <li>PMC_Flagpole</li>
+    </thingDefs>
+  </RitualObligationTargetFilterDef>
+
+  <DutyDef>
+    <defName>PMC_AddressTroops</defName>
+    <hook>HighPriority</hook>
+    <socialModeMax>Off</socialModeMax>
+    <thinkNode Class="ThinkNode_Priority">
+      <subNodes>
+        <li Class="JobGiver_GotoTravelDestination">
+          <exactCell>true</exactCell>
+          <locomotionUrgency>Jog</locomotionUrgency>
+          <ritualTagOnArrival>Arrived</ritualTagOnArrival>
+        </li>
+        <li Class="ThinkNode_ConditionalAtDutyLocation">
+          <subNodes>
+            <li Class="JobGiver_GiveSpeechFacingTarget">
+              <soundDefMale>Speech_Throne_Male</soundDefMale>
+              <soundDefFemale>Speech_Throne_Female</soundDefFemale>
+            </li>
+          </subNodes>
+        </li>
+      </subNodes>
+    </thinkNode>
+  </DutyDef>
+
+  <!-- ========================= Enlistment ========================= -->
+
+  <PreceptDef>
+    <defName>PMC_Enlistment</defName>
+    <label>enlistment ceremony</label>
+    <description>An officer swears a camp follower into the unit at the colors. The recruit signs on as a private. A well-attended ceremony led by a persuasive officer leaves the recruit proud to serve.</description>
+    <issue>Ritual</issue>
+    <preceptClass>Precept_Ritual</preceptClass>
+    <visible>false</visible>
+    <classic>true</classic>
+    <countsTowardsPreceptLimit>false</countsTowardsPreceptLimit>
+    <selectionWeight>1.0</selectionWeight>
+    <ritualPatternBase>PMC_Enlistment</ritualPatternBase>
+    <iconPath>UI/Icons/Rituals/AnytimeRitual</iconPath>
+    <usesIdeoVisualEffects>false</usesIdeoVisualEffects>
+    <mergeRitualGizmosFromAllIdeos>true</mergeRitualGizmosFromAllIdeos>
+    <useRepeatPenalty>false</useRepeatPenalty>
+    <showRitualFloatMenuOption>false</showRitualFloatMenuOption>
+  </PreceptDef>
+
+  <RitualPatternDef>
+    <defName>PMC_Enlistment</defName>
+    <ritualOnlyForIdeoMembers>false</ritualOnlyForIdeoMembers>
+    <ritualBehavior>PMC_Enlistment</ritualBehavior>
+    <ritualTargetFilter>SelectedThing</ritualTargetFilter>
+    <ritualObligationTargetFilter>PMC_UnitColors</ritualObligationTargetFilter>
+    <ritualOutcomeEffect>PMC_Enlistment</ritualOutcomeEffect>
+    <playsIdeoMusic>false</playsIdeoMusic>
+    <alwaysStartAnytime>true</alwaysStartAnytime>
+    <showIdeoIconsInDialog>false</showIdeoIconsInDialog>
+  </RitualPatternDef>
+
+  <RitualBehaviorDef>
+    <defName>PMC_Enlistment</defName>
+    <durationTicks>3000</durationTicks>
+    <letterTitle>Enlistment ceremony</letterTitle>
+    <letterText>{OFFICER_labelShort} is swearing {CANDIDATE_labelShort} into the unit.</letterText>
+    <spectatorsLabel>Witnesses</spectatorsLabel>
+    <spectatorGerund>witness</spectatorGerund>
+    <roles>
+      <li Class="PMC.RitualRole_PMCOfficer">
+        <label>presiding officer</label>
+        <missingDesc>an officer of the unit</missingDesc>
+        <id>officer</id>
+        <required>true</required>
+        <maxCount>1</maxCount>
+        <countsAsParticipant>false</countsAsParticipant>
+        <allowChild>false</allowChild>
+        <usedSkill>Social</usedSkill>
+        <mustBeAbleToReachTarget>true</mustBeAbleToReachTarget>
+      </li>
+      <li Class="PMC.RitualRole_EnlistCandidate">
+        <label>recruit</label>
+        <missingDesc>a camp follower to enlist</missingDesc>
+        <id>candidate</id>
+        <required>true</required>
+        <maxCount>1</maxCount>
+        <countsAsParticipant>false</countsAsParticipant>
+        <allowChild>false</allowChild>
+        <mustBeAbleToReachTarget>true</mustBeAbleToReachTarget>
+      </li>
+    </roles>
+    <stages>
+      <li>
+        <defaultDuty>Spectate</defaultDuty>
+        <endTriggers>
+          <li Class="StageEndTrigger_RolesArrived">
+            <roleIds>
+              <li>officer</li>
+              <li>candidate</li>
+            </roleIds>
+          </li>
+        </endTriggers>
+        <roleBehaviors>
+          <li>
+            <roleId>officer</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_BesideThing" />
+            </customPositions>
+          </li>
+          <li>
+            <roleId>candidate</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_InFrontThingCenter" />
+            </customPositions>
+          </li>
+        </roleBehaviors>
+      </li>
+      <li>
+        <defaultDuty>Spectate</defaultDuty>
+        <endTriggers>
+          <li Class="StageEndTrigger_DurationPercentage">
+            <percentage>1.0</percentage>
+          </li>
+        </endTriggers>
+        <roleBehaviors>
+          <li>
+            <roleId>officer</roleId>
+            <dutyDef>PMC_AddressTroops</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_BesideThing" />
+            </customPositions>
+          </li>
+          <li>
+            <roleId>candidate</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_InFrontThingCenter" />
+            </customPositions>
+          </li>
+        </roleBehaviors>
+        <visualEffectDef>Speech</visualEffectDef>
+      </li>
+    </stages>
+  </RitualBehaviorDef>
+
+  <RitualOutcomeEffectDef>
+    <defName>PMC_Enlistment</defName>
+    <description>The recruit becomes a private of the unit. Ceremony quality decides how the recruit feels about it.</description>
+    <workerClass>PMC.RitualOutcomeEffectWorker_Enlist</workerClass>
+    <allowAttachableOutcome>false</allowAttachableOutcome>
+    <givesDevelopmentPoints>false</givesDevelopmentPoints>
+    <startingQuality>0.2</startingQuality>
+    <comps>
+      <li Class="RitualOutcomeComp_PawnSkill">
+        <label>{PAWN_labelShort}'s social skill</label>
+        <labelAbstract>officer's social skill</labelAbstract>
+        <roleId>officer</roleId>
+        <skillDef>Social</skillDef>
+        <curve>
+          <points>
+            <li>(0, 0)</li>
+            <li>(6, 0.15)</li>
+            <li>(12, 0.3)</li>
+            <li>(20, 0.4)</li>
+          </points>
+        </curve>
+      </li>
+      <li Class="RitualOutcomeComp_ParticipantCount">
+        <label>witness count</label>
+        <curve>
+          <points>
+            <li>(0, 0)</li>
+            <li>(3, 0.15)</li>
+            <li>(8, 0.3)</li>
+          </points>
+        </curve>
+      </li>
+    </comps>
+    <outcomeChances>
+      <li>
+        <label>Perfunctory</label>
+        <chance>0.4</chance>
+        <positivityIndex>-1</positivityIndex>
+        <description>The {0} was a hurried affair. The recruit signed the papers and not much more.</description>
+      </li>
+      <li>
+        <label>Stirring</label>
+        <chance>0.6</chance>
+        <positivityIndex>1</positivityIndex>
+        <description>The {0} went well. The recruit stood a little taller when it was done.</description>
+      </li>
+    </outcomeChances>
+  </RitualOutcomeEffectDef>
+
+  <!-- ========================= Promotion parade ========================= -->
+
+  <PreceptDef>
+    <defName>PMC_PromotionParade</defName>
+    <label>promotion parade</label>
+    <description>An officer holds a parade at the colors and promotes every eligible soldier at once. Each soldier must already have earned the Performance for their next rank.</description>
+    <issue>Ritual</issue>
+    <preceptClass>Precept_Ritual</preceptClass>
+    <visible>false</visible>
+    <classic>true</classic>
+    <countsTowardsPreceptLimit>false</countsTowardsPreceptLimit>
+    <selectionWeight>1.0</selectionWeight>
+    <ritualPatternBase>PMC_PromotionParade</ritualPatternBase>
+    <iconPath>UI/Icons/Rituals/BestowCeremony</iconPath>
+    <usesIdeoVisualEffects>false</usesIdeoVisualEffects>
+    <mergeRitualGizmosFromAllIdeos>true</mergeRitualGizmosFromAllIdeos>
+    <useRepeatPenalty>false</useRepeatPenalty>
+    <showRitualFloatMenuOption>false</showRitualFloatMenuOption>
+  </PreceptDef>
+
+  <RitualPatternDef>
+    <defName>PMC_PromotionParade</defName>
+    <ritualOnlyForIdeoMembers>false</ritualOnlyForIdeoMembers>
+    <ritualBehavior>PMC_PromotionParade</ritualBehavior>
+    <ritualTargetFilter>SelectedThing</ritualTargetFilter>
+    <ritualObligationTargetFilter>PMC_UnitColors</ritualObligationTargetFilter>
+    <ritualOutcomeEffect>PMC_PromotionParade</ritualOutcomeEffect>
+    <playsIdeoMusic>false</playsIdeoMusic>
+    <alwaysStartAnytime>true</alwaysStartAnytime>
+    <showIdeoIconsInDialog>false</showIdeoIconsInDialog>
+  </RitualPatternDef>
+
+  <RitualBehaviorDef>
+    <defName>PMC_PromotionParade</defName>
+    <durationTicks>3500</durationTicks>
+    <letterTitle>Promotion parade</letterTitle>
+    <letterText>{OFFICER_labelShort} is holding a promotion parade at the colors.</letterText>
+    <spectatorsLabel>Spectators</spectatorsLabel>
+    <spectatorGerund>spectate</spectatorGerund>
+    <roles>
+      <li Class="PMC.RitualRole_PMCOfficer">
+        <label>presiding officer</label>
+        <missingDesc>an officer of the unit</missingDesc>
+        <id>officer</id>
+        <required>true</required>
+        <maxCount>1</maxCount>
+        <countsAsParticipant>false</countsAsParticipant>
+        <allowChild>false</allowChild>
+        <usedSkill>Social</usedSkill>
+        <mustBeAbleToReachTarget>true</mustBeAbleToReachTarget>
+      </li>
+      <li Class="PMC.RitualRole_PromotionCandidate">
+        <label>soldier</label>
+        <missingDesc>a soldier eligible for promotion</missingDesc>
+        <id>candidate</id>
+        <required>true</required>
+        <maxCount>20</maxCount>
+        <countsAsParticipant>false</countsAsParticipant>
+        <allowChild>false</allowChild>
+        <mustBeAbleToReachTarget>true</mustBeAbleToReachTarget>
+      </li>
+    </roles>
+    <stages>
+      <li>
+        <defaultDuty>Spectate</defaultDuty>
+        <endTriggers>
+          <li Class="StageEndTrigger_RolesArrived">
+            <roleIds>
+              <li>officer</li>
+              <li>candidate</li>
+            </roleIds>
+          </li>
+        </endTriggers>
+        <roleBehaviors>
+          <li>
+            <roleId>officer</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_BesideThing" />
+            </customPositions>
+          </li>
+          <li>
+            <roleId>candidate</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_InFrontThingCenter" />
+            </customPositions>
+          </li>
+        </roleBehaviors>
+      </li>
+      <li>
+        <defaultDuty>Spectate</defaultDuty>
+        <endTriggers>
+          <li Class="StageEndTrigger_DurationPercentage">
+            <percentage>1.0</percentage>
+          </li>
+        </endTriggers>
+        <roleBehaviors>
+          <li>
+            <roleId>officer</roleId>
+            <dutyDef>PMC_AddressTroops</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_BesideThing" />
+            </customPositions>
+          </li>
+          <li>
+            <roleId>candidate</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_InFrontThingCenter" />
+            </customPositions>
+          </li>
+        </roleBehaviors>
+        <visualEffectDef>Speech</visualEffectDef>
+      </li>
+    </stages>
+  </RitualBehaviorDef>
+
+  <RitualOutcomeEffectDef>
+    <defName>PMC_PromotionParade</defName>
+    <description>Every assigned soldier who still has the Performance for it is promoted one rank. Parade quality decides how proud they feel.</description>
+    <workerClass>PMC.RitualOutcomeEffectWorker_Promote</workerClass>
+    <allowAttachableOutcome>false</allowAttachableOutcome>
+    <givesDevelopmentPoints>false</givesDevelopmentPoints>
+    <startingQuality>0.2</startingQuality>
+    <comps>
+      <li Class="RitualOutcomeComp_PawnSkill">
+        <label>{PAWN_labelShort}'s social skill</label>
+        <labelAbstract>officer's social skill</labelAbstract>
+        <roleId>officer</roleId>
+        <skillDef>Social</skillDef>
+        <curve>
+          <points>
+            <li>(0, 0)</li>
+            <li>(6, 0.15)</li>
+            <li>(12, 0.3)</li>
+            <li>(20, 0.4)</li>
+          </points>
+        </curve>
+      </li>
+      <li Class="RitualOutcomeComp_ParticipantCount">
+        <label>spectator count</label>
+        <curve>
+          <points>
+            <li>(0, 0)</li>
+            <li>(3, 0.15)</li>
+            <li>(8, 0.3)</li>
+          </points>
+        </curve>
+      </li>
+    </comps>
+    <outcomeChances>
+      <li>
+        <label>Routine</label>
+        <chance>0.4</chance>
+        <positivityIndex>-1</positivityIndex>
+        <description>The {0} was routine. New insignia were handed out and everyone went back to work.</description>
+      </li>
+      <li>
+        <label>Proud</label>
+        <chance>0.6</chance>
+        <positivityIndex>1</positivityIndex>
+        <description>The {0} was a proud moment for the unit.</description>
+      </li>
+    </outcomeChances>
+  </RitualOutcomeEffectDef>
+
+</Defs>

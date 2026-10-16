@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Company personnel. Gear tiers lean on vanilla mercenary bases; stats are our own. -->
+
+  <PawnKindDef ParentName="MercenaryGunnerBase">
+    <defName>PMC_Contractor</defName>
+    <label>contractor</label>
+    <defaultFactionDef>PMC_Company</defaultFactionDef>
+    <combatPower>80</combatPower>
+    <chemicalAddictionChance>0.03</chemicalAddictionChance>
+    <combatEnhancingDrugsChance>0</combatEnhancingDrugsChance>
+    <biocodeWeaponChance>0</biocodeWeaponChance>
+    <initialResistanceRange>8~14</initialResistanceRange>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="MercenarySniperBase">
+    <defName>PMC_Marksman</defName>
+    <label>company marksman</label>
+    <defaultFactionDef>PMC_Company</defaultFactionDef>
+    <chemicalAddictionChance>0.03</chemicalAddictionChance>
+    <combatEnhancingDrugsChance>0</combatEnhancingDrugsChance>
+    <biocodeWeaponChance>0</biocodeWeaponChance>
+    <initialResistanceRange>8~14</initialResistanceRange>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="MercenaryEliteBase">
+    <defName>PMC_Veteran</defName>
+    <label>company veteran</label>
+    <defaultFactionDef>PMC_Company</defaultFactionDef>
+    <chemicalAddictionChance>0.03</chemicalAddictionChance>
+    <combatEnhancingDrugsChance>0.2</combatEnhancingDrugsChance>
+    <biocodeWeaponChance>0.1</biocodeWeaponChance>
+    <initialResistanceRange>14~22</initialResistanceRange>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="MercenaryEliteTierBase">
+    <defName>PMC_Director</defName>
+    <label>managing director</label>
+    <labelPlural>managing directors</labelPlural>
+    <defaultFactionDef>PMC_Company</defaultFactionDef>
+    <factionLeader>true</factionLeader>
+    <combatEnhancingDrugsChance>0</combatEnhancingDrugsChance>
+    <initialResistanceRange>20~30</initialResistanceRange>
+  </PawnKindDef>
+
+</Defs>

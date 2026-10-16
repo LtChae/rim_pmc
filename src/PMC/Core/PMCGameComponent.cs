@@ -1,0 +1,210 @@
+using System.Collections.Generic;
+using RimWorld;
+using Verse;
+
+namespace PMC
+{
+    /// <summary>Game-wide PMC state and periodic upkeep.</summary>
+    public class PMCGameComponent : GameComponent
+    {
+        private const int SweepInterval = 2500;
+
+        private Dictionary<Pawn, DischargeRecord> dischargeRecords = new Dictionary<Pawn, DischargeRecord>();
+        private Dictionary<Pawn, MemberStatus> appliedPolicyStatus = new Dictionary<Pawn, MemberStatus>();
+        private HashSet<Pawn> announcedEligible = new HashSet<Pawn>();
+        private int nextSupplyTick;
+        private FoodPolicy followerFoodPolicy;
+        private ApparelPolicy followerApparelPolicy;
+
+        // Scribe working lists
+        private List<Pawn> tmpRecordPawns;
+        private List<DischargeRecord> tmpRecords;
+        private List<Pawn> tmpStatusPawns;
+        private List<MemberStatus> tmpStatuses;
+
+        public PMCGameComponent(Game game)
+        {
+        }
+
+        public static PMCGameComponent Instance => Current.Game?.GetComponent<PMCGameComponent>();
+
+        public override void StartedNewGame()
+        {
+            PMCFaction.ClearCache();
+            EnsureFaction();
+            if (PMCSelfTest.RequestedByEnvironment)
+                LongEventHandler.ExecuteWhenFinished(PMCSelfTest.Run);
+        }
+
+        public override void LoadedGame()
+        {
+            PMCFaction.ClearCache();
+            EnsureFaction();
+        }
+
+        public override void GameComponentTick()
+        {
+            int now = Find.TickManager.TicksGame;
+            if (now % SweepInterval != 0)
+                return;
+            Sweep();
+            if (nextSupplyTick <= 0)
+                nextSupplyTick = now + SupplyIntervalTicks;
+            else if (now >= nextSupplyTick)
+            {
+                nextSupplyTick = now + SupplyIntervalTicks;
+                SupplyDrops.DeliverAll();
+            }
+        }
+
+        private static int SupplyIntervalTicks => (int)(Entitlement.Def.intervalDays * GenDate.TicksPerDay);
+
+        /// <summary>Ticks until the next scheduled supply drop.</summary>
+        public int TicksUntilSupply => nextSupplyTick - Find.TickManager.TicksGame;
+
+        // ---------------- discharge records ----------------
+
+        public void StoreDischargeRecord(Pawn pawn, DischargeRecord record) => dischargeRecords[pawn] = record;
+
+        public DischargeRecord TakeDischargeRecord(Pawn pawn)
+        {
+            if (pawn == null || !dischargeRecords.TryGetValue(pawn, out DischargeRecord record))
+                return null;
+            dischargeRecords.Remove(pawn);
+            return record;
+        }
+
+        public DischargeRecord PeekDischargeRecord(Pawn pawn)
+        {
+            return pawn != null && dischargeRecords.TryGetValue(pawn, out DischargeRecord record) ? record : null;
+        }
+
+        // ---------------- policies ----------------
+
+        public FoodPolicy FollowerFoodPolicy()
+        {
+            if (followerFoodPolicy == null || !Current.Game.foodRestrictionDatabase.AllFoodRestrictions.Contains(followerFoodPolicy))
+                followerFoodPolicy = PolicyManager.MakeFollowerFoodPolicy();
+            return followerFoodPolicy;
+        }
+
+        public ApparelPolicy FollowerApparelPolicy()
+        {
+            if (followerApparelPolicy == null || !Current.Game.outfitDatabase.AllOutfits.Contains(followerApparelPolicy))
+                followerApparelPolicy = PolicyManager.MakeFollowerApparelPolicy();
+            return followerApparelPolicy;
+        }
+
+        /// <summary>Applies the status policies once per status change, so later player overrides stick.</summary>
+        public void RefreshPolicies(Pawn pawn)
+        {
+            if (pawn == null || pawn.Dead || pawn.Faction == null || !pawn.Faction.IsPlayer)
+                return;
+            MemberStatus status = Membership.Status(pawn);
+            if (appliedPolicyStatus.TryGetValue(pawn, out MemberStatus applied) && applied == status)
+                return;
+            PolicyManager.Apply(pawn);
+            appliedPolicyStatus[pawn] = status;
+        }
+
+        // ---------------- upkeep ----------------
+
+        /// <summary>Safety net behind the status-change patches: catches anything they missed.</summary>
+        private void Sweep()
+        {
+            if (PMCFaction.Faction == null)
+                return;
+            List<Pawn> pawns = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction;
+            List<Pawn> newlyEligible = null;
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                Pawn pawn = pawns[i];
+                if (!pawn.RaceProps.Humanlike)
+                    continue;
+                StatusRules.Enforce(pawn);
+                RefreshPolicies(pawn);
+
+                bool eligible = Membership.IsSoldier(pawn) && MembershipActions.CanBePromoted(pawn);
+                if (!eligible)
+                    announcedEligible.Remove(pawn);
+                else if (announcedEligible.Add(pawn))
+                    (newlyEligible ??= new List<Pawn>()).Add(pawn);
+            }
+            if (newlyEligible != null)
+                SendPromotionLetter(newlyEligible);
+        }
+
+        // ---------------- promotions ----------------
+
+        public void ForgetPromotionNotices(IEnumerable<Pawn> pawns)
+        {
+            foreach (Pawn pawn in pawns)
+                announcedEligible.Remove(pawn);
+        }
+
+        private static void SendPromotionLetter(List<Pawn> pawns)
+        {
+            var names = new List<string>();
+            foreach (Pawn pawn in pawns)
+                names.Add("  - " + pawn.LabelShortCap + ": " + MembershipActions.NextPromotion(pawn).GetLabelCapFor(pawn));
+            Find.LetterStack.ReceiveLetter("PMC_PromotionEligibleLabel".Translate(),
+                "PMC_PromotionEligibleText".Translate(string.Join("\n", names).Named("LIST")),
+                LetterDefOf.PositiveEvent, new LookTargets(pawns));
+        }
+
+        /// <summary>Creates the company in saves that predate the mod, and pins it as an ally.</summary>
+        private static void EnsureFaction()
+        {
+            Faction pmc = PMCFaction.Faction;
+            if (pmc == null)
+            {
+                FactionGenerator.CreateFactionAndAddToManager(PMC_DefOf.PMC_Company);
+                PMCFaction.ClearCache();
+                pmc = PMCFaction.Faction;
+                if (pmc == null)
+                {
+                    Log.Error("[PMC] could not create the company faction");
+                    return;
+                }
+                Log.Message("[PMC] added the company faction to this save");
+            }
+
+            pmc.allowRoyalFavorRewards = true;
+            Faction player = Faction.OfPlayer;
+            SetAllied(pmc.RelationWith(player, allowNull: true));
+            SetAllied(player.RelationWith(pmc, allowNull: true));
+        }
+
+        private static void SetAllied(FactionRelation relation)
+        {
+            if (relation == null)
+                return;
+            relation.baseGoodwill = 100;
+            relation.kind = FactionRelationKind.Ally;
+        }
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Collections.Look(ref dischargeRecords, "dischargeRecords", LookMode.Reference, LookMode.Deep, ref tmpRecordPawns, ref tmpRecords);
+            Scribe_Collections.Look(ref appliedPolicyStatus, "appliedPolicyStatus", LookMode.Reference, LookMode.Value, ref tmpStatusPawns, ref tmpStatuses);
+            Scribe_Collections.Look(ref announcedEligible, "announcedEligible", LookMode.Reference);
+            Scribe_Values.Look(ref nextSupplyTick, "nextSupplyTick");
+            Scribe_References.Look(ref followerFoodPolicy, "followerFoodPolicy");
+            Scribe_References.Look(ref followerApparelPolicy, "followerApparelPolicy");
+
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                if (dischargeRecords == null)
+                    dischargeRecords = new Dictionary<Pawn, DischargeRecord>();
+                if (appliedPolicyStatus == null)
+                    appliedPolicyStatus = new Dictionary<Pawn, MemberStatus>();
+                if (announcedEligible == null)
+                    announcedEligible = new HashSet<Pawn>();
+                announcedEligible.RemoveWhere(p => p == null);
+                dischargeRecords.RemoveAll(kv => kv.Key == null || kv.Value?.rank == null);
+                appliedPolicyStatus.RemoveAll(kv => kv.Key == null);
+            }
+        }
+    }
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <SpecialThingFilterDef>
+    <defName>PMC_AllowIssued</defName>
+    <label>allow company-issued</label>
+    <description>Allow items issued by the company. Camp followers are not meant to take issued kit.</description>
+    <parentCategory>Root</parentCategory>
+    <allowedByDefault>true</allowedByDefault>
+    <saveKey>pmcAllowIssued</saveKey>
+    <workerClass>PMC.SpecialThingFilterWorker_Issued</workerClass>
+  </SpecialThingFilterDef>
+
+</Defs>

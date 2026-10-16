@@ -1,0 +1,89 @@
+using RimWorld;
+using Verse;
+
+namespace PMC
+{
+    /// <summary>The presiding officer of a unit ritual.</summary>
+    public class RitualRole_PMCOfficer : RitualRoleColonist
+    {
+        public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selectedTarget, LordJob_Ritual ritual = null,
+            RitualRoleAssignments assignments = null, Precept_Ritual precept = null, bool skipReason = false)
+        {
+            if (!base.AppliesToPawn(p, out reason, selectedTarget, ritual, assignments, precept, skipReason))
+                return false;
+            if (!Membership.IsOfficer(p))
+            {
+                if (!skipReason)
+                    reason = "PMC_RitualRole_MustBeOfficer".Translate(p.Named("PAWN"));
+                return false;
+            }
+            return true;
+        }
+    }
+
+    /// <summary>A camp follower about to sign on. Needs a free command slot.</summary>
+    public class RitualRole_EnlistCandidate : RitualRoleColonist
+    {
+        public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selectedTarget, LordJob_Ritual ritual = null,
+            RitualRoleAssignments assignments = null, Precept_Ritual precept = null, bool skipReason = false)
+        {
+            if (!base.AppliesToPawn(p, out reason, selectedTarget, ritual, assignments, precept, skipReason))
+                return false;
+            // Once the ritual is running the candidate was already checked; capacity is re-checked at the outcome.
+            if (ritual != null)
+                return true;
+            AcceptanceReport canEnlist = Membership.CanEnlist(p);
+            if (!canEnlist.Accepted)
+            {
+                if (!skipReason)
+                    reason = canEnlist.Reason;
+                return false;
+            }
+            if (!Capacity.HasFreeSlot())
+            {
+                if (!skipReason)
+                    reason = "PMC_RitualRole_NoFreeSlot".Translate();
+                return false;
+            }
+            if (PMCMod.Settings.requireUniformToEnlist && !WearsIssuedApparel(p))
+            {
+                if (!skipReason)
+                    reason = "PMC_RitualRole_NeedsUniform".Translate(p.Named("PAWN"));
+                return false;
+            }
+            return true;
+        }
+
+        private static bool WearsIssuedApparel(Pawn p)
+        {
+            if (p.apparel == null)
+                return false;
+            foreach (Apparel apparel in p.apparel.WornApparel)
+            {
+                if (CompIssued.IsIssued(apparel))
+                    return true;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>A soldier with enough Performance for their next enlisted rank.</summary>
+    public class RitualRole_PromotionCandidate : RitualRoleColonist
+    {
+        public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selectedTarget, LordJob_Ritual ritual = null,
+            RitualRoleAssignments assignments = null, Precept_Ritual precept = null, bool skipReason = false)
+        {
+            if (!base.AppliesToPawn(p, out reason, selectedTarget, ritual, assignments, precept, skipReason))
+                return false;
+            if (ritual != null)
+                return true;
+            if (!Membership.IsSoldier(p) || !MembershipActions.CanBePromoted(p))
+            {
+                if (!skipReason)
+                    reason = "PMC_RitualRole_NotEligibleForPromotion".Translate(p.Named("PAWN"));
+                return false;
+            }
+            return true;
+        }
+    }
+}

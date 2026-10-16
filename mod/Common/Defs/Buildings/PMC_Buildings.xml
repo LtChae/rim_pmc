@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Placeholder graphics reference vanilla texPaths until original art exists. -->
+
+  <ThingDef ParentName="BuildingBase">
+    <defName>PMC_Flagpole</defName>
+    <label>unit colors</label>
+    <description>A flagpole flying the company's colors. Officers hold enlistment ceremonies and promotion parades here.</description>
+    <thingClass>Building</thingClass>
+    <graphicData>
+      <texPath>Things/Building/Ruins/AncientLamppost</texPath>
+      <graphicClass>Graphic_Random</graphicClass>
+      <drawSize>(1,2)</drawSize>
+      <color>(150,155,110)</color>
+      <shadowData>
+        <volume>(0.3,0.3,0.15)</volume>
+        <offset>(0,0,-0.39)</offset>
+      </shadowData>
+    </graphicData>
+    <altitudeLayer>Building</altitudeLayer>
+    <passability>PassThroughOnly</passability>
+    <pathCost>42</pathCost>
+    <fillPercent>0.2</fillPercent>
+    <rotatable>false</rotatable>
+    <canOverlapZones>false</canOverlapZones>
+    <statBases>
+      <MaxHitPoints>150</MaxHitPoints>
+      <WorkToBuild>1500</WorkToBuild>
+      <Flammability>0.5</Flammability>
+      <Beauty>4</Beauty>
+      <Mass>8</Mass>
+    </statBases>
+    <costList>
+      <Steel>30</Steel>
+      <Cloth>15</Cloth>
+    </costList>
+    <minifiedDef>MinifiedThing</minifiedDef>
+    <thingCategories>
+      <li>BuildingsMisc</li>
+    </thingCategories>
+    <building>
+      <destroySound>BuildingDestroyed_Metal_Small</destroySound>
+    </building>
+    <designationCategory>Misc</designationCategory>
+    <uiOrder>2200</uiOrder>
+    <constructEffect>ConstructMetal</constructEffect>
+  </ThingDef>
+
+</Defs>

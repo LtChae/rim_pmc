@@ -1,0 +1,28 @@
+using System.Collections.Generic;
+using Verse;
+
+namespace PMC
+{
+    public enum RankTrack
+    {
+        Enlisted,
+        Officer
+    }
+
+    /// <summary>Marks a RoyalTitleDef as a PMC rank and says which track it belongs to.</summary>
+    public class RankExtension : DefModExtension
+    {
+        public RankTrack track = RankTrack.Enlisted;
+
+        /// <summary>Soldier slots this officer provides. Ignored for enlisted ranks.</summary>
+        public int commandPoints;
+
+        public override IEnumerable<string> ConfigErrors()
+        {
+            foreach (string error in base.ConfigErrors())
+                yield return error;
+            if (track == RankTrack.Officer && commandPoints <= 0)
+                yield return "officer rank with no commandPoints";
+        }
+    }
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Mild, stacking: one ration is fine, a week of them is not. -->
+  <ThoughtDef>
+    <defName>PMC_AteRationAgain</defName>
+    <durationDays>1.5</durationDays>
+    <stackLimit>4</stackLimit>
+    <stackedEffectMultiplier>1</stackedEffectMultiplier>
+    <stages>
+      <li>
+        <label>ration again</label>
+        <description>Another company ration. Same tray, same taste.</description>
+        <baseMoodEffect>-1</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+
+</Defs>

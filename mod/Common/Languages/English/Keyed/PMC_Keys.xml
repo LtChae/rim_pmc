@@ -1,6 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
+
+  <!-- Settings -->
   <PMC_SettingsCategory>Rim PMC</PMC_SettingsCategory>
   <PMC_Settings_VerboseLogging>Verbose logging</PMC_Settings_VerboseLogging>
   <PMC_Settings_VerboseLogging_Tip>Write extra diagnostic messages to the log. Useful when reporting bugs.</PMC_Settings_VerboseLogging_Tip>
+  <PMC_Settings_RequireUniform>Recruits must wear issued uniform to enlist</PMC_Settings_RequireUniform>
+  <PMC_Settings_RequireUniform_Tip>If enabled, a camp follower can only be enlisted while wearing at least one piece of company-issued apparel.</PMC_Settings_RequireUniform_Tip>
+
+  <!-- Enlistment checks -->
+  <PMC_CannotEnlist_NoCompany>There is no company in this world.</PMC_CannotEnlist_NoCompany>
+  <PMC_CannotEnlist_NotColonist>{PAWN_nameDef} is not a free colonist.</PMC_CannotEnlist_NotColonist>
+  <PMC_CannotEnlist_Mutant>{PAWN_nameDef} can no longer serve.</PMC_CannotEnlist_Mutant>
+  <PMC_CannotEnlist_Child>{PAWN_nameDef} is too young to enlist.</PMC_CannotEnlist_Child>
+  <PMC_CannotEnlist_NonViolent>{PAWN_nameDef} is incapable of violence.</PMC_CannotEnlist_NonViolent>
+  <PMC_CannotEnlist_AlreadyMember>{PAWN_nameDef} already serves in the unit.</PMC_CannotEnlist_AlreadyMember>
+
+  <!-- Rituals -->
+  <PMC_RitualRole_MustBeOfficer>{PAWN_nameDef} is not an officer of the unit.</PMC_RitualRole_MustBeOfficer>
+  <PMC_RitualRole_NoFreeSlot>The unit has no free command slot. More officers are needed before anyone else can enlist.</PMC_RitualRole_NoFreeSlot>
+  <PMC_RitualRole_NeedsUniform>{PAWN_nameDef} must wear company-issued apparel to enlist.</PMC_RitualRole_NeedsUniform>
+  <PMC_RitualRole_NotEligibleForPromotion>{PAWN_nameDef} is not eligible for promotion.</PMC_RitualRole_NotEligibleForPromotion>
+  <PMC_EnlistSucceeded>{PAWN_nameDef} has enlisted as {RANK}.</PMC_EnlistSucceeded>
+  <PMC_EnlistFailed>{PAWN_nameDef} could not be enlisted: {REASON}</PMC_EnlistFailed>
+  <PMC_PromotionSummary>Promoted:</PMC_PromotionSummary>
+  <PMC_PromotedLine>{PAWN_nameDef} to {RANK}</PMC_PromotedLine>
+  <PMC_PromotionNobody>Nobody on parade was still eligible, so no one was promoted.</PMC_PromotionNobody>
+  <PMC_PromotionEligibleLabel>Promotions due</PMC_PromotionEligibleLabel>
+  <PMC_PromotionEligibleText>These soldiers have earned enough Performance for their next rank:\n\n{LIST}\n\nAn officer can promote them all at once by holding a promotion parade at the unit colors.</PMC_PromotionEligibleText>
+
+  <!-- Automatic discharges -->
+  <PMC_AutoDischargeHonorableText>{PAWN_nameDef} has been honorably discharged from the unit.</PMC_AutoDischargeHonorableText>
+  <PMC_AutoDischargeDishonorableText>{PAWN_nameDef} has been dishonorably discharged from the unit.</PMC_AutoDischargeDishonorableText>
+
+  <!-- Policies -->
+  <PMC_FollowerFoodPolicy>Camp followers</PMC_FollowerFoodPolicy>
+  <PMC_FollowerApparelPolicy>Camp followers</PMC_FollowerApparelPolicy>
+
+  <!-- Supply -->
+  <PMC_SupplyDropLabel>Supply drop</PMC_SupplyDropLabel>
+  <PMC_SupplyDropText>HQ has topped up the unit's issued stock for {0} counted members:\n\n{1}</PMC_SupplyDropText>
+
+  <!-- Scenario -->
+  <PMC_ScenPart_UnitSummary>The colonists start as a company unit: one officer, the rest enlisted, with the unit colors and a supply beacon.</PMC_ScenPart_UnitSummary>
+
+  <!-- Issued items -->
+  <PMC_IssuedLabel>{0} (issued)</PMC_IssuedLabel>
+  <PMC_IssuedInspect>Company property, issued to the unit.</PMC_IssuedInspect>
+
 </LanguageData>
