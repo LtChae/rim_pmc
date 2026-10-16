@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <PMC_SettingsCategory>Rim PMC</PMC_SettingsCategory>
+  <PMC_Settings_VerboseLogging>Verbose logging</PMC_Settings_VerboseLogging>
+  <PMC_Settings_VerboseLogging_Tip>Write extra diagnostic messages to the log. Useful when reporting bugs.</PMC_Settings_VerboseLogging_Tip>
+</LanguageData>
