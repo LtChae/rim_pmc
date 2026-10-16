@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <__PREFIX___SettingsCategory>__MOD_NAME__</__PREFIX___SettingsCategory>
+  <__PREFIX___Settings_VerboseLogging>Verbose logging</__PREFIX___Settings_VerboseLogging>
+  <__PREFIX___Settings_VerboseLogging_Tip>Write extra diagnostic messages to the log. Useful when reporting bugs.</__PREFIX___Settings_VerboseLogging_Tip>
+</LanguageData>

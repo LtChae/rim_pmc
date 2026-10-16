@@ -1,0 +1,12 @@
+# Decompiled game code: copyrighted by Ludeon, local reference only
+.reference/
+
+# C# build artifacts
+bin/
+obj/
+*.user
+.vs/
+*.pdb
+
+# Steam upload metadata generated locally (keep if you want a stable workshop id in git)
+# mod/About/PublishedFileId.txt

@@ -1,0 +1,97 @@
+<#
+.SYNOPSIS
+  Summarize errors/warnings from RimWorld's Player.log. Player.log has no severity tags, so entries are
+  grouped (message + stack trace / "Start of stack trace" blocks) and classified by keywords.
+
+.EXAMPLE
+  check-log.ps1                  # all error-like entries, noise filtered
+  check-log.ps1 -Mine            # only entries mentioning our prefix / packageId / namespace / dev folder
+  check-log.ps1 -Filter PMC_     # only entries containing a string
+  check-log.ps1 -Prev            # read Player-prev.log (previous session)
+  check-log.ps1 -Warnings        # include warning-like entries
+  check-log.ps1 -Stack 20        # show up to 20 stack lines per entry (default 6)
+#>
+param([string]$Filter = '', [switch]$Mine, [switch]$Prev, [switch]$Warnings, [int]$Stack = 6)
+. "$PSScriptRoot\_common.ps1"
+
+$logName = 'Player.log'; if ($Prev) { $logName = 'Player-prev.log' }
+$log = Join-Path $UserDataDir $logName
+if (-not (Test-Path $log)) { throw "Log not found: $log" }
+# The game holds the file open; read with shared access
+$fs = [System.IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')
+$sr = New-Object System.IO.StreamReader($fs)
+$lines = $sr.ReadToEnd() -split "`r?`n"
+$sr.Close()
+
+$noise = @(
+    '^Fallback handler could not load library',
+    "^Texture '' has dimensions",
+    '^\(Filename: ',
+    '^UnloadTime:',
+    '^Unloading \d+ unused Assets',
+    '^\[ALLOC_',
+    '^Memory Statistics:'
+)
+$errRx  = '(?i)(exception|error|failed|could not|couldn''t|cannot|can''t|not found|invalid|duplicate|missing|doesn''t correspond|null ?reference)'
+$warnRx = '(?i)(warning|deprecated|obsolete|is not a multiple|unused)'
+
+# group into entries
+$entries = New-Object System.Collections.Generic.List[object]
+$cur = $null; $inBlock = $false
+for ($i = 0; $i -lt $lines.Count; $i++) {
+    $l = $lines[$i]
+    if ($l -match '^\[.* - Start of stack trace\]$') {
+        $cur = [pscustomobject]@{ Line = $i + 1; Head = $l; Body = New-Object System.Collections.Generic.List[string] }
+        $entries.Add($cur); $inBlock = $true; continue
+    }
+    if ($inBlock) {
+        if ($l -eq '[End of stack trace]') { $inBlock = $false; continue }
+        $cur.Body.Add($l); continue
+    }
+    if ($l -match '^\s' -or $l -match '^(at |Source file: |file: |Verse\.Log:|UnityEngine\.|\(wrapper|Rethrow as )') {
+        if ($cur) { $cur.Body.Add($l) }
+        continue
+    }
+    if ($l.Trim() -eq '') { continue }
+    $cur = [pscustomobject]@{ Line = $i + 1; Head = $l; Body = New-Object System.Collections.Generic.List[string] }
+    $entries.Add($cur)
+}
+
+$needles = @()
+if ($Filter) { $needles += $Filter }
+if ($Mine) {
+    foreach ($k in @('Prefix', 'PackageId', 'Namespace', 'DevLinkName', 'ModName')) { if ($Project[$k]) { $needles += $Project[$k] } }
+    if ($needles.Count -eq 0) { throw 'No project identity in tools\project.psd1; use -Filter instead.' }
+}
+
+$shown = 0; $errCount = 0; $warnCount = 0
+$seen = @{}
+foreach ($e in $entries) {
+    $skip = $false
+    foreach ($n in $noise) { if ($e.Head -match $n) { $skip = $true; break } }
+    if ($skip) { continue }
+    $text = $e.Head + "`n" + ($e.Body -join "`n")
+    $level = $null
+    if ($e.Head -match 'Start of stack trace' -or $text -match $errRx) { $level = 'ERROR' }
+    elseif ($text -match $warnRx) { $level = 'WARN' }
+    if (-not $level) { continue }
+    if ($level -eq 'WARN' -and -not $Warnings) { continue }
+    if ($needles.Count -gt 0) {
+        $hit = $false
+        foreach ($n in $needles) { if ($text.IndexOf($n, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $hit = $true; break } }
+        if (-not $hit) { continue }
+    }
+    $sig = $e.Head
+    if ($seen.ContainsKey($sig)) { $seen[$sig]++; continue }
+    $seen[$sig] = 1
+    if ($level -eq 'ERROR') { $errCount++ } else { $warnCount++ }
+    $shown++
+    $color = 'Red'; if ($level -eq 'WARN') { $color = 'Yellow' }
+    Write-Host ("[{0}] line {1}: {2}" -f $level, $e.Line, $e.Head) -ForegroundColor $color
+    $body = @($e.Body | Where-Object { $_.Trim() -ne '' })
+    foreach ($b in ($body | Select-Object -First $Stack)) { Write-Host "    $b" -ForegroundColor DarkGray }
+    if ($body.Count -gt $Stack) { Write-Host ("    ... {0} more line(s)" -f ($body.Count - $Stack)) -ForegroundColor DarkGray }
+}
+$repeats = ($seen.Values | Where-Object { $_ -gt 1 } | Measure-Object).Count
+Write-Host ''
+Write-Host ("{0}: {1} error entr(ies), {2} warning entr(ies) shown; {3} repeated message(s) collapsed. Log: {4}" -f $logName, $errCount, $warnCount, $repeats, $log)

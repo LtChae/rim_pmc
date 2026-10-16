@@ -1,0 +1,276 @@
+# PMC Unit — Design
+
+Status: **design agreed, not yet implemented** (2026-10-16). Mod name, faction name and all numbers are placeholders until tuning.
+
+## Vision
+
+A colony, or part of one, serves as a unit of a Private Military Company. The PMC supplies the unit with food, uniforms, weapons and armor, so the unit doesn't need to farm, weave or craft. In return the unit holds its ground, runs patrol, assault and defend contracts, and sometimes redeploys elsewhere in the world. The unit should feel like a military organization: ranks, a chain of command, drill, planning and HQ oversight.
+
+**Requires Royalty.** Ranks, Performance, permits and quest rewards are built on the royal title system. Odyssey is optional (see [Redeployment](#redeployment)).
+
+## Membership
+
+Every colonist has exactly one status:
+
+| Status | Becomes this by | Ranks / Performance | PMC supplies | Drill | Plan bonuses | Officer capacity |
+|---|---|---|---|---|---|---|
+| **Camp follower** | Default for anyone who joins by any non-PMC route, including birth, recruitment and events | No | Never | No | No | Not counted |
+| **Soldier** | Enlistment ritual | Enlisted track | Yes | Yes | Yes | Uses 1 slot |
+| **Officer** | Commission | Officer track | Yes | No | Yes (and creates plans) | Provides slots |
+
+Rules:
+
+- **Every system checks status, never "is a colonist".** A large colony may host a small unit, and HQ doesn't care how many followers there are. Drill, Plans, supply entitlement, capacity, Performance and permits all ask a single membership lookup.
+- **Followers are never supplied.** They farm and craft for themselves, or the unit feeds them through the Emergency Supplies permit.
+- **Policies follow status.** When a pawn's status changes, they are automatically assigned the matching food policy (followers exclude PMC rations) and apparel policy (followers don't take issued uniforms). The player can override this. Followers eating rations through an override is an accepted leak for now. The repeated-meal mood penalty discourages it. Add ration accounting only if playtesting shows abuse.
+- **PMC arrivals keep their status.** Pawns delivered by a PMC route arrive as soldiers or officers: replacements, the founding officer of a mid-game contract, scenario pawns, and visiting officers who stay. Every other route gives camp follower.
+
+### Status edge cases
+
+| Case | Status | Counts toward capacity |
+|---|---|---|
+| Captured or kidnapped | Kept | No, while held |
+| On a caravan, lent out or deployed | Kept | Yes |
+| Enslaved by the player | Automatic dishonorable discharge | n/a |
+| Turned into a ghoul or other mutant (Anomaly) | Automatic honorable discharge | n/a |
+| Child | Follower until adult, then eligible | n/a |
+| Quest lodger or guest | Never eligible | n/a |
+
+### Enlistment ritual
+
+- **Presider:** an officer. **Candidate:** a camp follower.
+- **Blocked unless:** a capacity slot is free, and the candidate is an adult who can do violence. Optionally the candidate must be wearing an issued uniform.
+- **Outcome quality** comes from the presider's Social skill and the attendance. It sets the recruit's starting Drill and a mood thought ("Proud to serve" or "Signed the papers").
+- **Result:** soldier status at the lowest enlisted rank.
+- **Trigger:** a gizmo on a unit building (working idea: a colors flagpole).
+
+The ritual framework works without Ideology. Royalty, Biotech and Odyssey all ship rituals that don't use an ideoligion (`isNonIdeoRitual`, `Dialog_BeginRitual`).
+
+### Discharge
+
+This reverses enlistment: the pawn becomes a follower and frees their slot. Officers leave the same way, by resigning.
+
+- **Honorable discharge:** the title is removed quietly, without vanilla's "title lost" letter or mood thought. The pawn's rank and remaining Performance are stored. Re-enlisting **reinstates the stored rank**.
+- **Dishonorable discharge** (for example after desertion or enslavement) wipes both.
+
+## Ranks
+
+### The ladder
+
+There is one `RoyalTitleDef` ladder for the PMC faction, **stacked**: every enlisted rank has lower seniority than every officer rank.
+
+```
+Pvt → Cpl → Sgt → SgtMaj  ║  2Lt → Lt → Capt → Maj → Col
+└──── enlisted track ────┘ gate └────── officer track ──────┘
+```
+
+Rank names are placeholders. The ladder is 4 enlisted plus 5 officer ranks, sized for a unit of 5–15 pawns.
+
+- `canBeInherited` is false on every rank.
+- **Seniority** values sit below the Empire's knight-level titles. A pawn holding both titles reads as an Empire noble first (`MostSeniorTitle` compares raw `seniority` across factions).
+
+Why stacked: Royalty keeps one seniority-sorted list per faction (`FactionDef.RoyalTitlesAwardableInSeniorityOrderForReading`). Permit unlocks, quest minimum-title checks, "gained" or "lost" letters and skipped-title payouts all compare positions in that list. With the stacked layout, "higher in the list" always means "outranks", which is also real military protocol. The alternatives were rejected:
+- **Interleaved tracks:** commissioning would move down the list and break every position check.
+- **Two factions:** Performance, quests and permits would be split.
+- **Officers outside the title system:** we would lose room requirements, permits and abilities.
+
+### The gate
+
+Without intervention, a Sergeant Major with enough Performance would advance into 2nd Lieutenant. Commissions set the title directly, so anyone at Sergeant Major is by definition uncommissioned, and the gate doesn't need to know about the pawn.
+
+**Harmony patches** on `Pawn_RoyaltyTracker.CanUpdateTitle` and `Pawn_RoyaltyTracker.GetTitleAwardedWhenUpdating` block the step from Sergeant Major. We don't patch `GetNextTitle`: it's a static extension method (`RoyalTitleDefExt`) with no pawn parameter, and it's small enough that callers may inline it and skip the patch.
+
+### Royalty patches (all scoped to the PMC faction)
+
+| Patch | Purpose |
+|---|---|
+| `CanUpdateTitle`, `GetTitleAwardedWhenUpdating` | The enlisted/officer gate |
+| `RoyalTitleUtility.ShouldGetBestowingCeremonyQuest` (both overloads) returns false | Vanilla would otherwise generate its Empire bestowing-ceremony quest for any faction the pawn can advance in (`Pawn_RoyaltyTracker.RoyaltyTrackerTickInterval`, every 37500 ticks) |
+| `QuestUtility.CanPawnAcceptQuest` postfix | Only members can accept quests that pay PMC Performance |
+| Conceit check | Enlisted ranks never make a pawn conceited; officer ranks follow vanilla |
+| Title-removal letter and thought | Suppressed on honorable discharge |
+
+### Promotions
+
+| Promotion | Presider required | Otherwise |
+|---|---|---|
+| Within the enlisted track | Any officer | Wait for an officer |
+| Commission (enlisted to officer), or within the officer track | An officer in the colony at or above the **target** rank | A **senior officer visits** |
+
+- **Enlisted promotions** happen when Performance reaches the next rank's cost and an officer presides. They are frequent, so they're **batched**. A letter announces who is eligible, and a "Hold promotions" gizmo on the flagpole runs one officer-led ritual that promotes everyone eligible at once.
+- **Commissions:**
+  - **Eligible:** Sergeant and above, with minimum Intellectual and Social skills (values to tune).
+  - **Process:** the player nominates the soldier through a flagpole gizmo. It costs Performance equal to the 2nd Lieutenant cost. Any local officer can preside, since every officer is at or above 2nd Lieutenant.
+  - **Capacity** is recalculated immediately. The pawn frees a soldier slot and adds officer slots.
+  - Commissions set the title directly and **do not pay out the skipped enlisted titles**. Vanilla grants rewards and permit points for every title skipped on a jump (`Pawn_RoyaltyTracker.cs:479`, `:828-849`), so we must avoid that path or neutralize it.
+- **The senior officer visit** is our own quest. Vanilla's bestowing ceremony quest can't be reused because it hard-codes Empire Janissaries and Empire shuttle arrival (`QuestNode_Root_BestowingCeremony.cs:103,113`).
+  - The officer arrives by shuttle with an escort, waits for the ceremony, then leaves.
+  - The visit is a raid target. Losing the visitor or escort costs Performance or standing.
+- **Consequence:** the colony's top-ranked officer can never be promoted locally. Senior careers are paced by HQ.
+
+### What titles carry
+
+Use the existing `RoyalTitleDef` fields:
+
+| Field | Use |
+|---|---|
+| `bedroomRequirements` | None below Sergeant. Sergeant and up: private bedroom. Officers: officer quarters |
+| `throneRoomRequirements` | Office requirement for officers only (to verify: how it ties to the throne assignment) |
+| `requiredApparel`, `requiredMinimumApparelQuality` | Uniform standards, officers only |
+| `disabledWorkTags` | Officers don't do menial labor |
+| `grantedAbilities`, `speechCooldown` | Non-com tactical abilities and officer rally speeches |
+| `decreeMtbDays`, `decreeTags` | Orders from HQ (small tasks) |
+| `permits`, `permitPointsAwarded` | Support permits |
+| `maxPsylinkLevel` | 0. No psylinks from PMC ranks |
+| `foodRequirement` | None. Rations are fine |
+
+## Performance (the honor currency)
+
+- This is Royalty's favor, relabeled with `FactionDef.royalFavorLabel`.
+- **Vanilla quests from the PMC award it automatically.** Any faction with titles and `allowRoyalFavorRewards` gets honor rewards (`RewardsGenerator.cs:95`).
+- **Only unit members can receive it.** Quest favor goes to the pawn who accepts the quest (`QuestPart_GiveRoyalFavor.giveToAccepter`), and by default any free colonist can accept (`QuestUtility.CanPawnAcceptQuest`). One postfix on `QuestUtility.CanPawnAcceptQuest` requires the pawn to be a soldier or officer when the quest pays PMC Performance. This covers vanilla quests too, with no per-quest parts.
+- **Who earns it:** vanilla quests pay the pawn who accepts. Our own contracts split Performance among the members who took part.
+- **Spent on:** rank costs (`favorCost`, deducted on promotion as in vanilla) and using permits while they're on cooldown. Using a permit now delays the pawn's next promotion. That trade-off is intended.
+
+## Supply
+
+- **Entitlement, not shipments.** HQ computes an authorized stock from unit headcount: rations, uniforms, basic weapons and armor. On a schedule, it drop-pods **only the shortfall** to a supply drop beacon. This prevents flooding.
+- **Equipment accountability.** Dropping only the shortfall doesn't stop the unit selling supplies, because every sale creates a new shortfall. All issued items are ordinary defs carrying an "issued" marker (comp). Any issued item that leaves the unit other than through normal use is charged against standing: sold, gifted, or abandoned on another map. Eating, wear-out and destruction in combat count as normal use. Exact rules to tune.
+- **Rations** keep the unit fed but give a mild repeated-meal mood debuff. That gives a unit a morale reason to farm without being forced to.
+- **Standing modifies supply.** A unit with a good record gets full and timely drops. Failed contracts make deliveries thinner or late.
+- **Combat Extended:** when CE is active, ammo for the issued weapons is part of the entitlement. Without it, issued CE guns are useless.
+
+## Support permits
+
+These are built on the vanilla permit workers. Most of it is XML.
+
+| Permit | Vanilla worker |
+|---|---|
+| Fire mission (artillery barrage) | `RoyalTitlePermitWorker_OrbitalStrike` |
+| Reinforcements | `RoyalTitlePermitWorker_CallAid` |
+| Emergency supplies (also the way to feed followers) | `RoyalTitlePermitWorker_DropResources` |
+| Special weapons | `RoyalTitlePermitWorker_DropResources` |
+| Transport | `RoyalTitlePermitWorker_CallShuttle` |
+| Engineers / logistics | `RoyalTitlePermitWorker_CallLaborers` |
+
+Idea: permits require a comms console in the colony.
+
+## Plans (officers)
+
+- An officer works at an **operations table** to produce a plan.
+- **Plan types (working list):**
+  - **Defensive Posture:** combat bonuses on the home map.
+  - **Logistics:** work speed and supply improvements.
+  - **Operation Order:** bound to one quest or site, with bonuses while on that map.
+  - **Training:** faster Drill gain.
+- **Quality** comes from Intellectual + Social and scales the bonus. **Duration** is fixed per type.
+- **Limits:** one active plan per type, and each officer can back a set number of plans.
+- **Upkeep (periodic review):** the backing officer must spend some hours at the operations table every few days, or the plan decays. A plan ends if its officer dies, is captured or is demoted.
+- **Affects unit members only.** The bonus appears as a hediff on each member so players can see it.
+
+## Drill (soldiers)
+
+- One **Drill need** per soldier. It has a player-set **target** level, and the drain rate rises with the current level in bands.
+- This is modeled on psyfocus, where the bands are 0–25%, 25–50% and 50–100%, drain is 3.5%, 5.5% and 7.5% per day, and the default target is 50% (`Pawn_PsychicEntropyTracker.cs:22,64,66`). We use our own numbers.
+- **Scheduled with a Drill timetable block**, like Royalty's Meditate block.
+- **Activities:**
+  - **Firing range:** Shooting XP.
+  - **Obstacle course:** fitness.
+  - **Sparring ring:** Melee XP.
+  - **Parade-ground zone:** discipline.
+
+  All activities fill the same meter, so there is one bar per soldier, not one per discipline.
+- **Bonuses** are combat stats, scaled by Drill level, through a hediff or stat part. Drill and Plan bonuses use only stats that both vanilla and Combat Extended read: aiming time, melee hit chance, move speed and mental break threshold. CE-only extras, such as suppression resistance, are added through a CE-conditional patch.
+
+## Officer capacity and replacements
+
+- **Capacity** is the sum of each officer's command points. Points come from rank, with a possible bonus from Social.
+- **Hard cap at enlistment.** The enlistment ritual can't start without a free slot.
+- **Overstretch** only happens when capacity drops (an officer dies, is captured or is demoted). After a grace period, "Command understrength" applies until fixed:
+  - no supply coverage for the excess
+  - faster Drill drain
+  - weaker plans
+  - a mood penalty
+
+  HQ may send a replacement officer through a quest.
+- **Zero officers.** The most senior NCO becomes **Acting Commander** and provides reduced capacity, so the unit isn't instantly understrength. HQ **guarantees** a replacement-officer quest within a fixed window. Refusing it, or losing that officer, costs standing.
+- **Replacements.** While the unit is below capacity, HQ slowly sends low-skill recruits who are **already enlisted**, into free slots only. Troop rewards from quests are only offered while a slot is free.
+
+## Contracts (quests)
+
+The PMC is the quest giver:
+- **Assault:** vanilla opportunity sites (bandit camps, outposts) work as they are once the PMC is the giver.
+- **Patrol:** new. Travel to one or more world tiles and deal with what's there.
+- **Hold Position:** new. Defend a site for N days.
+- **Defend the FOB:** new. A telegraphed attack on the home base, with a reward for surviving.
+- **Deployment:** send a squad away for N days. Based on vanilla's lend-colonists quest (`QuestPart_LendColonistsToFaction`), which references `Faction.OfEmpire`. To verify.
+- **Rewards:** Performance, replacement troops, gear.
+
+## Redeployment
+
+- **Trigger:** HQ orders the unit to a new area by a deadline. Large Performance reward, and refusing has a cost.
+- **The unit chooses** whether followers come along, or the unit leaves and the followers' settlement stays behind as a separate colony.
+- **Transport:**
+  - With **Odyssey active:** use the gravship.
+  - **Without Odyssey:** the PMC sends shuttles, and the old base is either abandoned or left to the followers.
+- This is the hardest feature and is built last.
+
+## Starting
+
+- **PMC scenario:** start as a unit with soldiers and an officer, a supply beacon and starting kit.
+- **Mid-game contract:** any colony can sign on with the PMC. Everyone starts as a camp follower, and HQ sends one officer to found the unit.
+
+## Build order
+
+1. **Foundation:** the PMC faction, membership status, the stacked rank ladder and gate patch, the enlistment ritual, enlisted promotions, Performance on quests (restricted to members), and supply entitlement and drops.
+2. **Training:** Drill, then Plans.
+3. **Command:** capacity, overstretch, replacements, commissions and the senior officer visit quest.
+4. **Support:** permits, the custom contracts, and the deployment quest.
+5. **Redeployment:** gravship and shuttle paths.
+6. **Starts:** scenario polish and the mid-game contract flow. A basic scenario exists from phase 1 for testing.
+
+## To verify before implementing
+
+- [ ] How `throneRoomRequirements` and room roles work, and whether an "office" can satisfy them without a throne.
+- [ ] Where `QuestPart_LendColonistsToFaction` uses `Faction.OfEmpire`, and whether a PMC deployment quest can reuse it.
+- [ ] How to add a custom timetable assignment (the Meditate block's `TimeAssignmentDef` and how it hooks in).
+- [ ] Ritual trigger options without Ideology (how the bestowing ceremony and childbirth expose their gizmos).
+- [ ] The gravship relocation API in Odyssey.
+- [ ] The PMC faction setup: settlements or none, and how to keep it permanently allied.
+- [ ] The Empire's title `seniority` values, so PMC ranks can be placed below knight level.
+- [ ] Where the conceit check lives (`RoyalTitleUtility.ShouldBecomeConceitedOnNewTitle`, `IsPawnConceited`) and the cleanest place to scope it to enlisted PMC ranks.
+- [ ] How title removal sends its letter and thought, so it can be suppressed on honorable discharge.
+- [ ] Whether permits need anything faction-specific beyond titles (`royalTitleTags`, permit `faction`).
+- [ ] How other installed mods give royal titles to non-Empire factions. Learn the pattern only, never copy.
+- [ ] Which stats Combat Extended reads for aiming, melee and suppression.
+- [ ] How to detect issued items leaving the unit (trade, gifting, map abandonment) for equipment accountability.
+
+## Decision log
+
+| Date | Decision |
+|---|---|
+| 2026-10-16 | Ranks, Performance and permits are built on Royalty. The mod requires Royalty |
+| 2026-10-16 | Three statuses (follower, soldier, officer). Joining the colony never makes a pawn a soldier, only the enlistment ritual does |
+| 2026-10-16 | Followers are never supplied. HQ doesn't care how many followers there are |
+| 2026-10-16 | Plans affect unit members only |
+| 2026-10-16 | Capacity is a hard cap at enlistment. Overstretch happens only when officers are lost |
+| 2026-10-16 | Stacked rank ladder. Gate via Harmony on `CanUpdateTitle` and `GetTitleAwardedWhenUpdating` (superseded the `GetNextTitle` plan, which has no pawn parameter) |
+| 2026-10-16 | Any officer presides over enlisted promotions. Officer promotions need a presider at or above the target rank, otherwise a senior officer visits |
+| 2026-10-16 | The honor currency is named **Performance** |
+| 2026-10-16 | Redeployment: the unit chooses about followers. Gravship if Odyssey is active, PMC shuttles otherwise |
+| 2026-10-16 | Start from a PMC scenario or sign a contract mid-game |
+| 2026-10-16 | Vanilla bestowing ceremony suppressed for the PMC. Enlisted promotions use one batched officer-led ritual |
+| 2026-10-16 | Quest acceptance limited to members by one global postfix on `CanPawnAcceptQuest` |
+| 2026-10-16 | Ladder trimmed to 4 enlisted + 5 officer ranks. Ranks not inheritable. Seniority below Empire knight |
+| 2026-10-16 | Only officer ranks can make a pawn conceited |
+| 2026-10-16 | Requirements: none below Sgt; Sgt+ private bedroom; officers quarters, office and uniform |
+| 2026-10-16 | Pawns delivered by PMC routes arrive with their status (exception to "joining makes a follower") |
+| 2026-10-16 | Honorable discharge stores rank and Performance, and re-enlistment reinstates them. Dishonorable wipes both |
+| 2026-10-16 | Status edge cases per the table under Membership |
+| 2026-10-16 | Zero officers: Acting Commander (senior NCO) plus a guaranteed HQ replacement |
+| 2026-10-16 | Commissions: player nominates Sgt+, costs the 2Lt Performance cost, any local officer presides |
+| 2026-10-16 | Plans need periodic review at the operations table or they decay |
+| 2026-10-16 | Issued items are vanilla-style defs with an "issued" marker. Items leaving other than by use cost standing |
+| 2026-10-16 | Followers eating rations is an accepted leak for now |
+| 2026-10-16 | Vanilla quests pay the accepter; our contracts split Performance among participants |
+| 2026-10-16 | Drill/Plan bonuses use stats shared by vanilla and CE, plus CE-only extras |

@@ -1,0 +1,10 @@
+<Project>
+  <!-- Shared build settings for every project under src/. Override any path with an env var or /p:Name=value. -->
+  <PropertyGroup>
+    <RimWorldDir Condition="'$(RimWorldDir)' == ''">D:\SteamLibrary\steamapps\common\RimWorld</RimWorldDir>
+    <RimWorldManaged>$(RimWorldDir)\RimWorldWin64_Data\Managed</RimWorldManaged>
+    <HarmonyDll Condition="'$(HarmonyDll)' == ''">D:\SteamLibrary\steamapps\workshop\content\294100\2009463077\1.6\Assemblies\0Harmony.dll</HarmonyDll>
+    <!-- Where compiled DLLs go: the mod's 1.6 load folder -->
+    <ModAssembliesDir>$(MSBuildThisFileDirectory)mod\1.6\Assemblies\</ModAssembliesDir>
+  </PropertyGroup>
+</Project>

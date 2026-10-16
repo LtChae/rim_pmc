@@ -1,0 +1,3 @@
+# Phrases that originality-check.ps1 may ignore. One per line; matching is on normalized text
+# (lowercase, punctuation stripped). Every entry needs a comment line above it saying WHY it's justified.
+# Keep this list short.
