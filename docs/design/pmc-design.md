@@ -120,7 +120,7 @@ Use the existing `RoyalTitleDef` fields:
 | `disabledWorkTags` | Officers don't do menial labor |
 | `grantedAbilities`, `speechCooldown` | Non-com tactical abilities and officer rally speeches |
 | `decreeMtbDays`, `decreeTags` | Orders from HQ (small tasks) |
-| `permits`, `permitPointsAwarded` | Support permits |
+| `permits`, `permitPointsAwarded` | Support permits, officer ranks only |
 | `maxPsylinkLevel` | 0. No psylinks from PMC ranks |
 | `foodRequirement` | None. Rations are fine |
 
@@ -130,7 +130,7 @@ Use the existing `RoyalTitleDef` fields:
 - **Vanilla quests from the PMC award it automatically.** Any faction with titles and `allowRoyalFavorRewards` gets honor rewards (`RewardsGenerator.cs:95`).
 - **Only unit members can receive it.** Quest favor goes to the pawn who accepts the quest (`QuestPart_GiveRoyalFavor.giveToAccepter`), and by default any free colonist can accept (`QuestUtility.CanPawnAcceptQuest`). One postfix on `QuestUtility.CanPawnAcceptQuest` requires the pawn to be a soldier or officer when the quest pays PMC Performance. This covers vanilla quests too, with no per-quest parts.
 - **Who earns it:** vanilla quests pay the pawn who accepts. Our own contracts split Performance among the members who took part.
-- **Spent on:** rank costs (`favorCost`, deducted on promotion as in vanilla) and using permits while they're on cooldown. Using a permit now delays the pawn's next promotion. That trade-off is intended.
+- **Spent on:** rank costs (`favorCost`, deducted on promotion as in vanilla) and, for officers, using permits while they're on cooldown. Using a permit now delays the officer's next promotion. That trade-off is intended.
 
 ## Supply
 
@@ -142,17 +142,17 @@ Use the existing `RoyalTitleDef` fields:
 
 ## Support permits
 
-These are built on the vanilla permit workers and are almost entirely XML (`PMC_Permits.xml`). Every worker uses the permit's own faction, so PMC permits spend Performance and bring company people. Members earn **1 permit point per rank**, counted down the whole ladder (a 2nd Lieutenant has 5), and pick permits in the Permits card as with the Empire. Off cooldown a permit is free. On cooldown it costs Performance.
+These are built on the vanilla permit workers and are almost entirely XML (`PMC_Permits.xml`). Every worker uses the permit's own faction, so PMC permits spend Performance and bring company people. **Permits are an officer privilege.** Enlisted ranks award no permit points and every permit opens at an officer rank. A 2nd Lieutenant gets 2 points and each later officer rank 1 more (6 at Colonel), and officers pick permits in the Permits card as with the Empire. Off cooldown a permit is free. On cooldown it costs Performance.
 
 | Permit | Vanilla worker | Opens at | Points |
 |---|---|---|---|
-| Emergency supplies: rations and medicine (also the way to feed followers) | `RoyalTitlePermitWorker_DropResources` | Private | 1 |
-| Reinforcement squad: 4 contractors | `RoyalTitlePermitWorker_CallAid` | Corporal | 1 |
-| Veteran section: 5 veterans (needs the squad) | `RoyalTitlePermitWorker_CallAid` | Lieutenant | 2 |
-| Engineer detail: 3 engineers for 5 days, no combat | `RoyalTitlePermitWorker_CallLaborers` | Sergeant | 1 |
-| Special weapons: rocket launcher, LMG, grenades | `RoyalTitlePermitWorker_DropResources` | Sergeant | 1 |
-| Company transport | `RoyalTitlePermitWorker_CallShuttle` | 2nd Lieutenant | 1 |
-| Fire mission: 8-shell barrage | `RoyalTitlePermitWorker_OrbitalStrike` | Captain | 2 |
+| Emergency supplies: rations and medicine (also the way to feed followers) | `RoyalTitlePermitWorker_DropResources` | 2nd Lieutenant | 1 |
+| Reinforcement squad: 4 contractors | `RoyalTitlePermitWorker_CallAid` | 2nd Lieutenant | 1 |
+| Veteran section: 5 veterans (needs the squad) | `RoyalTitlePermitWorker_CallAid` | Captain | 2 |
+| Engineer detail: 3 engineers for 5 days, no combat | `RoyalTitlePermitWorker_CallLaborers` | Lieutenant | 1 |
+| Special weapons: rocket launcher, LMG, grenades | `RoyalTitlePermitWorker_DropResources` | Lieutenant | 1 |
+| Company transport | `RoyalTitlePermitWorker_CallShuttle` | Captain | 1 |
+| Fire mission: 8-shell barrage | `RoyalTitlePermitWorker_OrbitalStrike` | Major | 2 |
 
 - Permits need no comms console.
 - The Permits card opens on the company for a member who holds no title in the faction vanilla picks (the Empire). Without the Empire, vanilla would hide the tab entirely.
@@ -298,5 +298,5 @@ The PMC is the quest giver:
 | 2026-10-17 | "PMC arrivals keep their status" is enforced on `Pawn.SetFaction`: a ranked pawn joining the player keeps the rank only with the hidden `PMC_Dispatched` marker, otherwise it is removed. A hediff rather than a saved set, so discarded quest candidates leave no dangling references. Troop rewards from PMC quests need a free slot and arrive as privates |
 | 2026-10-17 | HQ's own standing penalties set goodwill directly, because vanilla scales goodwill hits when goodwill sits above its natural level |
 | 2026-10-17 | Promotion board (the senior officer visit): requested from a "Request promotion board" gizmo on the colors when an officer's next rank is held by nobody local; one at a time, 10-day cooldown. A colonel and 3 veterans land by shuttle after 0.5–1 day, and the colonel waits at the colors for 2 days. The board ritual is a fourth flagpole precept that is only usable while the visitor waits. The visitor takes no ritual role, because `Dialog_BeginRitual` only offers colonists. Visitor lost: −15 standing; each escort killed: −5; no board held: adjourned with no penalty |
-| 2026-10-17 | Permits use vanilla permit points: 1 per rank, Private included, counted down the ladder. No comms console needed. Seven permits on the vanilla workers (supplies, engineers, special weapons, transport, two reinforcement tiers, fire mission). Engineers are a new non-fighting `PMC_Engineer` pawn kind |
+| 2026-10-17 | Permits are an officer privilege: only officer ranks award permit points (2Lt 2, then 1 per rank) and every permit opens at an officer rank. They use vanilla permit points. No comms console needed. Seven permits on the vanilla workers (supplies, engineers, special weapons, transport, two reinforcement tiers, fire mission). Engineers are a new non-fighting `PMC_Engineer` pawn kind |
 | 2026-10-17 | A member's Permits card opens on the company (postfix on the `Dialog_InfoCard` constructor) unless they hold a title in the faction vanilla picked. Losing the PMC rank drops PMC permits (in the `OnPostTitleChanged` postfix); permits aren't stored in discharge records |

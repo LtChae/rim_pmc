@@ -89,7 +89,7 @@ namespace PMC
                 $"after load: standing kept and company still allied ({Standing.Value})");
             Pawn officer = FindPawn(officerId);
             Check(officer != null && Membership.RankOf(officer) == PMC_DefOf.PMC_SecondLieutenant, "after load: officer rank persisted");
-            Check(officer?.royalty?.HasPermit(PMC_DefOf.PMC_Transport, pmc) == true, "after load: company permit persisted");
+            Check(officer?.royalty?.HasPermit(PMC_DefOf.PMC_EmergencySupplies, pmc) == true, "after load: company permit persisted");
             Pawn discharged = FindPawn(dischargedId);
             DischargeRecord record = PMCGameComponent.Instance?.PeekDischargeRecord(discharged);
             Check(record != null && record.rank == PMC_DefOf.PMC_Private && record.performance == 7, "after load: discharge record persisted");
@@ -322,20 +322,23 @@ namespace PMC
             Standing.Set(SavedStanding);
         }
 
-        /// <summary>Expects officer = 2Lt, soldier = Private. Leaves both ranks as they were; the officer keeps the Transport permit.</summary>
+        /// <summary>Expects officer = 2Lt, soldier = Private. Leaves both ranks as they were; the officer keeps the Emergency Supplies permit.</summary>
         private static void RunPermits(Pawn officer, Pawn soldier, Pawn follower)
         {
             Faction pmc = PMCFaction.Faction;
-            Check(soldier.royalty.GetPermitPoints(pmc) == 1, $"a private has one permit point ({soldier.royalty.GetPermitPoints(pmc)})");
-            Check(officer.royalty.GetPermitPoints(pmc) == 5, $"a 2Lt has the points of every rank up to theirs ({officer.royalty.GetPermitPoints(pmc)})");
+            Check(soldier.royalty.GetPermitPoints(pmc) == 0, $"enlisted ranks give no permit points ({soldier.royalty.GetPermitPoints(pmc)})");
+            Check(officer.royalty.GetPermitPoints(pmc) == 2, $"a 2Lt has two permit points ({officer.royalty.GetPermitPoints(pmc)})");
             Check(follower.royalty.GetPermitPoints(pmc) == 0, "a follower has no company permit points");
-            Check(PMC_DefOf.PMC_EmergencySupplies.AvailableForPawn(soldier, pmc) && !PMC_DefOf.PMC_FireMission.AvailableForPawn(soldier, pmc),
-                "a private may take emergency supplies but not a fire mission");
-            Check(!PMC_DefOf.PMC_ReinforcementVeterans.AvailableForPawn(officer, pmc), "veteran section needs the squad permit first");
+            Check(DefDatabase<RoyalTitlePermitDef>.AllDefs.Where(p => p.faction == PMC_DefOf.PMC_Company).All(p => Membership.IsOfficerRank(p.minTitle)),
+                "every company permit opens at an officer rank");
+            Check(!PMC_DefOf.PMC_EmergencySupplies.AvailableForPawn(soldier, pmc), "a private has no permit to take");
+            Check(PMC_DefOf.PMC_EmergencySupplies.AvailableForPawn(officer, pmc) && !PMC_DefOf.PMC_FireMission.AvailableForPawn(officer, pmc),
+                "a 2Lt may take emergency supplies but not a fire mission");
+            Check(!PMC_DefOf.PMC_ReinforcementVeterans.AvailableForPawn(officer, pmc), "veteran section needs a captain and the squad permit");
 
-            officer.royalty.AddPermit(PMC_DefOf.PMC_Transport, pmc);
-            Check(officer.royalty.HasPermit(PMC_DefOf.PMC_Transport, pmc) && officer.royalty.HasAidPermit && officer.royalty.GetPermitPoints(pmc) == 4,
-                "an officer buys company transport with a permit point");
+            officer.royalty.AddPermit(PMC_DefOf.PMC_EmergencySupplies, pmc);
+            Check(officer.royalty.HasPermit(PMC_DefOf.PMC_EmergencySupplies, pmc) && officer.royalty.HasAidPermit && officer.royalty.GetPermitPoints(pmc) == 1,
+                "an officer buys emergency supplies with a permit point");
 
             new Dialog_InfoCard(officer);
             Check(PermitsCardUtility.selectedFaction == pmc, "a member's info card opens the permits card on the company");
@@ -343,13 +346,14 @@ namespace PMC
             new Dialog_InfoCard(follower);
             Check(PermitsCardUtility.selectedFaction == before, "a follower's info card leaves the vanilla permit faction");
 
-            soldier.royalty.AddPermit(PMC_DefOf.PMC_EmergencySupplies, pmc);
-            Check(soldier.royalty.HasPermit(PMC_DefOf.PMC_EmergencySupplies, pmc), "a private buys emergency supplies");
+            // A permit left on a pawn (granted by another mod, say) still goes with the rank.
+            soldier.royalty.AddPermit(PMC_DefOf.PMC_ReinforcementSquad, pmc);
             MembershipActions.DischargeHonorable(soldier);
             Check(!soldier.royalty.AllFactionPermits.Any(p => p.Faction == pmc) && !soldier.royalty.HasAidPermit, "discharge drops the company's permits");
             MembershipActions.Enlist(soldier);
-            Check(Membership.RankOf(soldier) == PMC_DefOf.PMC_Private && soldier.royalty.GetPermitPoints(pmc) == 1, "re-enlisting restores the permit points");
+            Check(Membership.RankOf(soldier) == PMC_DefOf.PMC_Private, "re-enlisted after the permit check");
         }
+
         /// <summary>Expects officer = 2Lt, soldier = Private, no other members and no active plans. Leaves them that way.</summary>
         private static void RunCommand(Pawn officer, Pawn soldier, Map map)
         {

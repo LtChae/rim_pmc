@@ -2,8 +2,9 @@
 <Defs>
 
   <!--
-    Support permits. Members buy them with permit points from their ranks (Permits card) and call them free
-    when off cooldown, or for Performance while on cooldown. Every permit worker uses the permit's own faction,
+    Support permits are an officer privilege: only officer ranks award permit points, and every permit opens at an
+    officer rank. Officers buy them in the Permits card and call them free when off cooldown, or for Performance
+    while on cooldown. Every permit worker uses the permit's own faction,
     so these spend Performance and bring company people. Numbers are placeholders until tuning.
     Grid: one row per permit line, ordered by the rank that opens it; column 1 holds upgrades.
   -->
@@ -21,9 +22,9 @@
   <RoyalTitlePermitDef ParentName="PMC_PermitBase">
     <defName>PMC_EmergencySupplies</defName>
     <label>emergency supplies</label>
-    <description>Request an unscheduled drop of 20 company rations and 6 medicine kits. Also the usual way a unit feeds the civilians who follow it.</description>
+    <description>Request an unscheduled drop of 20 company rations and 6 medicine kits. Also the usual way an officer feeds the civilians who follow the unit.</description>
     <workerClass>RoyalTitlePermitWorker_DropResources</workerClass>
-    <minTitle>PMC_Private</minTitle>
+    <minTitle>PMC_SecondLieutenant</minTitle>
     <cooldownDays>30</cooldownDays>
     <usableOnWorldMap>true</usableOnWorldMap>
     <uiPosition>(0,0)</uiPosition>
@@ -42,7 +43,7 @@
     <label>call engineer detail</label>
     <description>HQ lends the unit a detail of 3 company engineers for 5 days. They build, haul and repair but are not cleared for combat. You are answerable for their safety.</description>
     <workerClass>RoyalTitlePermitWorker_CallLaborers</workerClass>
-    <minTitle>PMC_Sergeant</minTitle>
+    <minTitle>PMC_Lieutenant</minTitle>
     <cooldownDays>50</cooldownDays>
     <uiPosition>(0,2)</uiPosition>
     <royalAid>
@@ -60,7 +61,7 @@
     <label>special weapons drop</label>
     <description>Draw heavy weapons from the company armory: a triple rocket launcher, a light machine gun and a set of frag grenades, dropped by pod.</description>
     <workerClass>RoyalTitlePermitWorker_DropResources</workerClass>
-    <minTitle>PMC_Sergeant</minTitle>
+    <minTitle>PMC_Lieutenant</minTitle>
     <cooldownDays>40</cooldownDays>
     <uiPosition>(0,3)</uiPosition>
     <royalAid>
@@ -79,7 +80,7 @@
     <label>call company transport</label>
     <description>Book a company shuttle for the unit's own use. It carries people, animals and cargo to any destination within its range.</description>
     <workerClass>RoyalTitlePermitWorker_CallShuttle</workerClass>
-    <minTitle>PMC_SecondLieutenant</minTitle>
+    <minTitle>PMC_Captain</minTitle>
     <cooldownDays>35</cooldownDays>
     <usableOnWorldMap>true</usableOnWorldMap>
     <uiPosition>(0,4)</uiPosition>
@@ -97,7 +98,7 @@
     <label>call reinforcement squad</label>
     <description>Call a squad of 4 company contractors from the nearest reserve. They drop in close to the target and fight alongside the unit until the threat is over.</description>
     <workerClass>RoyalTitlePermitWorker_CallAid</workerClass>
-    <minTitle>PMC_Corporal</minTitle>
+    <minTitle>PMC_SecondLieutenant</minTitle>
     <cooldownDays>35</cooldownDays>
     <uiPosition>(0,1)</uiPosition>
     <royalAid>
@@ -114,7 +115,7 @@
     <label>call veteran section</label>
     <description>Call a section of 5 company veterans: the people HQ sends when a position must not fall.</description>
     <workerClass>RoyalTitlePermitWorker_CallAid</workerClass>
-    <minTitle>PMC_Lieutenant</minTitle>
+    <minTitle>PMC_Captain</minTitle>
     <permitPointCost>2</permitPointCost>
     <prerequisite>PMC_ReinforcementSquad</prerequisite>
     <cooldownDays>50</cooldownDays>
@@ -133,7 +134,7 @@
     <label>call fire mission</label>
     <description>Request a fire mission from company artillery. After a short delay, a barrage of 8 shells walks across the area around the target.</description>
     <workerClass>RoyalTitlePermitWorker_OrbitalStrike</workerClass>
-    <minTitle>PMC_Captain</minTitle>
+    <minTitle>PMC_Major</minTitle>
     <permitPointCost>2</permitPointCost>
     <cooldownDays>55</cooldownDays>
     <uiPosition>(0,5)</uiPosition>

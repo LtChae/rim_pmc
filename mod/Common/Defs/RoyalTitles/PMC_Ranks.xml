@@ -57,7 +57,6 @@
     <description>The entry rank of the company. A private has signed the contract, drawn their kit and is learning what the company expects.</description>
     <seniority>20</seniority>
     <favorCost>1</favorCost>
-    <permitPointsAwarded>1</permitPointsAwarded>
   </RoyalTitleDef>
 
   <RoyalTitleDef ParentName="PMC_EnlistedRankBase">
@@ -66,7 +65,6 @@
     <description>A soldier trusted to lead a fire team. Corporals keep the privates moving and pass orders down the line.</description>
     <seniority>40</seniority>
     <favorCost>4</favorCost>
-    <permitPointsAwarded>1</permitPointsAwarded>
   </RoyalTitleDef>
 
   <RoyalTitleDef ParentName="PMC_NCORankBase">
@@ -75,7 +73,6 @@
     <description>A senior non-commissioned officer who runs a squad day to day. Sergeants expect a room of their own.</description>
     <seniority>60</seniority>
     <favorCost>6</favorCost>
-    <permitPointsAwarded>1</permitPointsAwarded>
   </RoyalTitleDef>
 
   <RoyalTitleDef ParentName="PMC_NCORankBase">
@@ -84,7 +81,6 @@
     <description>The most senior enlisted rank. A sergeant major keeps discipline across the whole unit. Going further requires a commission.</description>
     <seniority>80</seniority>
     <favorCost>8</favorCost>
-    <permitPointsAwarded>1</permitPointsAwarded>
   </RoyalTitleDef>
 
   <!-- ===================== Officer track ===================== -->
@@ -95,7 +91,7 @@
     <description>A newly commissioned officer. Second lieutenants take command of a small detachment and answer to HQ for it.</description>
     <seniority>120</seniority>
     <favorCost>10</favorCost>
-    <permitPointsAwarded>1</permitPointsAwarded>
+    <permitPointsAwarded>2</permitPointsAwarded>
     <modExtensions>
       <li Class="PMC.RankExtension">
         <track>Officer</track>
