@@ -103,4 +103,48 @@
     </stages>
   </HediffDef>
 
+
+  <HediffDef ParentName="PMC_PlanHediffBase">
+    <defName>PMC_Plan_OperationOrder</defName>
+    <label>operation order</label>
+    <description>This member has been briefed on the operation and knows the plan for this ground.</description>
+    <stages>
+      <li>
+        <minSeverity>0</minSeverity>
+        <label>hasty</label>
+        <statFactors>
+          <AimingDelayFactor>0.96</AimingDelayFactor>
+        </statFactors>
+        <statOffsets>
+          <MeleeHitChance>0.02</MeleeHitChance>
+          <MentalBreakThreshold>-0.02</MentalBreakThreshold>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.5</minSeverity>
+        <label>sound</label>
+        <statFactors>
+          <AimingDelayFactor>0.92</AimingDelayFactor>
+          <MoveSpeed>1.03</MoveSpeed>
+        </statFactors>
+        <statOffsets>
+          <MeleeHitChance>0.04</MeleeHitChance>
+          <MentalBreakThreshold>-0.04</MentalBreakThreshold>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.8</minSeverity>
+        <label>thorough</label>
+        <statFactors>
+          <AimingDelayFactor>0.88</AimingDelayFactor>
+          <MoveSpeed>1.05</MoveSpeed>
+        </statFactors>
+        <statOffsets>
+          <MeleeHitChance>0.06</MeleeHitChance>
+          <MentalBreakThreshold>-0.06</MentalBreakThreshold>
+        </statOffsets>
+      </li>
+    </stages>
+  </HediffDef>
+
 </Defs>

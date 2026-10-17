@@ -25,6 +25,9 @@ namespace PMC
         /// <summary>Only members on a player home map benefit.</summary>
         public bool homeMapOnly;
 
+        /// <summary>An operation order: drafted for one company contract, effective only on its maps, ends with it.</summary>
+        public bool boundToContract;
+
         // Unit-wide modifiers at full strength (1 = none).
         public float drillGainFactor = 1f;
         public float drillDrainFactor = 1f;

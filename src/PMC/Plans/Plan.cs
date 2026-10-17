@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using RimWorld;
+using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 
@@ -15,6 +17,16 @@ namespace PMC
         public int startTick;
         public int endTick;
         public int lastReviewTick;
+
+        /// <summary>The contract an operation order is bound to; null for other plans.</summary>
+        public Quest quest;
+
+        // The contract's maps, refreshed at plan upkeep (not saved).
+        private HashSet<MapParent> contractMaps;
+
+        public HashSet<MapParent> ContractMaps => contractMaps ?? (contractMaps = OperationOrder.ContractMaps(quest));
+
+        public void RefreshContractMaps() => contractMaps = null;
 
         public int ReviewDueTick => lastReviewTick + def.ReviewIntervalTicks;
 
@@ -48,6 +60,7 @@ namespace PMC
             Scribe_Values.Look(ref startTick, "startTick");
             Scribe_Values.Look(ref endTick, "endTick");
             Scribe_Values.Look(ref lastReviewTick, "lastReviewTick");
+            Scribe_References.Look(ref quest, "quest");
         }
     }
 }

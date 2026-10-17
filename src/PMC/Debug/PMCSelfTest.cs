@@ -455,6 +455,44 @@ namespace PMC
                 Check(deployment.State == QuestState.EndedSuccess && soldier.royalty.GetFavor(pmc) == soldierBefore + split.pool && officer.royalty.GetFavor(pmc) == officerBefore,
                     $"a returning detachment wins the Deployment and only the deployed are paid ({soldier.royalty.GetFavor(pmc) - soldierBefore} of {split.pool})");
             }
+
+            // ---- operation order ----
+            Quest operation = Contracts.Generate(PMC_DefOf.PMC_DefendFOB);
+            if (operation != null)
+            {
+                var table = SpawnNear(PMC_DefOf.PMC_OperationsTable, officer.Position, map) as Building_OperationsTable;
+                bool anyContract = OperationOrder.EligibleQuests().Any();
+                Check(table != null && table.CanOrder(PMC_DefOf.PMC_OperationOrder).Accepted == anyContract, $"an operation order needs an accepted contract (any now: {anyContract})");
+                operation.Accept(officer);
+                Check(OperationOrder.Eligible(operation) && OperationOrder.ContractMaps(operation).Contains(map.Parent),
+                    "an accepted Defend the FOB contract is eligible, and its ground is the base");
+                if (table != null)
+                {
+                    Check(table.CanOrder(PMC_DefOf.PMC_OperationOrder).Accepted, "an operation order can be ordered for it");
+                    table.Order(PMC_DefOf.PMC_OperationOrder, operation);
+                    table.DoDraftWork(officer, PMC_DefOf.PMC_OperationOrder.workAmount);
+                }
+                PlanManager plans = PlanManager.Current;
+                Plan order = plans.ActivePlan(PMC_DefOf.PMC_OperationOrder);
+                Check(order != null && order.quest == operation && order.backer == officer, "drafting binds the operation order to its contract");
+                plans.Upkeep();
+                Check(PlanManager.Applies(order, officer) && officer.health.hediffSet.HasHediff(PMC_DefOf.PMC_OperationOrder.hediff)
+                    && !follower.health.hediffSet.HasHediff(PMC_DefOf.PMC_OperationOrder.hediff), "the order reaches members on the contract's ground");
+
+                Quest elsewhere = Contracts.Generate(PMC_DefOf.PMC_HoldPosition);
+                if (elsewhere != null)
+                {
+                    elsewhere.Accept(officer);
+                    var remote = new Plan { def = PMC_DefOf.PMC_OperationOrder, quest = elsewhere };
+                    Check(!PlanManager.Applies(remote, officer), "an order for a distant position does nothing at the base");
+                    elsewhere.End(QuestEndOutcome.Unknown, sendLetter: false);
+                }
+
+                operation.End(QuestEndOutcome.Unknown, sendLetter: false);
+                plans.Upkeep();
+                Check(plans.ActivePlan(PMC_DefOf.PMC_OperationOrder) == null, "the order stands down when its contract ends");
+                table?.Destroy();
+            }
             // ---- the position itself ----
             int sandbags = map.listerThings.ThingsOfDef(ThingDefOf.Sandbags).Count;
             new GenStep_PMCPosition().Generate(map, default);

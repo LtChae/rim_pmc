@@ -73,9 +73,12 @@
   <PMC_PlanEnded_Expired>The {PLAN} has run its course.</PMC_PlanEnded_Expired>
   <PMC_PlanEnded_Decayed>The {PLAN} has lapsed: {PAWN} never reviewed it.</PMC_PlanEnded_Decayed>
   <PMC_PlanEnded_Cancelled>The {PLAN} was cancelled.</PMC_PlanEnded_Cancelled>
+  <PMC_PlanEnded_ContractOver>The {PLAN} has stood down: its contract is over.</PMC_PlanEnded_ContractOver>
   <PMC_PlanHediffTip>Backed by {PAWN}. Strength {STRENGTH}, {LEFT} left.</PMC_PlanHediffTip>
   <PMC_PlanAlreadyActive>already in effect</PMC_PlanAlreadyActive>
   <PMC_PlanAlreadyOrdered>already being drafted</PMC_PlanAlreadyOrdered>
+  <PMC_PlanNoContract>no accepted contract to plan for</PMC_PlanNoContract>
+  <PMC_PlanForContract>For "{QUEST}".</PMC_PlanForContract>
   <PMC_CommandDraftPlan>Draft plan...</PMC_CommandDraftPlan>
   <PMC_CommandDraftPlanDesc>Order a plan to be drafted here. An officer with a free plan slot drafts it as staff work and becomes its backer.</PMC_CommandDraftPlanDesc>
   <PMC_CommandCancelPlanOrder>Cancel {PLAN}</PMC_CommandCancelPlanOrder>

@@ -15,6 +15,9 @@ namespace PMC
         public PlanDef orderedPlan;
         public float progress;
 
+        /// <summary>The contract an ordered operation order is for.</summary>
+        public Quest orderedQuest;
+
         public float ProgressPercent => orderedPlan == null ? 0f : progress / orderedPlan.workAmount;
 
         /// <summary>Why this plan type can't be ordered here now, or Accepted.</summary>
@@ -27,21 +30,29 @@ namespace PMC
                 if (table.orderedPlan == def)
                     return "PMC_PlanAlreadyOrdered".Translate();
             }
+            if (def.boundToContract && !OperationOrder.EligibleQuests().Any())
+                return "PMC_PlanNoContract".Translate();
             return true;
         }
 
-        /// <summary>The order is still worth drafting: no plan of that type became active meanwhile.</summary>
-        public bool CanOrderStillStand() => orderedPlan != null && PlanManager.Current?.ActivePlan(orderedPlan) == null;
+        /// <summary>
+        /// The order is still worth drafting: no plan of that type became active meanwhile, and an operation
+        /// order's contract is still running.
+        /// </summary>
+        public bool CanOrderStillStand() => orderedPlan != null && PlanManager.Current?.ActivePlan(orderedPlan) == null
+            && (!orderedPlan.boundToContract || OperationOrder.Eligible(orderedQuest));
 
-        public void Order(PlanDef def)
+        public void Order(PlanDef def, Quest quest = null)
         {
             orderedPlan = def;
+            orderedQuest = def.boundToContract ? quest : null;
             progress = 0f;
         }
 
         public void CancelOrder()
         {
             orderedPlan = null;
+            orderedQuest = null;
             progress = 0f;
         }
 
@@ -54,8 +65,9 @@ namespace PMC
             if (progress < orderedPlan.workAmount)
                 return;
             PlanDef def = orderedPlan;
+            Quest quest = orderedQuest;
             CancelOrder();
-            PlanManager.Current?.Start(def, officer);
+            PlanManager.Current?.Start(def, officer, quest);
         }
 
         public static IEnumerable<Building_OperationsTable> AllTables()
@@ -114,7 +126,13 @@ namespace PMC
             foreach (PlanDef def in DefDatabase<PlanDef>.AllDefsListForReading)
             {
                 AcceptanceReport report = CanOrder(def);
-                if (report.Accepted)
+                if (report.Accepted && def.boundToContract)
+                {
+                    // One option per contract the order could be drafted for.
+                    foreach (Quest quest in OperationOrder.EligibleQuests())
+                        options.Add(new FloatMenuOption(def.LabelCap + ": " + quest.name, () => Order(def, quest)));
+                }
+                else if (report.Accepted)
                     options.Add(new FloatMenuOption(def.LabelCap, () => Order(def)));
                 else
                     options.Add(new FloatMenuOption(def.LabelCap + " (" + report.Reason + ")", null));
@@ -126,7 +144,7 @@ namespace PMC
         {
             var sb = new StringBuilder(base.GetInspectString());
             if (orderedPlan != null)
-                sb.AppendInNewLine("PMC_PlanDrafting".Translate(orderedPlan.LabelCap.Named("PLAN"), ProgressPercent.ToStringPercent("0").Named("PROGRESS")));
+                sb.AppendInNewLine("PMC_PlanDrafting".Translate(PlanLabel(orderedPlan, orderedQuest).Named("PLAN"), ProgressPercent.ToStringPercent("0").Named("PROGRESS")));
             PlanManager manager = PlanManager.Current;
             if (manager != null)
             {
@@ -136,18 +154,23 @@ namespace PMC
                     string review = plan.DaysOverdue > 0f
                         ? "PMC_PlanReviewOverdue".Translate().Resolve()
                         : "PMC_PlanReviewIn".Translate((plan.ReviewDueTick - now).ToStringTicksToPeriod().Named("TIME")).Resolve();
-                    sb.AppendInNewLine("PMC_PlanActiveLine".Translate(plan.def.LabelCap.Named("PLAN"), (plan.backer?.LabelShort ?? "?").Named("PAWN"),
+                    sb.AppendInNewLine("PMC_PlanActiveLine".Translate(PlanLabel(plan.def, plan.quest).Named("PLAN"), (plan.backer?.LabelShort ?? "?").Named("PAWN"),
                         plan.Strength.ToStringPercent("0").Named("STRENGTH"), review.Named("REVIEW")));
                 }
             }
             return sb.ToString();
         }
 
+        /// <summary>The plan's label, with its contract for an operation order.</summary>
+        public static string PlanLabel(PlanDef def, Quest quest) =>
+            def.boundToContract && quest != null ? def.LabelCap + " (" + quest.name + ")" : def.LabelCap.ToString();
+
         public override void ExposeData()
         {
             base.ExposeData();
             Scribe_Defs.Look(ref orderedPlan, "orderedPlan");
             Scribe_Values.Look(ref progress, "progress");
+            Scribe_References.Look(ref orderedQuest, "orderedQuest");
         }
     }
 }

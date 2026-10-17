@@ -49,6 +49,7 @@ namespace PMC
         public static PlanDef PMC_DefensivePosture;
         public static PlanDef PMC_Logistics;
         public static PlanDef PMC_TrainingPlan;
+        public static PlanDef PMC_OperationOrder;
 
         public static SupplyEntitlementDef PMC_StandardEntitlement;
 

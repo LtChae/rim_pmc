@@ -38,7 +38,8 @@ namespace PMC
                 Plan plan = Plan;
                 if (plan == null)
                     return null;
-                return "PMC_PlanHediffTip".Translate((plan.backer?.LabelShort ?? "?").Named("PAWN"),
+                string forContract = plan.quest != null ? "PMC_PlanForContract".Translate(plan.quest.name.Named("QUEST")).Resolve() + " " : "";
+                return forContract + "PMC_PlanHediffTip".Translate((plan.backer?.LabelShort ?? "?").Named("PAWN"),
                     plan.Strength.ToStringPercent("0").Named("STRENGTH"),
                     (plan.endTick - Find.TickManager.TicksGame).ToStringTicksToPeriod().Named("LEFT"));
             }

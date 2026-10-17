@@ -60,7 +60,7 @@ namespace PMC
 
         public bool HasFreePlanSlot(Pawn pawn) => PlansBackedBy(pawn) < PlanSlots(pawn);
 
-        public Plan Start(PlanDef def, Pawn backer)
+        public Plan Start(PlanDef def, Pawn backer, Quest quest = null)
         {
             int now = Find.TickManager.TicksGame;
             var plan = new Plan
@@ -70,7 +70,8 @@ namespace PMC
                 quality = Plan.QualityFor(backer),
                 startTick = now,
                 endTick = now + (int)(def.durationDays * GenDate.TicksPerDay),
-                lastReviewTick = now
+                lastReviewTick = now,
+                quest = quest
             };
             Plan old = ActivePlan(def);
             if (old != null)
@@ -112,6 +113,8 @@ namespace PMC
                 return "PMC_PlanEnded_BackerNotOfficer";
             if (!Membership.CountsTowardCapacity(backer))
                 return "PMC_PlanEnded_BackerCaptured";
+            if (plan.def.boundToContract && plan.quest?.State != QuestState.Ongoing)
+                return "PMC_PlanEnded_ContractOver";
             if (plan.Expired)
                 return "PMC_PlanEnded_Expired";
             if (plan.Strength <= 0f)
@@ -121,6 +124,9 @@ namespace PMC
 
         public void Upkeep()
         {
+            // An operation order's contract gains targets as it runs (raids, spawned sites).
+            foreach (Plan plan in plans)
+                plan.RefreshContractMaps();
             for (int i = plans.Count - 1; i >= 0; i--)
             {
                 string reason = EndReason(plans[i]);
@@ -135,6 +141,8 @@ namespace PMC
         {
             if (plan == null || !Membership.IsMember(pawn) || pawn.Dead)
                 return false;
+            if (plan.def.boundToContract)
+                return pawn.MapHeld?.Parent != null && plan.ContractMaps.Contains(pawn.MapHeld.Parent);
             return !plan.def.homeMapOnly || pawn.MapHeld?.IsPlayerHome == true;
         }
 

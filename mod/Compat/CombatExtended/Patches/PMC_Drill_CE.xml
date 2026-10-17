@@ -3,7 +3,7 @@
 
   <!--
     Combat Extended only (loaded via LoadFolders IfModActive). Adds CE-only stats to the upper Drill stages
-    and to a thorough defensive posture: sharp troops shrug off suppression and reload faster.
+    and to thorough defensive postures and operation orders: sharp, briefed troops shrug off suppression.
   -->
 
   <Operation Class="PatchOperationAdd">
@@ -26,6 +26,14 @@
     <xpath>Defs/HediffDef[defName="PMC_Plan_DefensivePosture"]/stages/li[label="thorough"]/statFactors</xpath>
     <value>
       <Suppressability>0.9</Suppressability>
+    </value>
+  </Operation>
+
+
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/HediffDef[defName="PMC_Plan_OperationOrder"]/stages/li[label="thorough"]/statFactors</xpath>
+    <value>
+      <Suppressability>0.85</Suppressability>
     </value>
   </Operation>
 

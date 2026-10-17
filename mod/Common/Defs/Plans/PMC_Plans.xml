@@ -37,4 +37,18 @@
     <drillDrainFactor>0.75</drillDrainFactor>
   </PMC.PlanDef>
 
+
+  <!-- Operation order: drafted for one accepted company contract (chosen at the table). -->
+  <PMC.PlanDef>
+    <defName>PMC_OperationOrder</defName>
+    <label>operation order</label>
+    <description>Objectives, routes, fire support and casualty plans for one contract. Members fight better on that contract's ground: the position they hold, the waypoints they sweep, or the base they defend. The order stands down when the contract ends.</description>
+    <hediff>PMC_Plan_OperationOrder</hediff>
+    <workAmount>4000</workAmount>
+    <durationDays>15</durationDays>
+    <reviewIntervalDays>4</reviewIntervalDays>
+    <decayPerDayOverdue>0.25</decayPerDayOverdue>
+    <boundToContract>true</boundToContract>
+  </PMC.PlanDef>
+
 </Defs>

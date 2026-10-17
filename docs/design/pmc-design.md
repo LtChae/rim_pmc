@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **phases 1–3 and 4a–4c (permits and contracts) implemented** (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–4 implemented** (support: permits, contracts and operation orders) (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -165,7 +165,7 @@ These are built on the vanilla permit workers and are almost entirely XML (`PMC_
 - **Plan types (working list):**
   - **Defensive Posture:** combat bonuses on the home map.
   - **Logistics:** work speed and supply improvements.
-  - **Operation Order:** bound to one quest or site, with bonuses while on that map.
+  - **Operation Order:** ordered at the operations table for one accepted company contract that has ground to fight on. Combat bonuses (aiming, melee, move speed, mental break threshold, plus suppression under CE) apply only on that contract's maps: the position, the patrol waypoints, an enemy camp, or the home base for Defend the FOB. It stands down when the contract ends. Reviews are every 4 days and decay more slowly, because the backer may be out in the field.
   - **Training:** faster Drill gain.
 - **Quality** comes from Intellectual + Social and scales the bonus. **Duration** is fixed per type.
 - **Limits:** one active plan per type, and each officer can back a set number of plans.
@@ -310,3 +310,4 @@ Tuning lives in a `ContractTuning` mod extension on each quest script.
 | 2026-10-17 | Defend the FOB and Hold Position are C# quest roots. Both pay a Performance pool split evenly among the members on the contract's map (`QuestPart_PMCSplitPerformance`), shown in every reward option. Favor is never paid to the accepter, so any colonist may accept. The vanilla reward choice is items or goodwill. Failing after acceptance costs standing |
 | 2026-10-17 | Hold Position's site belongs to a hostile faction, so the site's built-in recurring raids come from that faction. Its site part turns off the automatic detection timer, and the quest starts the raids itself when the unit arrives. Success stops the raids. The world object is removed when the quest ends |
 | 2026-10-17 | Patrol and Deployment are C# quest roots, completing phase 4's contracts. Patrol records the members on each waypoint's map when it's swept and pays them. Deployment reuses vanilla's pickup subscript and lend part, tags its shuttle, and a postfix on `CompShuttle.IsAllowed` lets only members board. It pays the members who were deployed when they return |
+| 2026-10-17 | Operation orders bind to an accepted company contract at the table (one menu option per contract). A contract's ground is every map parent among its quest look targets, plus the map its pay is tied to. The plan saves its quest, and it ends when the quest is no longer ongoing |
