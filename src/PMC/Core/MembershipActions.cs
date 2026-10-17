@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RimWorld;
 using Verse;
 
@@ -83,6 +84,67 @@ namespace PMC
             bool changed = false;
             Guarded(() => changed = pawn.royalty.TryUpdateTitle(PMCFaction.Faction, sendLetter: true, updateTo: next));
             return changed;
+        }
+
+        /// <summary>
+        /// Whether this presider may promote this candidate one rank: anyone with command authority (an officer, or
+        /// the acting commander) promotes soldiers; an officer is promoted only by another officer at or above the target rank.
+        /// </summary>
+        public static bool CanPresideOver(Pawn presider, Pawn candidate)
+        {
+            if (presider == null || presider == candidate)
+                return false;
+            RoyalTitleDef target = NextPromotion(candidate);
+            if (target == null)
+                return false;
+            if (Membership.IsSoldier(candidate))
+                return Membership.IsOfficer(presider) || CommandState.IsActingCommander(presider);
+            return Membership.IsOfficer(presider) && Membership.RankOf(presider).seniority >= target.seniority;
+        }
+
+        /// <summary>Whether any officer of the unit, other than the candidate, could preside over their next promotion.</summary>
+        public static bool AnyLocalPresiderFor(Pawn candidate)
+        {
+            List<Pawn> pawns = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction;
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                if (Membership.CountsTowardCapacity(pawns[i]) && CanPresideOver(pawns[i], candidate))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>Performance a commission costs: that of the first officer rank.</summary>
+        public static int CommissionCost => PMC_DefOf.PMC_SecondLieutenant.favorCost;
+
+        /// <summary>Whether a soldier meets the bar for a commission: senior NCO rank, Intellectual and Social, and the Performance.</summary>
+        public static AcceptanceReport CanBeCommissioned(Pawn pawn)
+        {
+            CommandDef tuning = PMC_DefOf.PMC_Command;
+            if (!Membership.IsSoldier(pawn))
+                return "PMC_CannotCommission_NotSoldier".Translate(pawn.Named("PAWN"));
+            if (Membership.RankOf(pawn).seniority < tuning.commissionMinRank.seniority)
+                return "PMC_CannotCommission_Rank".Translate(pawn.Named("PAWN"), tuning.commissionMinRank.GetLabelCapFor(pawn).Named("RANK"));
+            int intellectual = pawn.skills?.GetSkill(SkillDefOf.Intellectual)?.Level ?? 0;
+            int social = pawn.skills?.GetSkill(SkillDefOf.Social)?.Level ?? 0;
+            if (intellectual < tuning.commissionMinIntellectual || social < tuning.commissionMinSocial)
+                return "PMC_CannotCommission_Skills".Translate(pawn.Named("PAWN"), tuning.commissionMinIntellectual.Named("INT"), tuning.commissionMinSocial.Named("SOC"));
+            if (pawn.royalty.GetFavor(PMCFaction.Faction) < CommissionCost)
+                return "PMC_CannotCommission_Performance".Translate(pawn.Named("PAWN"), CommissionCost.Named("COST"));
+            return true;
+        }
+
+        /// <summary>Commissions a soldier as a second lieutenant, spending the cost. No payout for the skipped ranks.</summary>
+        public static bool Commission(Pawn pawn)
+        {
+            if (!CanBeCommissioned(pawn).Accepted)
+                return false;
+            Faction pmc = PMCFaction.Faction;
+            int left = pawn.royalty.GetFavor(pmc) - CommissionCost;
+            SetRank(pawn, PMC_DefOf.PMC_SecondLieutenant);
+            pawn.royalty.SetFavor(pmc, left, notifyOnFavorChanged: false);
+            PMCMod.Debug($"commissioned {pawn} ({left} Performance left)");
+            return true;
         }
 
         /// <summary>Quietly removes the rank, keeping rank and Performance for a later re-enlistment.</summary>

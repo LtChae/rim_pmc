@@ -157,7 +157,7 @@ namespace PMC
             CommandDef tuning = PMC_DefOf.PMC_Command;
             Check(UnityEngine.Mathf.Approximately(Standing.SupplyFactor, 1f), "full standing gives full supply");
             pmc.TryAffectGoodwillWith(player, -50, canSendMessage: false, canSendHostilityLetter: false);
-            Check(Standing.Value == 50 && pmc.RelationKindWith(player) == FactionRelationKind.Ally, $"a -50 hit lowers standing to 50 ({Standing.Value})");
+            Check(Standing.Value <= 50 && pmc.RelationKindWith(player) == FactionRelationKind.Ally, $"a -50 hit lowers standing ({Standing.Value})");
             pmc.TryAffectGoodwillWith(player, -500, canSendMessage: false, canSendHostilityLetter: false);
             Check(Standing.Value == tuning.standingFloor && pmc.RelationKindWith(player) == FactionRelationKind.Ally && player.RelationKindWith(pmc) == FactionRelationKind.Ally,
                 $"standing stops at the floor and the company stays an ally ({Standing.Value}, {pmc.RelationKindWith(player)})");
@@ -176,8 +176,13 @@ namespace PMC
             IntVec3 near = map.mapPawns.FreeColonistsSpawned.FirstOrDefault()?.Position ?? map.Center;
             for (int i = 0; i < 3; i++)
             {
-                Pawn fresh = PawnGenerator.GeneratePawn(new PawnGenerationRequest(PawnKindDefOf.Colonist, Faction.OfPlayer,
-                    mustBeCapableOfViolence: true, developmentalStages: DevelopmentalStage.Adult, canGeneratePawnRelations: false));
+                // Commission checks need usable Intellectual and Social, which some backstories disable.
+                Pawn fresh = null;
+                for (int attempt = 0; attempt < 30 && (fresh == null || !CanLearnStaffSkills(fresh)); attempt++)
+                {
+                    fresh = PawnGenerator.GeneratePawn(new PawnGenerationRequest(PawnKindDefOf.Colonist, Faction.OfPlayer,
+                        mustBeCapableOfViolence: true, developmentalStages: DevelopmentalStage.Adult, canGeneratePawnRelations: false));
+                }
                 GenSpawn.Spawn(fresh, CellFinder.RandomClosewalkCellNear(near, map, 5), map);
                 candidates.Add(fresh);
             }
@@ -248,7 +253,7 @@ namespace PMC
             Check(ideo?.GetPrecept(DefDatabase<PreceptDef>.GetNamed("PMC_PromotionParade")) != null, "promotion ritual precept present in the colony ideo");
             Thing flagpole = SpawnNear(PMC_DefOf.PMC_Flagpole, officer.Position, map);
             int ritualGizmos = flagpole?.GetGizmos().OfType<Command_Ritual>().Count() ?? 0;
-            Check(ritualGizmos >= 2, $"flagpole offers both ritual gizmos ({ritualGizmos})");
+            Check(ritualGizmos >= 3, $"flagpole offers enlistment, parade and commissioning ({ritualGizmos})");
             var officerRole = new RitualRole_PMCOfficer { id = "officer" };
             Check(officerRole.AppliesToPawn(officer, out _, flagpole) && !officerRole.AppliesToPawn(soldier, out _, flagpole), "only officers can preside");
             var enlistRole = new RitualRole_EnlistCandidate { id = "candidate" };
@@ -296,6 +301,7 @@ namespace PMC
             }
 
             RunCommand(officer, soldier, map);
+            RunCommissions(officer, soldier);
             RunTraining(officer, soldier, follower, flagpole, map);
 
             // ---- automatic discharges ----
@@ -365,6 +371,72 @@ namespace PMC
             command.Update();
             Check(!command.Overstretched && !command.Understrength && UnityEngine.Mathf.Approximately(DrillRules.DrainFactor(soldier), 1f),
                 "restoring an officer ends understrength");
+        }
+
+        private static bool CanLearnStaffSkills(Pawn pawn) =>
+            pawn.skills != null && !pawn.skills.GetSkill(SkillDefOf.Intellectual).TotallyDisabled && !pawn.skills.GetSkill(SkillDefOf.Social).TotallyDisabled;
+
+        /// <summary>Expects officer = 2Lt, soldier = Private with no Performance. Leaves them that way.</summary>
+        private static void RunCommissions(Pawn officer, Pawn soldier)
+        {
+            Faction pmc = PMCFaction.Faction;
+            CommandDef tuning = PMC_DefOf.PMC_Command;
+            SkillRecord intellectual = soldier.skills?.GetSkill(SkillDefOf.Intellectual);
+            SkillRecord social = soldier.skills?.GetSkill(SkillDefOf.Social);
+            if (intellectual == null || social == null)
+            {
+                Fail("test soldier has no skills");
+                return;
+            }
+            int savedInt = intellectual.Level, savedSoc = social.Level;
+            int cost = MembershipActions.CommissionCost;
+
+            // ---- commission eligibility ----
+            intellectual.Level = tuning.commissionMinIntellectual;
+            social.Level = tuning.commissionMinSocial;
+            soldier.royalty.SetFavor(pmc, cost + 3, notifyOnFavorChanged: false);
+            Check(!MembershipActions.CanBeCommissioned(soldier).Accepted, "a private is not eligible for a commission");
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Sergeant);
+            soldier.royalty.SetFavor(pmc, cost + 3, notifyOnFavorChanged: false); // a rank change resets Performance
+            AcceptanceReport eligible = MembershipActions.CanBeCommissioned(soldier);
+            Check(eligible.Accepted, $"a capable sergeant with the Performance can be commissioned ({eligible.Reason})");
+            var commissionRole = new RitualRole_CommissionCandidate { id = "candidate" };
+            Check(commissionRole.AppliesToPawn(soldier, out _, soldier) && !commissionRole.AppliesToPawn(officer, out _, soldier),
+                "only eligible soldiers can be commission candidates");
+            social.Level = tuning.commissionMinSocial - 1;
+            Check(!MembershipActions.CanBeCommissioned(soldier).Accepted, "too little Social bars a commission");
+            social.Level = tuning.commissionMinSocial;
+            soldier.royalty.SetFavor(pmc, cost - 1, notifyOnFavorChanged: false);
+            Check(!MembershipActions.CanBeCommissioned(soldier).Accepted, "too little Performance bars a commission");
+
+            // ---- commission ----
+            soldier.royalty.SetFavor(pmc, cost + 3, notifyOnFavorChanged: false);
+            int before = Capacity.Total();
+            bool done = MembershipActions.Commission(soldier);
+            Check(done && Membership.RankOf(soldier) == PMC_DefOf.PMC_SecondLieutenant && soldier.royalty.GetFavor(pmc) == 3,
+                $"commission makes a 2Lt and spends exactly its cost ({Membership.RankOf(soldier)?.defName}, {soldier.royalty.GetFavor(pmc)} left)");
+            Check(Capacity.Total() == before + Capacity.CommandPoints(soldier), $"a new officer adds command slots ({before} to {Capacity.Total()})");
+
+            // ---- officer promotions need a presider at or above the target ----
+            soldier.royalty.SetFavor(pmc, PMC_DefOf.PMC_Lieutenant.favorCost, notifyOnFavorChanged: false);
+            var candidateRole = new RitualRole_PromotionCandidate { id = "candidate" };
+            Check(!MembershipActions.CanPresideOver(officer, soldier) && !MembershipActions.AnyLocalPresiderFor(soldier)
+                && !candidateRole.AppliesToPawn(soldier, out _, soldier), "a 2Lt does not promote another 2Lt to lieutenant");
+            MembershipActions.SetRank(officer, PMC_DefOf.PMC_Captain);
+            Check(MembershipActions.CanPresideOver(officer, soldier) && candidateRole.AppliesToPawn(soldier, out _, soldier),
+                "a captain can promote a 2Lt to lieutenant");
+            Check(!MembershipActions.CanPresideOver(soldier, soldier), "nobody presides over their own promotion");
+            Check(MembershipActions.Promote(soldier) && Membership.RankOf(soldier) == PMC_DefOf.PMC_Lieutenant, "officer promotion within the officer track");
+
+            // ---- soldiers: any officer ----
+            MembershipActions.SetRank(officer, PMC_DefOf.PMC_SecondLieutenant);
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Private);
+            soldier.royalty.SetFavor(pmc, PMC_DefOf.PMC_Corporal.favorCost, notifyOnFavorChanged: false);
+            Check(MembershipActions.CanPresideOver(officer, soldier) && candidateRole.AppliesToPawn(soldier, out _, soldier), "any officer promotes soldiers");
+
+            soldier.royalty.SetFavor(pmc, 0, notifyOnFavorChanged: false);
+            intellectual.Level = savedInt;
+            social.Level = savedSoc;
         }
 
         private static void RunTraining(Pawn officer, Pawn soldier, Pawn follower, Thing flagpole, Map map)

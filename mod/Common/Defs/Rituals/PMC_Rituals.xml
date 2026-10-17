@@ -375,4 +375,171 @@
     </outcomeChances>
   </RitualOutcomeEffectDef>
 
+  <!-- ========================= Commissioning ========================= -->
+
+  <PreceptDef>
+    <defName>PMC_Commissioning</defName>
+    <label>commissioning ceremony</label>
+    <description>An officer administers the oath of commission to a senior NCO at the colors. The candidate needs at least the rank of sergeant, a head for planning and people, and the Performance a second lieutenant's rank costs. A new officer brings new command slots.</description>
+    <issue>Ritual</issue>
+    <preceptClass>Precept_Ritual</preceptClass>
+    <visible>false</visible>
+    <classic>true</classic>
+    <countsTowardsPreceptLimit>false</countsTowardsPreceptLimit>
+    <selectionWeight>1.0</selectionWeight>
+    <ritualPatternBase>PMC_Commissioning</ritualPatternBase>
+    <iconPath>UI/Icons/Rituals/BestowCeremony</iconPath>
+    <usesIdeoVisualEffects>false</usesIdeoVisualEffects>
+    <mergeRitualGizmosFromAllIdeos>true</mergeRitualGizmosFromAllIdeos>
+    <useRepeatPenalty>false</useRepeatPenalty>
+    <showRitualFloatMenuOption>false</showRitualFloatMenuOption>
+  </PreceptDef>
+
+  <RitualPatternDef>
+    <defName>PMC_Commissioning</defName>
+    <ritualOnlyForIdeoMembers>false</ritualOnlyForIdeoMembers>
+    <ritualBehavior>PMC_Commissioning</ritualBehavior>
+    <ritualTargetFilter>SelectedThing</ritualTargetFilter>
+    <ritualObligationTargetFilter>PMC_UnitColors</ritualObligationTargetFilter>
+    <ritualOutcomeEffect>PMC_Commissioning</ritualOutcomeEffect>
+    <playsIdeoMusic>false</playsIdeoMusic>
+    <alwaysStartAnytime>true</alwaysStartAnytime>
+    <showIdeoIconsInDialog>false</showIdeoIconsInDialog>
+  </RitualPatternDef>
+
+  <RitualBehaviorDef>
+    <defName>PMC_Commissioning</defName>
+    <durationTicks>3500</durationTicks>
+    <letterTitle>Commissioning ceremony</letterTitle>
+    <letterText>{OFFICER_labelShort} is administering the oath of commission at the colors.</letterText>
+    <spectatorsLabel>Witnesses</spectatorsLabel>
+    <spectatorGerund>witness</spectatorGerund>
+    <roles>
+      <li Class="PMC.RitualRole_PMCOfficer">
+        <label>presiding officer</label>
+        <missingDesc>an officer of the unit</missingDesc>
+        <id>officer</id>
+        <required>true</required>
+        <maxCount>1</maxCount>
+        <countsAsParticipant>false</countsAsParticipant>
+        <allowChild>false</allowChild>
+        <usedSkill>Social</usedSkill>
+        <mustBeAbleToReachTarget>true</mustBeAbleToReachTarget>
+      </li>
+      <li Class="PMC.RitualRole_CommissionCandidate">
+        <label>candidate</label>
+        <missingDesc>a senior NCO who meets the bar for a commission</missingDesc>
+        <id>candidate</id>
+        <required>true</required>
+        <maxCount>1</maxCount>
+        <countsAsParticipant>false</countsAsParticipant>
+        <allowChild>false</allowChild>
+        <mustBeAbleToReachTarget>true</mustBeAbleToReachTarget>
+      </li>
+    </roles>
+    <stages>
+      <li>
+        <defaultDuty>Spectate</defaultDuty>
+        <endTriggers>
+          <li Class="StageEndTrigger_RolesArrived">
+            <roleIds>
+              <li>officer</li>
+              <li>candidate</li>
+            </roleIds>
+          </li>
+        </endTriggers>
+        <roleBehaviors>
+          <li>
+            <roleId>officer</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_BesideThing" />
+            </customPositions>
+          </li>
+          <li>
+            <roleId>candidate</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_InFrontThingCenter" />
+            </customPositions>
+          </li>
+        </roleBehaviors>
+      </li>
+      <li>
+        <defaultDuty>Spectate</defaultDuty>
+        <endTriggers>
+          <li Class="StageEndTrigger_DurationPercentage">
+            <percentage>1.0</percentage>
+          </li>
+        </endTriggers>
+        <roleBehaviors>
+          <li>
+            <roleId>officer</roleId>
+            <dutyDef>PMC_AddressTroops</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_BesideThing" />
+            </customPositions>
+          </li>
+          <li>
+            <roleId>candidate</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_InFrontThingCenter" />
+            </customPositions>
+          </li>
+        </roleBehaviors>
+        <visualEffectDef>Speech</visualEffectDef>
+      </li>
+    </stages>
+  </RitualBehaviorDef>
+
+  <RitualOutcomeEffectDef>
+    <defName>PMC_Commissioning</defName>
+    <description>The candidate becomes a second lieutenant and pays the rank's Performance cost. The ranks skipped on the way earn nothing. Ceremony quality decides how proud the new officer feels.</description>
+    <workerClass>PMC.RitualOutcomeEffectWorker_Commission</workerClass>
+    <allowAttachableOutcome>false</allowAttachableOutcome>
+    <givesDevelopmentPoints>false</givesDevelopmentPoints>
+    <startingQuality>0.2</startingQuality>
+    <comps>
+      <li Class="RitualOutcomeComp_PawnSkill">
+        <label>{PAWN_labelShort}'s social skill</label>
+        <labelAbstract>officer's social skill</labelAbstract>
+        <roleId>officer</roleId>
+        <skillDef>Social</skillDef>
+        <curve>
+          <points>
+            <li>(0, 0)</li>
+            <li>(6, 0.15)</li>
+            <li>(12, 0.3)</li>
+            <li>(20, 0.4)</li>
+          </points>
+        </curve>
+      </li>
+      <li Class="RitualOutcomeComp_ParticipantCount">
+        <label>witness count</label>
+        <curve>
+          <points>
+            <li>(0, 0)</li>
+            <li>(3, 0.15)</li>
+            <li>(8, 0.3)</li>
+          </points>
+        </curve>
+      </li>
+    </comps>
+    <outcomeChances>
+      <li>
+        <label>Brief</label>
+        <chance>0.4</chance>
+        <positivityIndex>-1</positivityIndex>
+        <description>The {0} was brief. The oath was read, the papers were signed, and the unit has a new officer.</description>
+      </li>
+      <li>
+        <label>Honored</label>
+        <chance>0.6</chance>
+        <positivityIndex>1</positivityIndex>
+        <description>The {0} was an honor for everyone there. The new officer took the oath with the whole unit watching.</description>
+      </li>
+    </outcomeChances>
+  </RitualOutcomeEffectDef>
+
 </Defs>

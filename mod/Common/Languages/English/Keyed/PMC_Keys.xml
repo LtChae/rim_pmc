@@ -27,7 +27,18 @@
   <PMC_PromotedLine>{PAWN_nameDef} to {RANK}</PMC_PromotedLine>
   <PMC_PromotionNobody>Nobody on parade was still eligible, so no one was promoted.</PMC_PromotionNobody>
   <PMC_PromotionEligibleLabel>Promotions due</PMC_PromotionEligibleLabel>
-  <PMC_PromotionEligibleText>These soldiers have earned enough Performance for their next rank:\n\n{LIST}\n\nAn officer can promote them all at once by holding a promotion parade at the unit colors.</PMC_PromotionEligibleText>
+  <PMC_PromotionEligibleText>These members have earned enough Performance for their next rank:\n\n{LIST}\n\nHold a promotion parade at the unit colors to promote them all at once. Any officer or the acting commander can promote soldiers. An officer can only be promoted by an officer at or above the new rank. If there is none, request a promotion board from HQ.</PMC_PromotionEligibleText>
+  <PMC_PromotionEligibleBoard>needs a promotion board</PMC_PromotionEligibleBoard>
+  <PMC_RitualRole_PresiderOutranked>{PAWN_nameDef} can only be promoted to {RANK} by an officer of that rank or higher. Assign one as presiding officer, or request a promotion board from HQ.</PMC_RitualRole_PresiderOutranked>
+  <PMC_PromotionSkipped>{PAWN_nameDef} was not promoted: the presiding officer does not outrank {RANK}.</PMC_PromotionSkipped>
+
+  <!-- Commissions -->
+  <PMC_CannotCommission_NotSoldier>{PAWN_nameDef} is not an enlisted member of the unit.</PMC_CannotCommission_NotSoldier>
+  <PMC_CannotCommission_Rank>{PAWN_nameDef} must hold at least the rank of {RANK}.</PMC_CannotCommission_Rank>
+  <PMC_CannotCommission_Skills>{PAWN_nameDef} needs Intellectual {INT} and Social {SOC} to hold a commission.</PMC_CannotCommission_Skills>
+  <PMC_CannotCommission_Performance>{PAWN_nameDef} needs {COST} Performance for a commission.</PMC_CannotCommission_Performance>
+  <PMC_CommissionSucceeded>{PAWN_nameDef} is now a {RANK} and commands {POINTS} soldiers.</PMC_CommissionSucceeded>
+  <PMC_CommissionFailed>{PAWN_nameDef} was not commissioned: {REASON}</PMC_CommissionFailed>
 
   <!-- Automatic discharges -->
   <PMC_AutoDischargeHonorableText>{PAWN_nameDef} has been honorably discharged from the unit.</PMC_AutoDischargeHonorableText>

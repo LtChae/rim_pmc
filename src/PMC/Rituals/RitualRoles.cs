@@ -78,8 +78,45 @@ namespace PMC
         }
     }
 
-    /// <summary>A soldier with enough Performance for their next enlisted rank.</summary>
+    /// <summary>
+    /// A member with enough Performance for their next rank. Soldiers can be promoted by any presider; officers only
+    /// by an officer at or above the target rank (otherwise HQ's promotion board has to do it).
+    /// </summary>
     public class RitualRole_PromotionCandidate : RitualRoleColonist
+    {
+        public const string PresiderRoleId = "officer";
+
+        public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selectedTarget, LordJob_Ritual ritual = null,
+            RitualRoleAssignments assignments = null, Precept_Ritual precept = null, bool skipReason = false)
+        {
+            if (!base.AppliesToPawn(p, out reason, selectedTarget, ritual, assignments, precept, skipReason))
+                return false;
+            if (ritual != null)
+                return true;
+            if (!Membership.IsMember(p) || !MembershipActions.CanBePromoted(p))
+            {
+                if (!skipReason)
+                    reason = "PMC_RitualRole_NotEligibleForPromotion".Translate(p.Named("PAWN"));
+                return false;
+            }
+            if (Membership.IsOfficer(p))
+            {
+                Pawn presider = assignments?.FirstAssignedPawn(PresiderRoleId);
+                bool ok = presider != null ? MembershipActions.CanPresideOver(presider, p) : MembershipActions.AnyLocalPresiderFor(p);
+                if (!ok)
+                {
+                    if (!skipReason)
+                        reason = "PMC_RitualRole_PresiderOutranked".Translate(p.Named("PAWN"),
+                            MembershipActions.NextPromotion(p).GetLabelCapFor(p).Named("RANK"));
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /// <summary>A senior NCO nominated for a commission.</summary>
+    public class RitualRole_CommissionCandidate : RitualRoleColonist
     {
         public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selectedTarget, LordJob_Ritual ritual = null,
             RitualRoleAssignments assignments = null, Precept_Ritual precept = null, bool skipReason = false)
@@ -88,10 +125,11 @@ namespace PMC
                 return false;
             if (ritual != null)
                 return true;
-            if (!Membership.IsSoldier(p) || !MembershipActions.CanBePromoted(p))
+            AcceptanceReport report = MembershipActions.CanBeCommissioned(p);
+            if (!report.Accepted)
             {
                 if (!skipReason)
-                    reason = "PMC_RitualRole_NotEligibleForPromotion".Translate(p.Named("PAWN"));
+                    reason = report.Reason;
                 return false;
             }
             return true;

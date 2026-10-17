@@ -148,7 +148,7 @@ namespace PMC
                 StatusRules.Enforce(pawn);
                 RefreshPolicies(pawn);
 
-                bool eligible = Membership.IsSoldier(pawn) && MembershipActions.CanBePromoted(pawn);
+                bool eligible = Membership.IsMember(pawn) && MembershipActions.CanBePromoted(pawn);
                 if (!eligible)
                     announcedEligible.Remove(pawn);
                 else if (announcedEligible.Add(pawn))
@@ -171,7 +171,12 @@ namespace PMC
         {
             var names = new List<string>();
             foreach (Pawn pawn in pawns)
-                names.Add("  - " + pawn.LabelShortCap + ": " + MembershipActions.NextPromotion(pawn).GetLabelCapFor(pawn));
+            {
+                string line = "  - " + pawn.LabelShortCap + ": " + MembershipActions.NextPromotion(pawn).GetLabelCapFor(pawn);
+                if (Membership.IsOfficer(pawn) && !MembershipActions.AnyLocalPresiderFor(pawn))
+                    line += " (" + "PMC_PromotionEligibleBoard".Translate() + ")";
+                names.Add(line);
+            }
             Find.LetterStack.ReceiveLetter("PMC_PromotionEligibleLabel".Translate(),
                 "PMC_PromotionEligibleText".Translate(string.Join("\n", names).Named("LIST")),
                 LetterDefOf.PositiveEvent, new LookTargets(pawns));

@@ -6,7 +6,8 @@ namespace PMC
     /// <summary>
     /// Goodwill between the company and the player is the unit's standing. It may fall, but never below the floor:
     /// vanilla breaks an alliance at 0 (FactionRelation.CheckKindThresholds), and the company must stay an ally.
-    /// Negative changes are not scaled by vanilla here (natural goodwill is pinned at 100), so clamping the raw change is exact.
+    /// Vanilla scales a hit up when goodwill sits above its natural level (CalculateAdjustedGoodwillChange), so the
+    /// change is shrunk until the adjusted result lands on or above the floor.
     /// </summary>
     [HarmonyPatch(typeof(Faction), nameof(Faction.TryAffectGoodwillWith))]
     public static class Patch_Faction_TryAffectGoodwillWith
@@ -20,9 +21,9 @@ namespace PMC
             if (!pmcAndPlayer)
                 return;
             int floor = PMC_DefOf.PMC_Command?.standingFloor ?? 1;
-            int room = __instance.BaseGoodwillWith(other) - floor;
-            if (goodwillChange < -room)
-                goodwillChange = room > 0 ? -room : 0;
+            int current = __instance.BaseGoodwillWith(other);
+            while (goodwillChange < 0 && current + __instance.CalculateAdjustedGoodwillChange(other, goodwillChange) < floor)
+                goodwillChange++;
         }
     }
 }

@@ -23,10 +23,18 @@ namespace PMC
         {
             var promoted = new List<Pawn>();
             var report = new StringBuilder();
+            Pawn presider = jobRitual.assignments.FirstAssignedPawn(RitualRole_PromotionCandidate.PresiderRoleId);
             foreach (Pawn candidate in jobRitual.assignments.AssignedPawns(CandidateRoleId))
             {
-                if (candidate == null || candidate.Dead || !Membership.IsSoldier(candidate))
+                if (candidate == null || candidate.Dead || !Membership.IsMember(candidate))
                     continue;
+                if (!MembershipActions.CanPresideOver(presider, candidate))
+                {
+                    RoyalTitleDef target = MembershipActions.NextPromotion(candidate);
+                    if (target != null)
+                        report.AppendInNewLine("  - " + "PMC_PromotionSkipped".Translate(candidate.Named("PAWN"), target.GetLabelCapFor(candidate).Named("RANK")).Resolve());
+                    continue;
+                }
                 if (!MembershipActions.Promote(candidate))
                     continue;
                 promoted.Add(candidate);
@@ -38,7 +46,7 @@ namespace PMC
 
             if (promoted.Count == 0)
             {
-                extraOutcomeDesc = "PMC_PromotionNobody".Translate();
+                extraOutcomeDesc = "PMC_PromotionNobody".Translate() + (report.Length > 0 ? "\n" + report : "");
                 return;
             }
             letterLookTargets = new LookTargets(promoted);

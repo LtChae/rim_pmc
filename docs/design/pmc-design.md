@@ -1,9 +1,6 @@
-| 2026-10-17 | Standing is the company's goodwill with the player, floored at 1 (vanilla breaks an alliance at 0). It is set to 100 only for a new game, never on load. All phase-3 tuning lives in `CommandDef PMC_Command` |
-| 2026-10-17 | Acting commander: the most senior soldier at Corporal or above, Social breaking ties, while no officer is on duty. Provides 2 slots, uses none, may preside over promotion parades only. Shown as a marker hediff |
-| 2026-10-17 | Overstretch: grace of 2 days, then understrength (excess soldiers unsupplied, Drill drain x1.5, plans x0.75, -4 mood, alert). Officers with Social 12+ give +1 command point |
 # PMC Unit — Design
 
-Status: **phase 1 (Foundation) implemented** (2026-10-16). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–2 implemented, phase 3 (Command) in progress** (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -102,8 +99,8 @@ Without intervention, a Sergeant Major with enough Performance would advance int
 
 - **Enlisted promotions** happen when Performance reaches the next rank's cost and an officer presides. They are frequent, so they're **batched**. A letter announces who is eligible, and a "Hold promotions" gizmo on the flagpole runs one officer-led ritual that promotes everyone eligible at once.
 - **Commissions:**
-  - **Eligible:** Sergeant and above, with minimum Intellectual and Social skills (values to tune).
-  - **Process:** the player nominates the soldier through a flagpole gizmo. It costs Performance equal to the 2nd Lieutenant cost. Any local officer can preside, since every officer is at or above 2nd Lieutenant.
+  - **Eligible:** Sergeant and above, with Intellectual 6 and Social 6 (`PMC_Command`).
+  - **Process:** the player nominates the soldier by starting the commissioning ceremony at the flagpole. It costs Performance equal to the 2nd Lieutenant cost. Any local officer can preside, since every officer is at or above 2nd Lieutenant.
   - **Capacity** is recalculated immediately. The pawn frees a soldier slot and adds officer slots.
   - Commissions set the title directly and **do not pay out the skipped enlisted titles**. Vanilla grants rewards and permit points for every title skipped on a jump (`Pawn_RoyaltyTracker.cs:479`, `:828-849`), so we must avoid that path or neutralize it.
 - **The senior officer visit** is our own quest. Vanilla's bestowing ceremony quest can't be reused because it hard-codes Empire Janissaries and Empire shuttle arrival (`QuestNode_Root_BestowingCeremony.cs:103,113`).
@@ -292,3 +289,4 @@ The PMC is the quest giver:
 | 2026-10-17 | Standing is the company's goodwill with the player, floored at 1 (vanilla breaks an alliance at 0). It is set to 100 only for a new game, never on load. All phase-3 tuning lives in `CommandDef PMC_Command` |
 | 2026-10-17 | Acting commander: the most senior soldier at Corporal or above (Social breaks ties) while no officer is on duty. Provides 2 slots, uses none, and may preside over promotion parades only. Shown as a marker hediff |
 | 2026-10-17 | Overstretch: 2 days' grace, then understrength (excess soldiers unsupplied, Drill drain x1.5, plans x0.75, -4 mood, alert). Officers with Social 12+ give +1 command point |
+| 2026-10-17 | Commissions are a third flagpole ritual (the player's nomination). Candidate: Sergeant+, Intellectual 6 and Social 6, 2Lt Performance cost; presider: any real officer. Officer promotions run in the same promotion parade, but only when the presider's rank is at or above the target. A vanilla title change resets Performance, so it is set after the rank |

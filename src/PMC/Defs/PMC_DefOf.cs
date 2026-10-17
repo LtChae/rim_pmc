@@ -13,6 +13,8 @@ namespace PMC
         public static RoyalTitleDef PMC_Sergeant;
         public static RoyalTitleDef PMC_SergeantMajor;
         public static RoyalTitleDef PMC_SecondLieutenant;
+        public static RoyalTitleDef PMC_Lieutenant;
+        public static RoyalTitleDef PMC_Captain;
         public static RoyalTitleDef PMC_Colonel;
 
         public static ContractPoolDef PMC_Contracts;
@@ -49,6 +51,8 @@ namespace PMC
         public static ThoughtDef PMC_SignedThePapers;
         public static ThoughtDef PMC_Promoted;
         public static ThoughtDef PMC_PromotedProud;
+        public static ThoughtDef PMC_Commissioned;
+        public static ThoughtDef PMC_CommissionedProud;
 
         static PMC_DefOf() => DefOfHelper.EnsureInitializedInCtor(typeof(PMC_DefOf));
     }
