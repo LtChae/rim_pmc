@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Plan effects on unit members. Severity = plan strength (managed by HediffComp_PlanEffect). -->
+
+  <HediffDef Abstract="True" Name="PMC_PlanHediffBase">
+    <hediffClass>HediffWithComps</hediffClass>
+    <defaultLabelColor>(0.55, 0.7, 0.85)</defaultLabelColor>
+    <isBad>false</isBad>
+    <everCurableByItem>false</everCurableByItem>
+    <initialSeverity>0.5</initialSeverity>
+    <minSeverity>0.001</minSeverity>
+    <maxSeverity>1</maxSeverity>
+    <comps>
+      <li Class="PMC.HediffCompProperties_PlanEffect" />
+    </comps>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_PlanHediffBase">
+    <defName>PMC_Plan_DefensivePosture</defName>
+    <label>defensive posture</label>
+    <description>This member knows the base's fields of fire and fallback lines.</description>
+    <stages>
+      <li>
+        <minSeverity>0</minSeverity>
+        <label>hasty</label>
+        <statFactors>
+          <AimingDelayFactor>0.97</AimingDelayFactor>
+        </statFactors>
+        <statOffsets>
+          <MeleeHitChance>0.01</MeleeHitChance>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.5</minSeverity>
+        <label>sound</label>
+        <statFactors>
+          <AimingDelayFactor>0.94</AimingDelayFactor>
+        </statFactors>
+        <statOffsets>
+          <MeleeHitChance>0.03</MeleeHitChance>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.8</minSeverity>
+        <label>thorough</label>
+        <statFactors>
+          <AimingDelayFactor>0.9</AimingDelayFactor>
+        </statFactors>
+        <statOffsets>
+          <MeleeHitChance>0.05</MeleeHitChance>
+        </statOffsets>
+      </li>
+    </stages>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_PlanHediffBase">
+    <defName>PMC_Plan_Logistics</defName>
+    <label>logistics plan</label>
+    <description>This member works to a sensible roster.</description>
+    <stages>
+      <li>
+        <minSeverity>0</minSeverity>
+        <label>hasty</label>
+        <statOffsets>
+          <WorkSpeedGlobal>0.03</WorkSpeedGlobal>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.5</minSeverity>
+        <label>sound</label>
+        <statOffsets>
+          <WorkSpeedGlobal>0.06</WorkSpeedGlobal>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.8</minSeverity>
+        <label>thorough</label>
+        <statOffsets>
+          <WorkSpeedGlobal>0.1</WorkSpeedGlobal>
+        </statOffsets>
+      </li>
+    </stages>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_PlanHediffBase">
+    <defName>PMC_Plan_Training</defName>
+    <label>training plan</label>
+    <description>This member follows a structured training cycle: Drill builds faster and fades more slowly.</description>
+    <stages>
+      <li>
+        <minSeverity>0</minSeverity>
+        <label>hasty</label>
+      </li>
+      <li>
+        <minSeverity>0.5</minSeverity>
+        <label>sound</label>
+      </li>
+      <li>
+        <minSeverity>0.8</minSeverity>
+        <label>thorough</label>
+      </li>
+    </stages>
+  </HediffDef>
+
+</Defs>

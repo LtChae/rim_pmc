@@ -11,6 +11,9 @@ namespace PMC
     /// </summary>
     public class ScenPart_PMCUnit : ScenPart
     {
+        /// <summary>The field unit starts trained but not sharp.</summary>
+        public const float StartingDrill = 0.5f;
+
         public override string Summary(Scenario scen) => "PMC_ScenPart_UnitSummary".Translate();
 
         public override void PostGameStart()
@@ -34,6 +37,8 @@ namespace PMC
                 if (pawn != officer && Membership.CanEnlist(pawn).Accepted)
                     MembershipActions.Enlist(pawn);
             }
+            foreach (Pawn pawn in colonists)
+                DrillRules.SetLevel(pawn, StartingDrill);
 
             MarkStartingKitIssued(map, colonists);
             IntVec3 center = colonists.Count > 0 ? colonists[0].Position : map.Center;

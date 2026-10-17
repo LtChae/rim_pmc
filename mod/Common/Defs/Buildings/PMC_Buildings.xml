@@ -45,6 +45,14 @@
     <designationCategory>Misc</designationCategory>
     <uiOrder>2200</uiOrder>
     <constructEffect>ConstructMetal</constructEffect>
+    <!-- The parade ground: up to 8 members form up around the colors for discipline drill. -->
+    <modExtensions>
+      <li Class="PMC.DrillActivityExtension">
+        <drillPerHour>0.10</drillPerHour>
+        <formationSlots>8</formationSlots>
+        <formationRadius>4.9</formationRadius>
+      </li>
+    </modExtensions>
   </ThingDef>
 
 </Defs>

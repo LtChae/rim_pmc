@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    Mirrors the Drill need (severity = Drill level) and carries its combat bonuses and the target slider.
+    Only stats both vanilla and Combat Extended read; CE-only extras come from Compat/CombatExtended.
+    Every bonus stage has a statFactors list so the CE patch can add to it.
+  -->
+  <HediffDef>
+    <defName>PMC_Drilled</defName>
+    <label>drill</label>
+    <description>The member's state of drill. Well-drilled troops aim faster, strike truer, move with purpose and keep their nerve.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <defaultLabelColor>(0.62, 0.74, 0.48)</defaultLabelColor>
+    <isBad>false</isBad>
+    <everCurableByItem>false</everCurableByItem>
+    <initialSeverity>0.3</initialSeverity>
+    <minSeverity>0.001</minSeverity>
+    <maxSeverity>1</maxSeverity>
+    <comps>
+      <li Class="PMC.HediffCompProperties_DrillTarget" />
+    </comps>
+    <stages>
+      <li>
+        <minSeverity>0</minSeverity>
+        <label>rusty</label>
+      </li>
+      <li>
+        <minSeverity>0.25</minSeverity>
+        <label>drilled</label>
+        <statFactors>
+          <AimingDelayFactor>0.95</AimingDelayFactor>
+        </statFactors>
+        <statOffsets>
+          <MeleeHitChance>0.02</MeleeHitChance>
+          <MoveSpeed>0.05</MoveSpeed>
+          <MentalBreakThreshold>-0.01</MentalBreakThreshold>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.55</minSeverity>
+        <label>sharp</label>
+        <statFactors>
+          <AimingDelayFactor>0.9</AimingDelayFactor>
+        </statFactors>
+        <statOffsets>
+          <MeleeHitChance>0.04</MeleeHitChance>
+          <MoveSpeed>0.12</MoveSpeed>
+          <MentalBreakThreshold>-0.02</MentalBreakThreshold>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.85</minSeverity>
+        <label>razor-sharp</label>
+        <statFactors>
+          <AimingDelayFactor>0.85</AimingDelayFactor>
+        </statFactors>
+        <statOffsets>
+          <MeleeHitChance>0.06</MeleeHitChance>
+          <MoveSpeed>0.2</MoveSpeed>
+          <MentalBreakThreshold>-0.03</MentalBreakThreshold>
+        </statOffsets>
+      </li>
+    </stages>
+  </HediffDef>
+
+</Defs>

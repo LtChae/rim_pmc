@@ -17,6 +17,7 @@ Written for RimWorld **1.6** and checked against the local install (1.6.4871) an
 | 10 | [testing-debugging.md](10-testing-debugging.md) | Deploying, dev mode, reading errors, common error messages |
 | 11 | [originality.md](11-originality.md) | **Always** before borrowing ideas from another mod, and before release |
 | 12 | [publishing.md](12-publishing.md) | Preparing a Steam Workshop release |
+| 13 | [custom-timetable-blocks.md](13-custom-timetable-blocks.md) | Adding a schedule-tab assignment (the patches it needs, save risk) |
 
 ## Ground-truth sources, in order of trust
 

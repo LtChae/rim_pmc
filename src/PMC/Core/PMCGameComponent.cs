@@ -17,6 +17,7 @@ namespace PMC
         private int nextContractTick;
         private FoodPolicy followerFoodPolicy;
         private ApparelPolicy followerApparelPolicy;
+        private PlanManager plans = new PlanManager();
 
         // Scribe working lists
         private List<Pawn> tmpRecordPawns;
@@ -29,6 +30,8 @@ namespace PMC
         }
 
         public static PMCGameComponent Instance => Current.Game?.GetComponent<PMCGameComponent>();
+
+        public PlanManager Plans => plans;
 
         public override void StartedNewGame()
         {
@@ -49,6 +52,8 @@ namespace PMC
         public override void GameComponentTick()
         {
             int now = Find.TickManager.TicksGame;
+            if (now % PlanManager.UpkeepInterval == 0)
+                plans.Upkeep();
             if (now % SweepInterval != 0)
                 return;
             Sweep();
@@ -70,7 +75,10 @@ namespace PMC
             }
         }
 
-        private static int SupplyIntervalTicks => (int)(Entitlement.Def.intervalDays * GenDate.TicksPerDay);
+        /// <summary>A Logistics plan shortens the interval for drops scheduled while it stands.</summary>
+        private static int SupplyIntervalTicks => (int)(Entitlement.Def.intervalDays * GenDate.TicksPerDay * PlanManager.SupplyIntervalFactor());
+
+        public static int CurrentSupplyIntervalTicks => SupplyIntervalTicks;
 
         /// <summary>Ticks until the next scheduled supply drop.</summary>
         public int TicksUntilSupply => nextSupplyTick - Find.TickManager.TicksGame;
@@ -206,9 +214,12 @@ namespace PMC
             Scribe_Values.Look(ref nextContractTick, "nextContractTick");
             Scribe_References.Look(ref followerFoodPolicy, "followerFoodPolicy");
             Scribe_References.Look(ref followerApparelPolicy, "followerApparelPolicy");
+            Scribe_Deep.Look(ref plans, "plans");
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
+                if (plans == null)
+                    plans = new PlanManager();
                 if (dischargeRecords == null)
                     dischargeRecords = new Dictionary<Pawn, DischargeRecord>();
                 if (appliedPolicyStatus == null)

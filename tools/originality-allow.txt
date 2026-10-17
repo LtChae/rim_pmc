@@ -17,3 +17,21 @@ foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned)
 
 # Comes from this repo's own scaffold template (rimworld-new-mod), matching a common settings field name.
 Scribe_Values.Look(ref verboseLogging, "verboseLogging", false);
+
+# Phase 2: override signatures dictated by the RimWorld API (JobDriver, WorkGiver_Scanner, HediffComp, ritual outcome worker)
+# and the Harmony prefix shape for a GetPriority(Pawn) target. They must match the base declaration exactly.
+protected override IEnumerable<Toil> MakeNewToils()
+public override bool HasJobOnThing(Pawn pawn, Thing t, bool forced = false)
+public override bool ShouldSkip(Pawn pawn, bool forced = false)
+public override bool TryMakePreToilReservations(bool errorOnFailed)
+public override IEnumerable<Gizmo> CompGetGizmos()
+public override PathEndMode PathEndMode => PathEndMode.InteractionCell;
+public override void Apply(float progress, Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual)
+public override void CompPostTickInterval(ref float severityAdjustment, int delta)
+public static bool Prefix(Pawn pawn, ref float __result)
+
+# Phase 2: one-line toil idioms from the vanilla job API; every job driver that walks to a target writes them this way.
+this.FailOnDespawnedNullOrForbidden(TargetIndex.A);
+work.defaultCompleteMode = ToilCompleteMode.Never;
+yield return Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.OnCell);
+yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.InteractionCell);

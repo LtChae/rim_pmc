@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Staff plans. Strength = drafting quality x review freshness; effects scale with strength. -->
+
+  <PMC.PlanDef>
+    <defName>PMC_DefensivePosture</defName>
+    <label>defensive posture</label>
+    <description>Fields of fire, fallback lines and alarm drills for the home base. Members fight better while at home.</description>
+    <hediff>PMC_Plan_DefensivePosture</hediff>
+    <workAmount>6000</workAmount>
+    <durationDays>12</durationDays>
+    <reviewIntervalDays>3</reviewIntervalDays>
+    <homeMapOnly>true</homeMapOnly>
+  </PMC.PlanDef>
+
+  <PMC.PlanDef>
+    <defName>PMC_Logistics</defName>
+    <label>logistics plan</label>
+    <description>Duty rosters, work details and a tidier supply request. Members work faster, and HQ's supply drops come sooner.</description>
+    <hediff>PMC_Plan_Logistics</hediff>
+    <workAmount>5000</workAmount>
+    <durationDays>10</durationDays>
+    <reviewIntervalDays>3</reviewIntervalDays>
+    <supplyIntervalFactor>0.8</supplyIntervalFactor>
+  </PMC.PlanDef>
+
+  <PMC.PlanDef>
+    <defName>PMC_TrainingPlan</defName>
+    <label>training plan</label>
+    <description>A structured training cycle. Members gain Drill faster and lose it more slowly.</description>
+    <hediff>PMC_Plan_Training</hediff>
+    <workAmount>4500</workAmount>
+    <durationDays>10</durationDays>
+    <reviewIntervalDays>3</reviewIntervalDays>
+    <drillGainFactor>1.5</drillGainFactor>
+    <drillDrainFactor>0.75</drillDrainFactor>
+  </PMC.PlanDef>
+
+</Defs>

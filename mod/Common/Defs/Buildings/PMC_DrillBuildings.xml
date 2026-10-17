@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    Drill activity buildings. Placeholder graphics reference vanilla texPaths until original art exists.
+    Each is used by one member at a time from its interaction cell; the unit colors (flagpole) is the
+    parade ground for formation drill.
+  -->
+
+  <ThingDef Abstract="True" Name="PMC_DrillBuildingBase" ParentName="BuildingBase">
+    <thingClass>Building</thingClass>
+    <altitudeLayer>Building</altitudeLayer>
+    <minifiedDef>MinifiedThing</minifiedDef>
+    <thingCategories>
+      <li>BuildingsMisc</li>
+    </thingCategories>
+    <hasInteractionCell>true</hasInteractionCell>
+    <rotatable>true</rotatable>
+    <canOverlapZones>false</canOverlapZones>
+    <designationCategory>Misc</designationCategory>
+    <placeWorkers>
+      <li>PlaceWorker_PreventInteractionSpotOverlap</li>
+    </placeWorkers>
+    <building>
+      <artificialForMeditationPurposes>false</artificialForMeditationPurposes>
+    </building>
+    <stuffCategories>
+      <li>Metallic</li>
+      <li>Woody</li>
+    </stuffCategories>
+  </ThingDef>
+
+  <ThingDef ParentName="PMC_DrillBuildingBase">
+    <defName>PMC_FiringRange</defName>
+    <label>firing range target</label>
+    <description>A target stand for marksmanship drill. A member with a ranged weapon dry-fires and calls corrections from the firing line, training Shooting and restoring Drill. No live rounds are spent.</description>
+    <graphicData>
+      <texPath>Things/Building/Joy/HorseshoesPin</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <color>(190,80,60)</color>
+      <drawSize>(1,1.3)</drawSize>
+    </graphicData>
+    <interactionCellOffset>(0,0,-6)</interactionCellOffset>
+    <pathCost>14</pathCost>
+    <fillPercent>0.25</fillPercent>
+    <statBases>
+      <MaxHitPoints>80</MaxHitPoints>
+      <WorkToBuild>600</WorkToBuild>
+      <Mass>5</Mass>
+      <Flammability>1.0</Flammability>
+    </statBases>
+    <costStuffCount>25</costStuffCount>
+    <uiOrder>2210</uiOrder>
+    <modExtensions>
+      <li Class="PMC.DrillActivityExtension">
+        <drillPerHour>0.12</drillPerHour>
+        <skill>Shooting</skill>
+        <xpPerTick>0.06</xpPerTick>
+        <requiresRangedWeapon>true</requiresRangedWeapon>
+      </li>
+    </modExtensions>
+  </ThingDef>
+
+  <ThingDef ParentName="PMC_DrillBuildingBase">
+    <defName>PMC_SparringDummy</defName>
+    <label>sparring dummy</label>
+    <description>A padded post for close-combat drill: strikes, blocks and footwork. Trains Melee and restores Drill.</description>
+    <graphicData>
+      <texPath>Things/Building/Joy/HorseshoesPin</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <color>(150,120,80)</color>
+      <drawSize>(1.2,1.6)</drawSize>
+    </graphicData>
+    <interactionCellOffset>(0,0,-1)</interactionCellOffset>
+    <passability>PassThroughOnly</passability>
+    <pathCost>42</pathCost>
+    <fillPercent>0.35</fillPercent>
+    <statBases>
+      <MaxHitPoints>100</MaxHitPoints>
+      <WorkToBuild>700</WorkToBuild>
+      <Mass>8</Mass>
+      <Flammability>1.0</Flammability>
+    </statBases>
+    <costStuffCount>30</costStuffCount>
+    <costList>
+      <Cloth>10</Cloth>
+    </costList>
+    <uiOrder>2211</uiOrder>
+    <modExtensions>
+      <li Class="PMC.DrillActivityExtension">
+        <drillPerHour>0.12</drillPerHour>
+        <skill>Melee</skill>
+        <xpPerTick>0.06</xpPerTick>
+      </li>
+    </modExtensions>
+  </ThingDef>
+
+  <ThingDef ParentName="PMC_DrillBuildingBase">
+    <defName>PMC_ObstacleCourse</defName>
+    <label>obstacle course</label>
+    <description>Walls, beams and crawl nets for fitness drill. The quickest way to restore Drill, but it leaves members tired.</description>
+    <graphicData>
+      <texPath>Things/Building/Joy/HoopstoneRing</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <color>(120,110,90)</color>
+      <drawSize>(3,1.2)</drawSize>
+    </graphicData>
+    <size>(3,1)</size>
+    <interactionCellOffset>(0,0,-1)</interactionCellOffset>
+    <passability>PassThroughOnly</passability>
+    <pathCost>60</pathCost>
+    <fillPercent>0.3</fillPercent>
+    <statBases>
+      <MaxHitPoints>150</MaxHitPoints>
+      <WorkToBuild>1400</WorkToBuild>
+      <Mass>25</Mass>
+      <Flammability>1.0</Flammability>
+    </statBases>
+    <costStuffCount>60</costStuffCount>
+    <uiOrder>2212</uiOrder>
+    <modExtensions>
+      <li Class="PMC.DrillActivityExtension">
+        <drillPerHour>0.18</drillPerHour>
+        <restFallPerHour>0.06</restFallPerHour>
+      </li>
+    </modExtensions>
+  </ThingDef>
+
+  <!-- Staff work: officers draft and review plans here. -->
+  <ThingDef ParentName="BuildingBase">
+    <defName>PMC_OperationsTable</defName>
+    <label>operations table</label>
+    <description>A map table with orders, overlays and a field telephone. Officers draft the unit's plans here and come back to review them.</description>
+    <thingClass>PMC.Building_OperationsTable</thingClass>
+    <graphicData>
+      <texPath>Things/Building/Production/ResearchBenchSimple</texPath>
+      <graphicClass>Graphic_Multi</graphicClass>
+      <shaderType>CutoutComplex</shaderType>
+      <drawSize>(5,4)</drawSize>
+      <color>(120,130,100)</color>
+    </graphicData>
+    <size>(3,2)</size>
+    <altitudeLayer>Building</altitudeLayer>
+    <passability>PassThroughOnly</passability>
+    <pathCost>50</pathCost>
+    <fillPercent>0.5</fillPercent>
+    <castEdgeShadows>true</castEdgeShadows>
+    <hasInteractionCell>true</hasInteractionCell>
+    <interactionCellOffset>(0,0,-1)</interactionCellOffset>
+    <canOverlapZones>false</canOverlapZones>
+    <statBases>
+      <MaxHitPoints>200</MaxHitPoints>
+      <WorkToBuild>2400</WorkToBuild>
+      <Mass>30</Mass>
+      <Flammability>1.0</Flammability>
+    </statBases>
+    <stuffCategories>
+      <li>Metallic</li>
+      <li>Woody</li>
+    </stuffCategories>
+    <costStuffCount>60</costStuffCount>
+    <costList>
+      <ComponentIndustrial>2</ComponentIndustrial>
+    </costList>
+    <minifiedDef>MinifiedThing</minifiedDef>
+    <thingCategories>
+      <li>BuildingsMisc</li>
+    </thingCategories>
+    <placeWorkers>
+      <li>PlaceWorker_PreventInteractionSpotOverlap</li>
+    </placeWorkers>
+    <building>
+      <artificialForMeditationPurposes>false</artificialForMeditationPurposes>
+    </building>
+    <designationCategory>Misc</designationCategory>
+    <uiOrder>2205</uiOrder>
+  </ThingDef>
+
+</Defs>

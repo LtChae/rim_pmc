@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+  <!--
+    Combat Extended only (loaded via LoadFolders IfModActive). Adds CE-only stats to the upper Drill stages
+    and to a thorough defensive posture: sharp troops shrug off suppression and reload faster.
+  -->
+
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/HediffDef[defName="PMC_Drilled"]/stages/li[label="sharp"]/statFactors</xpath>
+    <value>
+      <Suppressability>0.9</Suppressability>
+      <ReloadSpeed>1.05</ReloadSpeed>
+    </value>
+  </Operation>
+
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/HediffDef[defName="PMC_Drilled"]/stages/li[label="razor-sharp"]/statFactors</xpath>
+    <value>
+      <Suppressability>0.8</Suppressability>
+      <ReloadSpeed>1.1</ReloadSpeed>
+    </value>
+  </Operation>
+
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/HediffDef[defName="PMC_Plan_DefensivePosture"]/stages/li[label="thorough"]/statFactors</xpath>
+    <value>
+      <Suppressability>0.9</Suppressability>
+    </value>
+  </Operation>
+
+</Patch>

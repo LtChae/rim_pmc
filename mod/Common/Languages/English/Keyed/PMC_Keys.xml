@@ -48,4 +48,30 @@
   <PMC_IssuedLabel>{0} (issued)</PMC_IssuedLabel>
   <PMC_IssuedInspect>Company property, issued to the unit.</PMC_IssuedInspect>
 
+  <!-- Drill -->
+  <PMC_DrillNeedTip>Target: {TARGET}. Below the target, this member drills in free time as well as in Drill hours.\nDrill fades by {LOW} a day when low, {MID} when middling and {HIGH} when sharp.</PMC_DrillNeedTip>
+  <PMC_DrillGizmoTitle>Drill</PMC_DrillGizmoTitle>
+  <PMC_DrillGizmoTip>Drill: {LEVEL}\nTarget: {TARGET}\n\nDrag to set the target. Below it, this member drills in free time. In Drill hours they drill until full.</PMC_DrillGizmoTip>
+
+  <!-- Plans -->
+  <PMC_PlanStarted>{PAWN_labelShort} has finished the {PLAN} (quality {QUALITY}). {PAWN_pronoun} will need to review it every few days.</PMC_PlanStarted>
+  <PMC_PlanEnded_BackerLost>The {PLAN} has lapsed: {PAWN} can no longer back it.</PMC_PlanEnded_BackerLost>
+  <PMC_PlanEnded_BackerNotOfficer>The {PLAN} has lapsed: {PAWN} is no longer an officer.</PMC_PlanEnded_BackerNotOfficer>
+  <PMC_PlanEnded_BackerCaptured>The {PLAN} has lapsed: {PAWN} is held captive.</PMC_PlanEnded_BackerCaptured>
+  <PMC_PlanEnded_Expired>The {PLAN} has run its course.</PMC_PlanEnded_Expired>
+  <PMC_PlanEnded_Decayed>The {PLAN} has lapsed: {PAWN} never reviewed it.</PMC_PlanEnded_Decayed>
+  <PMC_PlanEnded_Cancelled>The {PLAN} was cancelled.</PMC_PlanEnded_Cancelled>
+  <PMC_PlanHediffTip>Backed by {PAWN}. Strength {STRENGTH}, {LEFT} left.</PMC_PlanHediffTip>
+  <PMC_PlanAlreadyActive>already in effect</PMC_PlanAlreadyActive>
+  <PMC_PlanAlreadyOrdered>already being drafted</PMC_PlanAlreadyOrdered>
+  <PMC_CommandDraftPlan>Draft plan...</PMC_CommandDraftPlan>
+  <PMC_CommandDraftPlanDesc>Order a plan to be drafted here. An officer with a free plan slot drafts it as staff work and becomes its backer.</PMC_CommandDraftPlanDesc>
+  <PMC_CommandCancelPlanOrder>Cancel {PLAN}</PMC_CommandCancelPlanOrder>
+  <PMC_CommandCancelPlan>End {PLAN}</PMC_CommandCancelPlan>
+  <PMC_CommandCancelPlanDesc>Call off this plan now. Its effects end immediately.</PMC_CommandCancelPlanDesc>
+  <PMC_PlanDrafting>Drafting: {PLAN} ({PROGRESS})</PMC_PlanDrafting>
+  <PMC_PlanReviewOverdue>review overdue</PMC_PlanReviewOverdue>
+  <PMC_PlanReviewIn>review in {TIME}</PMC_PlanReviewIn>
+  <PMC_PlanActiveLine>{PLAN}: {PAWN}, strength {STRENGTH}, {REVIEW}</PMC_PlanActiveLine>
+
 </LanguageData>

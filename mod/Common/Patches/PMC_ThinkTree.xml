@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+  <!-- Drill sits next to Meditate in the humanlike needs sorter. -->
+  <Operation Class="PatchOperationInsert">
+    <xpath>Defs/ThinkTreeDef[defName="Humanlike"]//li[@Class="JobGiver_Meditate"]</xpath>
+    <order>Append</order>
+    <value>
+      <li Class="PMC.JobGiver_Drill" />
+    </value>
+  </Operation>
+
+</Patch>

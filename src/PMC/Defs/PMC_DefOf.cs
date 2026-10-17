@@ -18,6 +18,22 @@ namespace PMC
         public static ThingDef PMC_Ration;
         public static ThingDef PMC_Flagpole;
         public static ThingDef PMC_SupplyBeacon;
+        public static ThingDef PMC_OperationsTable;
+        public static ThingDef PMC_FiringRange;
+        public static ThingDef PMC_SparringDummy;
+        public static ThingDef PMC_ObstacleCourse;
+
+        public static NeedDef PMC_DrillNeed;
+        public static HediffDef PMC_Drilled;
+        public static TimeAssignmentDef PMC_Drill;
+        public static JobDef PMC_DrillJob;
+        public static JobDef PMC_DraftPlan;
+        public static JobDef PMC_ReviewPlan;
+        public static WorkTypeDef PMC_StaffWork;
+
+        public static PlanDef PMC_DefensivePosture;
+        public static PlanDef PMC_Logistics;
+        public static PlanDef PMC_TrainingPlan;
 
         public static SupplyEntitlementDef PMC_StandardEntitlement;
 

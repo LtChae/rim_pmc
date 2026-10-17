@@ -21,6 +21,20 @@ namespace PMC
         {
         }
 
+        /// <summary>Starting Drill for a first-time recruit: a better ceremony sends them out sharper.</summary>
+        public const float SeedBase = 0.15f;
+        public const float SeedPerQuality = 0.35f;
+
+        private float lastQuality;
+
+        public static float DrillSeed(float quality) => SeedBase + SeedPerQuality * UnityEngine.Mathf.Clamp01(quality);
+
+        public override void Apply(float progress, Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual)
+        {
+            lastQuality = GetQuality(jobRitual, progress);
+            base.Apply(progress, totalPresence, jobRitual);
+        }
+
         protected override void ApplyExtraOutcome(Dictionary<Pawn, int> totalPresence, LordJob_Ritual jobRitual,
             RitualOutcomePossibility outcome, out string extraOutcomeDesc, ref LookTargets letterLookTargets)
         {
@@ -38,7 +52,10 @@ namespace PMC
                     report.AppendInNewLine("PMC_EnlistFailed".Translate(candidate.Named("PAWN"), reason.Named("REASON")).Resolve());
                     continue;
                 }
+                bool firstTime = PMCGameComponent.Instance?.PeekDischargeRecord(candidate) == null;
                 MembershipActions.Enlist(candidate);
+                if (firstTime)
+                    DrillRules.SetLevel(candidate, DrillSeed(lastQuality));
                 candidate.needs?.mood?.thoughts?.memories?.TryGainMemory(thought);
                 enlisted.Add(candidate);
                 report.AppendInNewLine("PMC_EnlistSucceeded".Translate(candidate.Named("PAWN"),

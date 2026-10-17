@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <JobDef>
+    <defName>PMC_DrillJob</defName>
+    <driverClass>PMC.JobDriver_Drill</driverClass>
+    <reportString>drilling at TargetA.</reportString>
+    <joyDuration>5000</joyDuration>
+    <alwaysShowWeapon>true</alwaysShowWeapon>
+    <casualInterruptible>false</casualInterruptible>
+  </JobDef>
+
+  <JobDef>
+    <defName>PMC_DraftPlan</defName>
+    <driverClass>PMC.JobDriver_StaffWork</driverClass>
+    <reportString>drafting a plan at TargetA.</reportString>
+    <allowOpportunisticPrefix>true</allowOpportunisticPrefix>
+  </JobDef>
+
+  <JobDef>
+    <defName>PMC_ReviewPlan</defName>
+    <driverClass>PMC.JobDriver_StaffWork</driverClass>
+    <reportString>reviewing plans at TargetA.</reportString>
+    <allowOpportunisticPrefix>true</allowOpportunisticPrefix>
+  </JobDef>
+
+</Defs>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Every PMC rank drills; followers never do. titleRequiredAny keeps the need on ranked pawns only. -->
+  <NeedDef>
+    <defName>PMC_DrillNeed</defName>
+    <needClass>PMC.Need_Drill</needClass>
+    <label>drill</label>
+    <description>How sharp this member's soldiering is. Drill slips away on its own, faster the sharper the member is, and is restored by drilling at the firing range, sparring dummy, obstacle course or the unit colors. Members drill in Drill hours, and in free time while below their target.</description>
+    <minIntelligence>Humanlike</minIntelligence>
+    <colonistsOnly>true</colonistsOnly>
+    <developmentalStageFilter>Adult</developmentalStageFilter>
+    <baseLevel>0.3</baseLevel>
+    <listPriority>45</listPriority>
+    <showForCaravanMembers>true</showForCaravanMembers>
+    <titleRequiredAny>
+      <li>PMC_Private</li>
+      <li>PMC_Corporal</li>
+      <li>PMC_Sergeant</li>
+      <li>PMC_SergeantMajor</li>
+      <li>PMC_SecondLieutenant</li>
+      <li>PMC_Lieutenant</li>
+      <li>PMC_Captain</li>
+      <li>PMC_Major</li>
+      <li>PMC_Colonel</li>
+    </titleRequiredAny>
+  </NeedDef>
+
+</Defs>

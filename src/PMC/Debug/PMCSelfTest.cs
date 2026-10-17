@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
@@ -8,7 +8,7 @@ namespace PMC
 {
     /// <summary>
     /// Development self-test. Runs once after a new game starts when the environment variable PMC_SELFTEST=1 is set
-    /// (or from Debug actions → Rim PMC). It changes the current colony, so use it only on throwaway test maps.
+    /// (or from Debug actions â†’ Rim PMC). It changes the current colony, so use it only on throwaway test maps.
     /// Results go to the log as "[PMC selftest] PASS/FAIL ...".
     /// </summary>
     public static class PMCSelfTest
@@ -22,6 +22,9 @@ namespace PMC
         private static bool awaitingLoadCheck;
         private static string officerId;
         private static string dischargedId;
+        private static string tableId;
+        private const float SavedTarget = 0.42f;
+        private const float SavedLevel = 0.33f;
 
         public static bool RequestedByEnvironment => Environment.GetEnvironmentVariable("PMC_SELFTEST") == "1";
 
@@ -94,6 +97,15 @@ namespace PMC
                 Check(discharged.foodRestriction.CurrentFoodPolicy == followerFood, "after load: discharged pawn still on follower food policy");
             Thing issued = Find.AnyPlayerHomeMap.listerThings.ThingsOfDef(PMC_DefOf.PMC_Ration).FirstOrDefault();
             Check(issued != null && CompIssued.IsIssued(issued), "after load: issued marker persisted");
+
+            Need_Drill drill = DrillRules.NeedOf(officer);
+            Check(drill != null && UnityEngine.Mathf.Abs(drill.Target - SavedTarget) < 0.001f && UnityEngine.Mathf.Abs(drill.CurLevel - SavedLevel) < 0.01f,
+                $"after load: Drill level and target persisted ({drill?.CurLevel:0.00} / {drill?.Target:0.00})");
+            Plan training = comp.Plans.ActivePlan(PMC_DefOf.PMC_TrainingPlan);
+            Check(training != null && training.backer == officer, "after load: active plan and its backer persisted");
+            var table = Find.AnyPlayerHomeMap.listerBuildings.allBuildingsColonist.FirstOrDefault(b => b.ThingID == tableId) as Building_OperationsTable;
+            Check(table != null && table.orderedPlan == PMC_DefOf.PMC_DefensivePosture && UnityEngine.Mathf.Approximately(table.progress, 100f),
+                "after load: plan order and progress persisted");
         }
 
         private static void CheckScenarioStart()
@@ -269,6 +281,8 @@ namespace PMC
                 contract.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
             }
 
+            RunTraining(officer, soldier, follower, flagpole, map);
+
             // ---- automatic discharges ----
             soldier.guest.SetGuestStatus(player, GuestStatus.Slave);
             Check(Membership.RankOf(soldier) == null, "enslaved member is discharged");
@@ -282,11 +296,157 @@ namespace PMC
             dischargedId = follower.ThingID;
         }
 
+        private static void RunTraining(Pawn officer, Pawn soldier, Pawn follower, Thing flagpole, Map map)
+        {
+            // ---- Drill need and hediff ----
+            Need_Drill drill = DrillRules.NeedOf(soldier);
+            Check(drill != null, "soldier has the Drill need");
+            Check(DrillRules.NeedOf(officer) != null, "officer has the Drill need");
+            Check(DrillRules.NeedOf(follower) == null, "follower has no Drill need");
+            if (drill == null)
+                return;
+            DrillRules.SetLevel(soldier, 0.6f);
+            Hediff drilled = soldier.health.hediffSet.GetFirstHediffOfDef(PMC_DefOf.PMC_Drilled);
+            Check(drilled != null && UnityEngine.Mathf.Abs(drilled.Severity - 0.6f) < 0.001f && drilled.CurStageIndex == 2,
+                $"Drill hediff mirrors the level (stage {drilled?.CurStageIndex})");
+            StatDef aim = DefDatabase<StatDef>.GetNamed("AimingDelayFactor");
+            DrillRules.SetLevel(soldier, 0.1f);
+            float rustyAim = soldier.GetStatValue(aim);
+            DrillRules.SetLevel(soldier, 0.9f);
+            float sharpAim = soldier.GetStatValue(aim);
+            Check(sharpAim < rustyAim, $"sharp drill shortens aiming time ({rustyAim:0.00} to {sharpAim:0.00})");
+
+            Find.Selector.ClearSelection();
+            Find.Selector.Select(soldier, playSound: false, forceDesignatorDeselect: false);
+            Check(soldier.GetGizmos().OfType<Gizmo_DrillTarget>().Any(), "Drill target slider on the selected member");
+            Find.Selector.ClearSelection();
+
+            // Drain over 0.1 day, in the top band and the bottom band.
+            DrillRules.SetLevel(soldier, 0.8f);
+            for (int i = 0; i < 40; i++)
+                drill.NeedInterval();
+            float highDrop = 0.8f - drill.CurLevel;
+            DrillRules.SetLevel(soldier, 0.2f);
+            for (int i = 0; i < 40; i++)
+                drill.NeedInterval();
+            float lowDrop = 0.2f - drill.CurLevel;
+            Check(UnityEngine.Mathf.Abs(highDrop - Need_Drill.HighDrainPerDay * 0.1f) < 0.001f && UnityEngine.Mathf.Abs(lowDrop - Need_Drill.LowDrainPerDay * 0.1f) < 0.001f,
+                $"Drill drains by band ({highDrop:0.0000} high, {lowDrop:0.0000} low per 0.1 day)");
+            Check(UnityEngine.Mathf.Approximately(RitualOutcomeEffectWorker_Enlist.DrillSeed(1f), 0.5f) && UnityEngine.Mathf.Approximately(RitualOutcomeEffectWorker_Enlist.DrillSeed(0f), 0.15f),
+                "enlistment quality seeds starting Drill (15% to 50%)");
+
+            // ---- timetable ----
+            for (int h = 0; h < 24; h++)
+                soldier.timetable.SetAssignment(h, PMC_DefOf.PMC_Drill);
+            float work = -1f, rest = -1f;
+            try
+            {
+                work = new JobGiver_Work().GetPriority(soldier);
+                rest = new JobGiver_GetRest().GetPriority(soldier);
+            }
+            catch (Exception e)
+            {
+                Fail("vanilla priorities threw in a Drill hour: " + e.GetType().Name);
+            }
+            Check(work == 2f && rest >= 0f, $"work and rest priorities answer for Drill hours ({work}, {rest})");
+            Check(new JobGiver_Drill().GetPriority(soldier) == JobGiver_Drill.DrillHourPriority, "drilling is top priority in a Drill hour");
+            for (int h = 0; h < 24; h++)
+                soldier.timetable.SetAssignment(h, TimeAssignmentDefOf.Anything);
+            drill.Target = 0.6f;
+            Check(new JobGiver_Drill().GetPriority(soldier) == JobGiver_Drill.FreeTimePriority, "below target, members drill in free time");
+            DrillRules.SetLevel(soldier, 0.7f);
+            Check(new JobGiver_Drill().GetPriority(soldier) == 0f, "at target, no free-time drilling");
+            ThinkTreeDef humanlike = DefDatabase<ThinkTreeDef>.GetNamed("Humanlike");
+            Check(humanlike.thinkRoot.ThisAndChildrenRecursive.Any(n => n is JobGiver_Drill), "humanlike think tree drills");
+
+            // ---- activities ----
+            Check(JobGiver_Drill.CanUse(soldier, (Building)flagpole, flagpole.def.GetModExtension<DrillActivityExtension>(), out _), "members can form up at the unit colors");
+            Thing range = SpawnBuilding(PMC_DefOf.PMC_FiringRange, soldier.Position, map);
+            DrillActivityExtension rangeExt = PMC_DefOf.PMC_FiringRange.GetModExtension<DrillActivityExtension>();
+            soldier.equipment?.DestroyAllEquipment();
+            Check(range != null && !JobGiver_Drill.CanUse(soldier, (Building)range, rangeExt, out _), "unarmed member is not sent to the firing range");
+            var rifle = (ThingWithComps)ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("Gun_AssaultRifle"));
+            soldier.equipment?.AddEquipment(rifle);
+            Check(range != null && JobGiver_Drill.CanUse(soldier, (Building)range, rangeExt, out _), "armed member can use the firing range");
+            Verse.AI.Job job = JobGiver_Drill.TryMakeDrillJob(soldier);
+            Check(job != null && job.def == PMC_DefOf.PMC_DrillJob, $"drill job found ({job?.targetA.Thing?.def.defName ?? "none"})");
+
+            // ---- plans ----
+            PlanManager plans = PMCGameComponent.Instance.Plans;
+            Check(PlanManager.PlanSlots(officer) == 1 && PlanManager.PlanSlots(soldier) == 0, "2Lt backs one plan, soldiers none");
+            var table = SpawnBuilding(PMC_DefOf.PMC_OperationsTable, officer.Position, map) as Building_OperationsTable;
+            Check(table != null, "operations table placed");
+            if (table == null)
+                return;
+            Check(table.CanOrder(PMC_DefOf.PMC_TrainingPlan).Accepted, "a plan can be ordered");
+            table.Order(PMC_DefOf.PMC_TrainingPlan);
+            Check(!table.CanOrder(PMC_DefOf.PMC_TrainingPlan).Accepted, "only one order per plan type");
+            var draft = (WorkGiver_DraftPlan)DefDatabase<WorkGiverDef>.GetNamed("PMC_DraftPlan").Worker;
+            Check(!draft.ShouldSkip(officer) && draft.HasJobOnThing(officer, table), "officer takes the drafting job");
+            Check(draft.ShouldSkip(soldier) || !draft.HasJobOnThing(soldier, table), "soldiers never draft plans");
+            table.DoDraftWork(officer, PMC_DefOf.PMC_TrainingPlan.workAmount);
+            Plan plan = plans.ActivePlan(PMC_DefOf.PMC_TrainingPlan);
+            Check(plan != null && plan.backer == officer && table.orderedPlan == null, "finished draft starts the plan with its backer");
+            Check(!plans.HasFreePlanSlot(officer) && draft.ShouldSkip(officer), "backer's plan slot is used");
+            plans.Upkeep();
+            Check(soldier.health.hediffSet.HasHediff(PMC_DefOf.PMC_TrainingPlan.hediff) && officer.health.hediffSet.HasHediff(PMC_DefOf.PMC_TrainingPlan.hediff)
+                && !follower.health.hediffSet.HasHediff(PMC_DefOf.PMC_TrainingPlan.hediff), "plan effect reaches members only");
+            Check(DrillRules.GainFactor(soldier) > 1f && DrillRules.DrainFactor(soldier) < 1f,
+                $"training plan speeds Drill ({DrillRules.GainFactor(soldier):0.00} gain, {DrillRules.DrainFactor(soldier):0.00} drain)");
+            if (plan != null)
+            {
+                plan.lastReviewTick = Find.TickManager.TicksGame - plan.def.ReviewIntervalTicks - GenDate.TicksPerDay;
+                Check(plan.Strength < plan.quality && plan.Strength > 0f, $"overdue review weakens the plan ({plan.quality:0.00} to {plan.Strength:0.00})");
+                var review = (WorkGiver_ReviewPlan)DefDatabase<WorkGiverDef>.GetNamed("PMC_ReviewPlan").Worker;
+                Check(!review.ShouldSkip(officer), "backer is asked to review");
+                plans.Review(officer);
+                Check(UnityEngine.Mathf.Approximately(plan.Strength, plan.quality), "review restores the plan");
+            }
+
+            // A Logistics plan shortens the supply interval; demoting its backer ends it.
+            int baseInterval = PMCGameComponent.CurrentSupplyIntervalTicks;
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_SecondLieutenant);
+            plans.Start(PMC_DefOf.PMC_Logistics, soldier);
+            Check(PMCGameComponent.CurrentSupplyIntervalTicks < baseInterval, $"logistics plan brings supply sooner ({baseInterval} to {PMCGameComponent.CurrentSupplyIntervalTicks} ticks)");
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Private);
+            plans.Upkeep();
+            Check(plans.ActivePlan(PMC_DefOf.PMC_Logistics) == null, "plan ends when its backer is no longer an officer");
+
+            // State for the save/load check.
+            table.Order(PMC_DefOf.PMC_DefensivePosture);
+            table.progress = 100f;
+            tableId = table.ThingID;
+            Need_Drill officerDrill = DrillRules.NeedOf(officer);
+            if (officerDrill != null)
+            {
+                officerDrill.Target = SavedTarget;
+                DrillRules.SetLevel(officer, SavedLevel);
+            }
+        }
+
+        /// <summary>Spawns a building where its whole footprint and interaction cell are clear.</summary>
+        private static Thing SpawnBuilding(ThingDef def, IntVec3 center, Map map)
+        {
+            bool Clear(IntVec3 c) => c.InBounds(map) && c.Standable(map) && c.GetFirstBuilding(map) == null && c.GetFirstItem(map) == null && c.GetFirstPawn(map) == null;
+            bool Fits(IntVec3 root)
+            {
+                foreach (IntVec3 c in GenAdj.OccupiedRect(root, Rot4.North, def.size))
+                    if (!Clear(c))
+                        return false;
+                return !def.hasInteractionCell || Clear(ThingUtility.InteractionCellWhenAt(def, root, Rot4.North, map));
+            }
+            if (!CellFinder.TryFindRandomCellNear(center, map, 15, Fits, out IntVec3 cell))
+                return null;
+            Thing thing = ThingMaker.MakeThing(def, def.MadeFromStuff ? GenStuff.DefaultStuffFor(def) : null);
+            thing.SetFaction(Faction.OfPlayer);
+            return GenSpawn.Spawn(thing, cell, map, Rot4.North);
+        }
+
         private static Thing SpawnNear(ThingDef def, IntVec3 center, Map map)
         {
             if (!CellFinder.TryFindRandomCellNear(center, map, 10, c => c.Standable(map) && !c.Roofed(map) && c.GetFirstBuilding(map) == null && c.GetFirstItem(map) == null, out IntVec3 cell))
                 return null;
-            Thing thing = ThingMaker.MakeThing(def);
+            Thing thing = ThingMaker.MakeThing(def, def.MadeFromStuff ? GenStuff.DefaultStuffFor(def) : null);
             thing.SetFaction(Faction.OfPlayer);
             return GenSpawn.Spawn(thing, cell, map);
         }

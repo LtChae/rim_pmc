@@ -17,12 +17,17 @@ namespace PMC
         /// <summary>Soldier slots this officer provides. Ignored for enlisted ranks.</summary>
         public int commandPoints;
 
+        /// <summary>How many staff plans this officer can back at once. Ignored for enlisted ranks.</summary>
+        public int planSlots;
+
         public override IEnumerable<string> ConfigErrors()
         {
             foreach (string error in base.ConfigErrors())
                 yield return error;
             if (track == RankTrack.Officer && commandPoints <= 0)
                 yield return "officer rank with no commandPoints";
+            if (track == RankTrack.Officer && planSlots <= 0)
+                yield return "officer rank with no planSlots";
         }
     }
 }

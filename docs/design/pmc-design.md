@@ -16,7 +16,7 @@ Every colonist has exactly one status:
 |---|---|---|---|---|---|---|
 | **Camp follower** | Default for anyone who joins by any non-PMC route, including birth, recruitment and events | No | Never | No | No | Not counted |
 | **Soldier** | Enlistment ritual | Enlisted track | Yes | Yes | Yes | Uses 1 slot |
-| **Officer** | Commission | Officer track | Yes | No | Yes (and creates plans) | Provides slots |
+| **Officer** | Commission | Officer track | Yes | Yes (but usually busy with staff work) | Yes (and creates plans) | Provides slots |
 
 Rules:
 
@@ -233,7 +233,7 @@ The PMC is the quest giver:
 
 - [ ] How `throneRoomRequirements` and room roles work, and whether an "office" can satisfy them without a throne.
 - [ ] Where `QuestPart_LendColonistsToFaction` uses `Faction.OfEmpire`, and whether a PMC deployment quest can reuse it.
-- [ ] How to add a custom timetable assignment (the Meditate block's `TimeAssignmentDef` and how it hooks in).
+- [x] How to add a custom timetable assignment. A `TimeAssignmentDef` plus prefixes on `JobGiver_Work.GetPriority` and `JobGiver_GetRest.GetPriority` (both throw on unknown assignments); `allowJoy=false` makes the joy sorter return before its throw. The schedule tab picker is hard-coded, so a postfix on `TimeAssignmentSelector.DrawTimeAssignmentSelectorGrid` draws the extra cell. See `docs/kb/13-custom-timetable-blocks.md`.
 - [x] Ritual trigger options without Ideology. Every faction gets a hidden ideo even without Ideology, holding every `classic` precept. Hidden classic `Precept_Ritual`s with `alwaysStartAnytime` and an obligation target filter on our building get their gizmo from `Thing.GetGizmos` automatically. Use `RitualRoleColonist` subclasses, not `RitualRoleOrganizer`, which fails when started from a gizmo.
 - [ ] The gravship relocation API in Odyssey.
 - [x] The PMC faction setup. It has settlements (vanilla quest givers need a leader and usually settlements) and isn't hidden (hidden breaks the title UI). It's pinned as an ally by a `GoodwillSituationDef` (natural goodwill +100), goodwill set to 100 at start, and a prefix on `Faction.CanChangeGoodwillFor` that blocks drops. `allowRoyalFavorRewards` lives on the `Faction` instance and is set in code.
@@ -279,3 +279,9 @@ The PMC is the quest giver:
 | 2026-10-16 | The "issued" marker is a comp injected at startup into every apparel, weapon and entitlement def (including CE ammo). Supply drops count only issued stock |
 | 2026-10-16 | Policies switch only between the default policy and our follower variant, once per status change, so a policy the player picks by hand sticks |
 | 2026-10-16 | Phase-1 capacity uses only the hard cap (`commandPoints` per officer rank: 3–7). Overstretch and acting command come in phase 3 |
+| 2026-10-16 | Drill applies to every PMC rank, officers included (officers are kept busy with staff work). The need is restricted with `NeedDef.titleRequiredAny`, no patch |
+| 2026-10-16 | The parade ground is formation drill at the unit colors (flagpole), not a new zone type |
+| 2026-10-16 | Operation Order plans wait for phase 4, where the custom contracts they bind to arrive. Phase 2 ships Defensive Posture, Logistics and Training |
+| 2026-10-16 | Planning is a new "Staff work" work type; only officers take its jobs. Each officer rank backs 1–3 plans (`planSlots`) |
+| 2026-10-16 | The Drill target slider is a `Gizmo_Slider` yielded by a HediffComp on the Drill hediff, so no Pawn.GetGizmos patch is needed |
+| 2026-10-16 | Drill activities simulate training: the firing range fires no projectiles, so no ammo is used under CE |
