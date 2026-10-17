@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **design agreed, not yet implemented** (2026-10-16). Mod name, faction name and all numbers are placeholders until tuning.
+Status: **phase 1 (Foundation) implemented** (2026-10-16). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -234,14 +234,14 @@ The PMC is the quest giver:
 - [ ] How `throneRoomRequirements` and room roles work, and whether an "office" can satisfy them without a throne.
 - [ ] Where `QuestPart_LendColonistsToFaction` uses `Faction.OfEmpire`, and whether a PMC deployment quest can reuse it.
 - [ ] How to add a custom timetable assignment (the Meditate block's `TimeAssignmentDef` and how it hooks in).
-- [ ] Ritual trigger options without Ideology (how the bestowing ceremony and childbirth expose their gizmos).
+- [x] Ritual trigger options without Ideology. Every faction gets a hidden ideo even without Ideology, holding every `classic` precept. Hidden classic `Precept_Ritual`s with `alwaysStartAnytime` and an obligation target filter on our building get their gizmo from `Thing.GetGizmos` automatically. Use `RitualRoleColonist` subclasses, not `RitualRoleOrganizer`, which fails when started from a gizmo.
 - [ ] The gravship relocation API in Odyssey.
-- [ ] The PMC faction setup: settlements or none, and how to keep it permanently allied.
-- [ ] The Empire's title `seniority` values, so PMC ranks can be placed below knight level.
-- [ ] Where the conceit check lives (`RoyalTitleUtility.ShouldBecomeConceitedOnNewTitle`, `IsPawnConceited`) and the cleanest place to scope it to enlisted PMC ranks.
-- [ ] How title removal sends its letter and thought, so it can be suppressed on honorable discharge.
-- [ ] Whether permits need anything faction-specific beyond titles (`royalTitleTags`, permit `faction`).
-- [ ] How other installed mods give royal titles to non-Empire factions. Learn the pattern only, never copy.
+- [x] The PMC faction setup. It has settlements (vanilla quest givers need a leader and usually settlements) and isn't hidden (hidden breaks the title UI). It's pinned as an ally by a `GoodwillSituationDef` (natural goodwill +100), goodwill set to 100 at start, and a prefix on `Faction.CanChangeGoodwillFor` that blocks drops. `allowRoyalFavorRewards` lives on the `Faction` instance and is set in code.
+- [x] The Empire's title `seniority` values. Freeholder 0, Yeoman 100, Acolyte 200, Knight 300. PMC ranks use 20–80 (enlisted) and 120–260 (officers).
+- [x] Where the conceit check lives. `RoyalTitle.conceited` is set once, when the faction entry is created. A postfix on `Pawn_RoyaltyTracker.OnPostTitleChanged` sets it to `IsOfficerRank && ShouldBecomeConceitedOnNewTitle`.
+- [x] How title removal sends its letter and thought. The letter comes from `OnPreTitleChanged` and is suppressed by `SetTitle(..., sendLetter: false)`. The thoughts come from the title's `awardThought`/`lostThought`, and PMC ranks have neither. Note the vanilla `ReduceTitle` bug: it checks `awardThought` but creates `lostThought`, so set both or neither.
+- [ ] Whether permits need anything faction-specific beyond titles. Partly answered: a permit's `faction` only controls display in the permits card, and that tab defaults to `Faction.OfEmpire` (`StatsReportUtility`), which needs a patch in phase 4.
+- [x] How other installed mods give royal titles to non-Empire factions. The only example is Mort's "The Corporation", which uses its own `royalTitleTags` and `RoyalTitleAwardWorker_Instant`. We studied the pattern only and copied nothing.
 - [ ] Which stats Combat Extended reads for aiming, melee and suppression.
 - [ ] How to detect issued items leaving the unit (trade, gifting, map abandonment) for equipment accountability.
 
@@ -274,3 +274,8 @@ The PMC is the quest giver:
 | 2026-10-16 | Followers eating rations is an accepted leak for now |
 | 2026-10-16 | Vanilla quests pay the accepter; our contracts split Performance among participants |
 | 2026-10-16 | Drill/Plan bonuses use stats shared by vanilla and CE, plus CE-only extras |
+| 2026-10-16 | Status is derived from the PMC title (no title means follower, otherwise the rank's track). There's no separate registry. A GameComponent keeps only discharge records, follower policies, the supply schedule and promotion notices |
+| 2026-10-16 | PMC ranks use the default (no-op) award worker. A prefix on `TryUpdateTitle` blocks every PMC title change our code didn't start. This matters because vanilla `GainFavor(<0)` would otherwise auto-promote several ranks and turn followers into privates. `CanUpdateTitleOfAnyFaction` skips the PMC, and `GenerateBestowingCeremonyQuest` is also blocked for it, because `OnFavorChanged` calls it directly |
+| 2026-10-16 | The "issued" marker is a comp injected at startup into every apparel, weapon and entitlement def (including CE ammo). Supply drops count only issued stock |
+| 2026-10-16 | Policies switch only between the default policy and our follower variant, once per status change, so a policy the player picks by hand sticks |
+| 2026-10-16 | Phase-1 capacity uses only the hard cap (`commandPoints` per officer rank: 3–7). Overstretch and acting command come in phase 3 |

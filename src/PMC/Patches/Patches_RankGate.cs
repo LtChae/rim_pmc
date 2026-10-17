@@ -104,6 +104,13 @@ namespace PMC
         }
     }
 
+    /// <summary>PMC ranks are never inherited, so no heir is chosen (vanilla would scan every world pawn).</summary>
+    [HarmonyPatch(typeof(Pawn_RoyaltyTracker), nameof(Pawn_RoyaltyTracker.AssignHeirIfNone))]
+    public static class Patch_Pawn_RoyaltyTracker_AssignHeirIfNone
+    {
+        public static bool Prefix(Faction faction) => !PMCFaction.IsPMC(faction);
+    }
+
     /// <summary>OnFavorChanged generates a ceremony quest directly, bypassing the checks above.</summary>
     [HarmonyPatch(typeof(RoyalTitleUtility), nameof(RoyalTitleUtility.GenerateBestowingCeremonyQuest))]
     public static class Patch_RoyalTitleUtility_GenerateBestowingCeremonyQuest

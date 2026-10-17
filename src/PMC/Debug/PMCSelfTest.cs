@@ -13,12 +13,22 @@ namespace PMC
     /// </summary>
     public static class PMCSelfTest
     {
+        private const string SaveName = "PMC_SelfTest";
+
         private static int passed;
         private static int failed;
 
+        // Survive the reload (statics live as long as the process).
+        private static bool awaitingLoadCheck;
+        private static string officerId;
+        private static string dischargedId;
+
         public static bool RequestedByEnvironment => Environment.GetEnvironmentVariable("PMC_SELFTEST") == "1";
 
-        public static void Run()
+        public static bool AwaitingLoadCheck => awaitingLoadCheck;
+
+        /// <param name="saveAndReload">Also save to "PMC_SelfTest", reload it and check the PMC state survived.</param>
+        public static void Run(bool saveAndReload)
         {
             passed = 0;
             failed = 0;
@@ -26,12 +36,79 @@ namespace PMC
             try
             {
                 RunAll();
+                if (saveAndReload && failed == 0)
+                {
+                    Log.Message($"[PMC selftest] phase 1 results: {passed} ok / {failed} bad; saving to {SaveName} and reloading");
+                    awaitingLoadCheck = true;
+                    GameDataSaveLoader.SaveGame(SaveName);
+                    GameDataSaveLoader.LoadGame(SaveName);
+                    return;
+                }
             }
             catch (Exception e)
             {
                 Fail("exception: " + e);
             }
-            Log.Message($"[PMC selftest] done: {passed} passed, {failed} failed");
+            Finish();
+        }
+
+        public static void RunAfterLoad()
+        {
+            awaitingLoadCheck = false;
+            try
+            {
+                CheckAfterLoad();
+                CheckScenarioStart();
+            }
+            catch (Exception e)
+            {
+                Fail("exception after load: " + e);
+            }
+            Finish();
+        }
+
+        private static void Finish()
+        {
+            Log.Message(failed == 0
+                ? $"[PMC selftest] done: all {passed} checks ok"
+                : $"[PMC selftest] done: {passed} ok, {failed} BAD");
+        }
+
+        private static Pawn FindPawn(string id) =>
+            PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.FirstOrDefault(p => p.ThingID == id);
+
+        private static void CheckAfterLoad()
+        {
+            Faction pmc = PMCFaction.Faction;
+            Check(pmc != null && pmc.GoodwillWith(Faction.OfPlayer) == 100, "after load: company still allied at 100");
+            Pawn officer = FindPawn(officerId);
+            Check(officer != null && Membership.RankOf(officer) == PMC_DefOf.PMC_SecondLieutenant, "after load: officer rank persisted");
+            Pawn discharged = FindPawn(dischargedId);
+            DischargeRecord record = PMCGameComponent.Instance?.PeekDischargeRecord(discharged);
+            Check(record != null && record.rank == PMC_DefOf.PMC_Private && record.performance == 7, "after load: discharge record persisted");
+            PMCGameComponent comp = PMCGameComponent.Instance;
+            int foodPolicies = Current.Game.foodRestrictionDatabase.AllFoodRestrictions.Count;
+            FoodPolicy followerFood = comp.FollowerFoodPolicy();
+            Check(Current.Game.foodRestrictionDatabase.AllFoodRestrictions.Count == foodPolicies, "after load: follower food policy kept as a single copy");
+            if (discharged?.foodRestriction != null)
+                Check(discharged.foodRestriction.CurrentFoodPolicy == followerFood, "after load: discharged pawn still on follower food policy");
+            Thing issued = Find.AnyPlayerHomeMap.listerThings.ThingsOfDef(PMC_DefOf.PMC_Ration).FirstOrDefault();
+            Check(issued != null && CompIssued.IsIssued(issued), "after load: issued marker persisted");
+        }
+
+        private static void CheckScenarioStart()
+        {
+            Map map = Find.AnyPlayerHomeMap;
+            foreach (Pawn p in map.mapPawns.FreeColonistsSpawned.ToList())
+                MembershipActions.DischargeDishonorable(p);
+            int flagpoles = map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_Flagpole).Count;
+            new ScenPart_PMCUnit().PostGameStart();
+            List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned.ToList();
+            int officers = colonists.Count(Membership.IsOfficer);
+            int enlistable = colonists.Count(p => Membership.IsSoldier(p) || Membership.IsOfficer(p));
+            Check(officers == 1, $"scenario start: exactly one officer ({officers})");
+            Check(enlistable >= 2, $"scenario start: the rest enlisted ({enlistable - officers} soldiers)");
+            Check(map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_Flagpole).Count == flagpoles + 1, "scenario start: unit colors placed");
         }
 
         private static void Check(bool condition, string what)
@@ -62,19 +139,23 @@ namespace PMC
             Faction player = Faction.OfPlayer;
             Check(pmc.GoodwillWith(player) == 100 && pmc.RelationKindWith(player) == FactionRelationKind.Ally, "company starts allied at 100");
             pmc.TryAffectGoodwillWith(player, -50, canSendMessage: false, canSendHostilityLetter: false);
-            Check(pmc.GoodwillWith(player) == 100, "goodwill with the company cannot drop");
+            Check(pmc.GoodwillWith(player) == 100, "goodwill with the company holds at 100 after a -50 hit");
             Check(pmc.def.RoyalTitlesAwardableInSeniorityOrderForReading.Count == 9, "ladder has 9 awardable ranks");
 
             Map map = Find.AnyPlayerHomeMap;
-            List<Pawn> candidates = map.mapPawns.FreeColonistsSpawned
-                .Where(p => p.royalty != null && p.DevelopmentalStage.Adult() && !p.WorkTagIsDisabled(WorkTags.Violent))
-                .ToList();
-            // Start from a clean slate: quicktest colonists may carry titles from other mods' scenarios.
-            foreach (Pawn p in candidates)
+            // Start from a clean slate: discharge anyone already ranked, then use three fresh test colonists.
+            foreach (Pawn p in map.mapPawns.FreeColonistsSpawned.ToList())
                 MembershipActions.DischargeDishonorable(p);
-            Check(candidates.Count >= 3, $"at least 3 adult violent colonists ({candidates.Count})");
-            if (candidates.Count < 3)
-                return;
+            List<Pawn> candidates = new List<Pawn>();
+            IntVec3 near = map.mapPawns.FreeColonistsSpawned.FirstOrDefault()?.Position ?? map.Center;
+            for (int i = 0; i < 3; i++)
+            {
+                Pawn fresh = PawnGenerator.GeneratePawn(new PawnGenerationRequest(PawnKindDefOf.Colonist, Faction.OfPlayer,
+                    mustBeCapableOfViolence: true, developmentalStages: DevelopmentalStage.Adult, canGeneratePawnRelations: false));
+                GenSpawn.Spawn(fresh, CellFinder.RandomClosewalkCellNear(near, map, 5), map);
+                candidates.Add(fresh);
+            }
+            Check(candidates.All(p => p.royalty != null && p.IsFreeNonSlaveColonist), "generated 3 adult test colonists");
             Pawn officer = candidates[0], soldier = candidates[1], follower = candidates[2];
 
             // ---- membership and capacity ----
@@ -115,7 +196,7 @@ namespace PMC
             while (MembershipActions.Promote(soldier) && steps < 20)
                 steps++;
             Check(Membership.RankOf(soldier) == PMC_DefOf.PMC_SergeantMajor && steps == 3, $"promotions stop at the gate (SgtMaj after {steps})");
-            Check(!soldier.royalty.CanUpdateTitle(pmc), "SgtMaj cannot update into the officer track");
+            Check(!soldier.royalty.CanUpdateTitle(pmc), "SgtMaj blocked from the officer track");
             Check(soldier.royalty.GetTitleAwardedWhenUpdating(pmc, 1000) == null, "no reachable title past the gate");
             int favorAtGate = soldier.royalty.GetFavor(pmc);
             Check(favorAtGate == 200 - 1 - 4 - 6 - 8, $"promotions spent their cost ({favorAtGate})");
@@ -132,7 +213,7 @@ namespace PMC
             // ---- quests ----
             var quest = new Quest();
             quest.AddPart(new QuestPart_GiveRoyalFavor { faction = pmc, giveToAccepter = true, amount = 4 });
-            Check(!QuestUtility.CanPawnAcceptQuest(follower, quest), "follower cannot accept a quest paying Performance");
+            Check(!QuestUtility.CanPawnAcceptQuest(follower, quest), "follower blocked from a quest paying Performance");
             Check(QuestUtility.CanPawnAcceptQuest(soldier, quest), "member can accept a quest paying Performance");
 
             // ---- rituals ----
@@ -168,6 +249,14 @@ namespace PMC
             // ---- automatic discharges ----
             soldier.guest.SetGuestStatus(player, GuestStatus.Slave);
             Check(Membership.RankOf(soldier) == null, "enslaved member is discharged");
+
+            // ---- state for the save/load check ----
+            MembershipActions.Enlist(follower);
+            follower.royalty.SetFavor(pmc, 7);
+            MembershipActions.DischargeHonorable(follower);
+            comp.RefreshPolicies(follower);
+            officerId = officer.ThingID;
+            dischargedId = follower.ThingID;
         }
 
         private static Thing SpawnNear(ThingDef def, IntVec3 center, Map map)

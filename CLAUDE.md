@@ -53,6 +53,10 @@ src/               C# project(s); build output goes to mod/1.6/Assemblies
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\<script>.ps1 [args]
 ```
 
+## In-game self-test
+
+`src/PMC/Debug/PMCSelfTest.cs` checks the mod's behaviour in a live game. To run it, set `$env:PMC_SELFTEST='1'` and launch with `-quicktest`. It runs after the new game starts, saves to `PMC_SelfTest`, reloads that save and checks it again. It then logs `[PMC selftest] done: all N checks ok` (or lists the BAD ones) to Player.log. Add checks to it for every new feature. It changes the colony, so use it only on quicktest maps.
+
 ## Hard rules
 
 1. **No plagiarism.** Installed mods are for learning *patterns* only. Never copy their textures, sounds, descriptions, C# code or distinctive stat tables. Read [docs/kb/11-originality.md](docs/kb/11-originality.md) and run `tools/originality-check.ps1` before any release.

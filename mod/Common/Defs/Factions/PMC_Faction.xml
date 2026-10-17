@@ -21,6 +21,10 @@
     <royalTitleTags>
       <li>PMC_Rank</li>
     </royalTitleTags>
+    <!-- Ranks are never inherited (heirs are skipped in code), but vanilla still expects a worker. -->
+    <royalTitleInheritanceWorkerClass>RoyalTitleInheritanceWorker</royalTitleInheritanceWorkerClass>
+    <royalTitleInheritanceRelations />
+
     <factionIconPath>World/WorldObjects/Expanding/Town</factionIconPath>
     <settlementTexturePath>World/WorldObjects/DefaultSettlement</settlementTexturePath>
     <techLevel>Industrial</techLevel>

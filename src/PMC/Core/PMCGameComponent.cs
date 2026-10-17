@@ -33,13 +33,15 @@ namespace PMC
             PMCFaction.ClearCache();
             EnsureFaction();
             if (PMCSelfTest.RequestedByEnvironment)
-                LongEventHandler.ExecuteWhenFinished(PMCSelfTest.Run);
+                LongEventHandler.ExecuteWhenFinished(() => PMCSelfTest.Run(saveAndReload: true));
         }
 
         public override void LoadedGame()
         {
             PMCFaction.ClearCache();
             EnsureFaction();
+            if (PMCSelfTest.AwaitingLoadCheck)
+                LongEventHandler.ExecuteWhenFinished(PMCSelfTest.RunAfterLoad);
         }
 
         public override void GameComponentTick()

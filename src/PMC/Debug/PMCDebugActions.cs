@@ -58,7 +58,7 @@ namespace PMC
         private static void DischargeDishonorable(Pawn p) => MembershipActions.DischargeDishonorable(p);
 
         [DebugAction(Category, "Run self-test (changes this colony!)", allowedGameStates = AllowedGameStates.PlayingOnMap)]
-        private static void SelfTest() => PMCSelfTest.Run();
+        private static void SelfTest() => PMCSelfTest.Run(saveAndReload: false);
 
         [DebugAction(Category, "Supply drop now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void SupplyDropNow()

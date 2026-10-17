@@ -1,3 +1,19 @@
 # Phrases that originality-check.ps1 may ignore. One per line; matching is on normalized text
 # (lowercase, punctuation stripped). Every entry needs a comment line above it saying WHY it's justified.
 # Keep this list short.
+
+# Method signatures dictated by the RimWorld API (overrides must match the base declaration exactly).
+public override void DoSettingsWindowContents(Rect inRect)
+public override IEnumerable<string> ConfigErrors()
+public override string TransformLabel(string label)
+public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selectedTarget, LordJob_Ritual ritual = null,
+
+# Harmony target attributes: they only name the vanilla method being patched, so they are identical in every mod patching it.
+[HarmonyPatch(typeof(
+
+# Standard iteration idioms over vanilla collections; no other way to write them.
+foreach (ThingDef def in DefDatabase<ThingDef>.AllDefsListForReading)
+foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned)
+
+# Comes from this repo's own scaffold template (rimworld-new-mod), matching a common settings field name.
+Scribe_Values.Look(ref verboseLogging, "verboseLogging", false);
