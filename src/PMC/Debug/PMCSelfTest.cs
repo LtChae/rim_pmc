@@ -315,7 +315,9 @@ namespace PMC
             float rustyAim = soldier.GetStatValue(aim);
             DrillRules.SetLevel(soldier, 0.9f);
             float sharpAim = soldier.GetStatValue(aim);
-            Check(sharpAim < rustyAim, $"sharp drill shortens aiming time ({rustyAim:0.00} to {sharpAim:0.00})");
+            // The final stat can sit at its clamp for some generated pawns, so check the stage factor and that the stat never worsens.
+            StatModifier stageAim = soldier.health.hediffSet.GetFirstHediffOfDef(PMC_DefOf.PMC_Drilled)?.CurStage?.statFactors?.FirstOrDefault(m => m.stat == aim);
+            Check(stageAim != null && stageAim.value < 1f && sharpAim <= rustyAim, $"sharp drill shortens aiming time (factor {stageAim?.value:0.00}, stat {rustyAim:0.00} to {sharpAim:0.00})");
 
             Find.Selector.ClearSelection();
             Find.Selector.Select(soldier, playSound: false, forceDesignatorDeselect: false);
@@ -333,6 +335,16 @@ namespace PMC
             float lowDrop = 0.2f - drill.CurLevel;
             Check(UnityEngine.Mathf.Abs(highDrop - Need_Drill.HighDrainPerDay * 0.1f) < 0.001f && UnityEngine.Mathf.Abs(lowDrop - Need_Drill.LowDrainPerDay * 0.1f) < 0.001f,
                 $"Drill drains by band ({highDrop:0.0000} high, {lowDrop:0.0000} low per 0.1 day)");
+            DrillRules.SetLevel(soldier, 0.65f);
+            drill.Gain(0.05f);
+            float afterDrill = drill.CurLevel;
+            for (int i = 0; i < 40; i++)
+                drill.NeedInterval();
+            bool held = UnityEngine.Mathf.Approximately(drill.CurLevel, afterDrill) && drill.InGrace;
+            drill.ResetGrace(inGrace: false);
+            for (int i = 0; i < 40; i++)
+                drill.NeedInterval();
+            Check(held && drill.CurLevel < afterDrill, $"after drilling, Drill holds for {Need_Drill.GraceTicks.ToStringTicksToPeriod()} before it fades");
             Check(UnityEngine.Mathf.Approximately(RitualOutcomeEffectWorker_Enlist.DrillSeed(1f), 0.5f) && UnityEngine.Mathf.Approximately(RitualOutcomeEffectWorker_Enlist.DrillSeed(0f), 0.15f),
                 "enlistment quality seeds starting Drill (15% to 50%)");
 
@@ -354,6 +366,7 @@ namespace PMC
             for (int h = 0; h < 24; h++)
                 soldier.timetable.SetAssignment(h, TimeAssignmentDefOf.Anything);
             drill.Target = 0.6f;
+            DrillRules.SetLevel(soldier, 0.3f);
             Check(new JobGiver_Drill().GetPriority(soldier) == JobGiver_Drill.FreeTimePriority, "below target, members drill in free time");
             DrillRules.SetLevel(soldier, 0.7f);
             Check(new JobGiver_Drill().GetPriority(soldier) == 0f, "at target, no free-time drilling");

@@ -23,7 +23,13 @@ namespace PMC
 
         private const int IntervalTicks = 150;
 
+        /// <summary>After drilling, the level holds this long before it starts to fade.</summary>
+        public const int GraceTicks = GenDate.TicksPerDay;
+
+        private const int NeverDrilled = -GraceTicks - 1;
+
         private float target = DefaultTarget;
+        private int lastDrillTick = NeverDrilled;
 
         public Need_Drill(Pawn pawn) : base(pawn)
         {
@@ -45,7 +51,15 @@ namespace PMC
 
         public bool BelowTarget => CurLevel < target - 0.005f;
 
-        public override int GUIChangeArrow => IsFrozen ? 0 : (DrillRules.IsDrilling(pawn) ? 1 : -1);
+        /// <summary>Ticks left before Drill starts to fade (0 once it is fading).</summary>
+        public int GraceTicksLeft => Mathf.Max(0, lastDrillTick + GraceTicks - Find.TickManager.TicksGame);
+
+        public bool InGrace => GraceTicksLeft > 0;
+
+        /// <summary>Restarts the grace period, as if the member had just drilled (tests, debug).</summary>
+        public void ResetGrace(bool inGrace) => lastDrillTick = inGrace ? Find.TickManager.TicksGame : NeverDrilled;
+
+        public override int GUIChangeArrow => DrillRules.IsDrilling(pawn) ? 1 : (IsFrozen || InGrace ? 0 : -1);
 
         protected override bool IsFrozen => base.IsFrozen || pawn.Downed;
 
@@ -60,7 +74,7 @@ namespace PMC
 
         public override void NeedInterval()
         {
-            if (!IsFrozen && !DrillRules.IsDrilling(pawn))
+            if (!IsFrozen && !InGrace && !DrillRules.IsDrilling(pawn))
                 CurLevel -= DrainPerDay(CurLevel) * DrillRules.DrainFactor(pawn) * IntervalTicks / GenDate.TicksPerDay;
             SyncHediff();
         }
@@ -69,6 +83,7 @@ namespace PMC
         public void Gain(float amount)
         {
             CurLevel += amount * DrillRules.GainFactor(pawn);
+            lastDrillTick = Find.TickManager.TicksGame;
         }
 
         /// <summary>Keeps the bonus hediff present and its severity equal to the level.</summary>
@@ -98,15 +113,19 @@ namespace PMC
 
         public override string GetTipString()
         {
-            return base.GetTipString() + "\n\n" + "PMC_DrillNeedTip".Translate(target.ToStringPercent("0").Named("TARGET"),
+            string tip = base.GetTipString() + "\n\n" + "PMC_DrillNeedTip".Translate(target.ToStringPercent("0").Named("TARGET"),
                 LowDrainPerDay.ToStringPercent("0.#").Named("LOW"), MidDrainPerDay.ToStringPercent("0.#").Named("MID"),
-                HighDrainPerDay.ToStringPercent("0.#").Named("HIGH")).Resolve();
+                HighDrainPerDay.ToStringPercent("0.#").Named("HIGH"), GraceTicks.ToStringTicksToPeriod().Named("GRACE")).Resolve();
+            if (InGrace)
+                tip += "\n\n" + "PMC_DrillGraceTip".Translate(GraceTicksLeft.ToStringTicksToPeriod().Named("LEFT")).Resolve();
+            return tip;
         }
 
         public override void ExposeData()
         {
             base.ExposeData();
             Scribe_Values.Look(ref target, "target", DefaultTarget);
+            Scribe_Values.Look(ref lastDrillTick, "lastDrillTick", NeverDrilled);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
                 Target = target;
         }

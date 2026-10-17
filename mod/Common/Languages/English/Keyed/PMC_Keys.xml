@@ -49,7 +49,8 @@
   <PMC_IssuedInspect>Company property, issued to the unit.</PMC_IssuedInspect>
 
   <!-- Drill -->
-  <PMC_DrillNeedTip>Target: {TARGET}. Below the target, this member drills in free time as well as in Drill hours.\nDrill fades by {LOW} a day when low, {MID} when middling and {HIGH} when sharp.</PMC_DrillNeedTip>
+  <PMC_DrillNeedTip>Target: {TARGET}. Below the target, this member drills in free time as well as in Drill hours.\nAfter drilling, the level holds for {GRACE}. Then it fades by {LOW} a day when low, {MID} when middling and {HIGH} when sharp.</PMC_DrillNeedTip>
+  <PMC_DrillGraceTip>Holding steady for another {LEFT}.</PMC_DrillGraceTip>
   <PMC_DrillGizmoTitle>Drill</PMC_DrillGizmoTitle>
   <PMC_DrillGizmoTip>Drill: {LEVEL}\nTarget: {TARGET}\n\nDrag to set the target. Below it, this member drills in free time. In Drill hours they drill until full.</PMC_DrillGizmoTip>
 
