@@ -18,7 +18,7 @@ How to add a schedule-tab assignment like Royalty's Meditate. Verified against t
 
 ## Making pawns use the block
 
-- Add a `ThinkNode_JobGiver` to the Humanlike think tree's needs sorter with a PatchOperationInsert after `li[@Class="JobGiver_Meditate"]`.
+- Add a `ThinkNode_JobGiver` to the **`MainColonistBehaviorCore`** subtree (`SubTrees_Misc.xml`) with a PatchOperationInsert after `li[@Class="JobGiver_Meditate"]`. Player colonists run that subtree. The similar-looking needs sorter inside `Humanlike` itself only serves non-colonist pawns, so a node patched in there never runs for your colonists.
 - Return priority 9 when `pawn.timetable.CurrentAssignment` is the block, the same as Meditate. Work runs at 2 in Meditate hours.
 
 ## Save risk

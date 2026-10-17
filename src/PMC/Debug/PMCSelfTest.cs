@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
 using Verse;
+using Verse.AI;
 
 namespace PMC
 {
@@ -356,8 +357,10 @@ namespace PMC
             Check(new JobGiver_Drill().GetPriority(soldier) == JobGiver_Drill.FreeTimePriority, "below target, members drill in free time");
             DrillRules.SetLevel(soldier, 0.7f);
             Check(new JobGiver_Drill().GetPriority(soldier) == 0f, "at target, no free-time drilling");
-            ThinkTreeDef humanlike = DefDatabase<ThinkTreeDef>.GetNamed("Humanlike");
-            Check(humanlike.thinkRoot.ThisAndChildrenRecursive.Any(n => n is JobGiver_Drill), "humanlike think tree drills");
+            // The sorter colonists actually use is the one that also holds JobGiver_Work (MainColonistBehaviorCore).
+            Verse.AI.ThinkNode colonistSorter = soldier.thinker.MainThinkNodeRoot.ThisAndChildrenRecursive
+                .FirstOrDefault(n => n is Verse.AI.ThinkNode_PrioritySorter && n.subNodes.Any(c => c is JobGiver_Work));
+            Check(colonistSorter != null && colonistSorter.subNodes.Any(n => n is JobGiver_Drill), "the colonist needs/work sorter includes drilling");
 
             // ---- activities ----
             Check(JobGiver_Drill.CanUse(soldier, (Building)flagpole, flagpole.def.GetModExtension<DrillActivityExtension>(), out _), "members can form up at the unit colors");
@@ -371,6 +374,23 @@ namespace PMC
             Verse.AI.Job job = JobGiver_Drill.TryMakeDrillJob(soldier);
             Check(job != null && job.def == PMC_DefOf.PMC_DrillJob, $"drill job found ({job?.targetA.Thing?.def.defName ?? "none"})");
 
+            // End to end: in a Drill hour the colonist's own sorter hands out a drill job, and it starts.
+            for (int h = 0; h < 24; h++)
+                soldier.timetable.SetAssignment(h, PMC_DefOf.PMC_Drill);
+            DrillRules.SetLevel(soldier, 0.5f);
+            soldier.needs.food?.SetInitialLevel();
+            soldier.needs.rest?.SetInitialLevel();
+            Verse.AI.ThinkResult issued = colonistSorter?.TryIssueJobPackage(soldier, default) ?? Verse.AI.ThinkResult.NoJob;
+            Check(issued.Job?.def == PMC_DefOf.PMC_DrillJob, $"in a Drill hour the colonist think tree issues a drill job ({issued.Job?.def?.defName ?? "none"})");
+            if (issued.Job?.def == PMC_DefOf.PMC_DrillJob)
+            {
+                soldier.jobs.StartJob(issued.Job, Verse.AI.JobCondition.InterruptForced);
+                Check(soldier.CurJobDef == PMC_DefOf.PMC_DrillJob, "the drill job starts");
+                soldier.jobs.EndCurrentJob(Verse.AI.JobCondition.InterruptForced);
+            }
+            for (int h = 0; h < 24; h++)
+                soldier.timetable.SetAssignment(h, TimeAssignmentDefOf.Anything);
+
             // ---- plans ----
             PlanManager plans = PMCGameComponent.Instance.Plans;
             Check(PlanManager.PlanSlots(officer) == 1 && PlanManager.PlanSlots(soldier) == 0, "2Lt backs one plan, soldiers none");
@@ -382,7 +402,10 @@ namespace PMC
             table.Order(PMC_DefOf.PMC_TrainingPlan);
             Check(!table.CanOrder(PMC_DefOf.PMC_TrainingPlan).Accepted, "only one order per plan type");
             var draft = (WorkGiver_DraftPlan)DefDatabase<WorkGiverDef>.GetNamed("PMC_DraftPlan").Worker;
-            Check(!draft.ShouldSkip(officer) && draft.HasJobOnThing(officer, table), "officer takes the drafting job");
+            bool skip = draft.ShouldSkip(officer), hasJob = draft.HasJobOnThing(officer, table);
+            Check(!skip && hasJob, $"officer takes the drafting job (skip {skip}, job {hasJob}, reserve {officer.CanReserve(table)}, " +
+                $"spot {officer.CanReserveSittableOrSpot(table.InteractionCell)}, reach {officer.CanReach(table, Verse.AI.PathEndMode.InteractionCell, Danger.Deadly)}, " +
+                $"officer job {officer.CurJobDef?.defName}, reserved by {map.reservationManager.FirstRespectedReserver(table, officer)?.LabelShort ?? "none"})");
             Check(draft.ShouldSkip(soldier) || !draft.HasJobOnThing(soldier, table), "soldiers never draft plans");
             table.DoDraftWork(officer, PMC_DefOf.PMC_TrainingPlan.workAmount);
             Plan plan = plans.ActivePlan(PMC_DefOf.PMC_TrainingPlan);
@@ -433,7 +456,11 @@ namespace PMC
                 foreach (IntVec3 c in GenAdj.OccupiedRect(root, Rot4.North, def.size))
                     if (!Clear(c))
                         return false;
-                return !def.hasInteractionCell || Clear(ThingUtility.InteractionCellWhenAt(def, root, Rot4.North, map));
+                IntVec3 standCell = def.hasInteractionCell ? ThingUtility.InteractionCellWhenAt(def, root, Rot4.North, map) : root;
+                if (def.hasInteractionCell && !Clear(standCell))
+                    return false;
+                // Reachable from where the test pawns stand, so placement never makes a check flaky.
+                return map.reachability.CanReach(center, standCell, PathEndMode.OnCell, TraverseParms.For(TraverseMode.PassDoors));
             }
             if (!CellFinder.TryFindRandomCellNear(center, map, 15, Fits, out IntVec3 cell))
                 return null;

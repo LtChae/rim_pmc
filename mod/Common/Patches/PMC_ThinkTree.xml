@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Patch>
 
-  <!-- Drill sits next to Meditate in the humanlike needs sorter. -->
+  <!--
+    Drill sits next to Meditate in the player colonist needs/work sorter. Colonists run the
+    MainColonistBehaviorCore subtree; the sorter inside Humanlike itself serves non-colonist pawns.
+  -->
   <Operation Class="PatchOperationInsert">
-    <xpath>Defs/ThinkTreeDef[defName="Humanlike"]//li[@Class="JobGiver_Meditate"]</xpath>
+    <xpath>Defs/ThinkTreeDef[defName="MainColonistBehaviorCore"]//li[@Class="JobGiver_Meditate"]</xpath>
     <order>Append</order>
     <value>
       <li Class="PMC.JobGiver_Drill" />
