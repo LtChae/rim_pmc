@@ -3,7 +3,8 @@
 
   <!--
     Contracts HQ offers on a schedule, with the company leader as asker so they come from the PMC. Our own
-    contracts (PMC_ContractQuests.xml) sit beside vanilla scripts that already work with any asker. Patrol joins in 4c.
+    contracts (PMC_ContractQuests.xml) sit beside vanilla scripts that already work with any asker. Vanilla PawnLend
+    is replaced by PMC_Deployment, which takes only members and pays the members who went.
   -->
   <PMC.ContractPoolDef>
     <defName>PMC_Contracts</defName>
@@ -26,9 +27,15 @@
         <weight>1</weight>
         <minMembers>2</minMembers>
       </li>
-      <!-- Deployment: lend members to HQ for some days -->
+      <!-- Patrol: sweep a chain of nearby waypoints -->
       <li>
-        <quest>PawnLend</quest>
+        <quest>PMC_Patrol</quest>
+        <weight>1</weight>
+        <minMembers>2</minMembers>
+      </li>
+      <!-- Deployment: HQ borrows some members for some days -->
+      <li>
+        <quest>PMC_Deployment</quest>
         <weight>0.6</weight>
         <minMembers>3</minMembers>
       </li>

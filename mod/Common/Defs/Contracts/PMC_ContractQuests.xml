@@ -107,4 +107,97 @@
     </genStep>
   </GenStepDef>
 
+
+  <!-- ===================== Patrol ===================== -->
+
+  <QuestScriptDef>
+    <defName>PMC_Patrol</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <expireDaysRange>2~4</expireDaysRange>
+    <defaultChallengeRating>2</defaultChallengeRating>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Patrol</li>
+        <li>questName->Sweep and Clear</li>
+        <li>questName->Long Walk</li>
+        <li>questName->Showing the Flag</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->HQ wants the area around the base patrolled. [patrolReason]\n\nIf the unit accepts, a patrol must visit [waypointCount] waypoints within [patrolDays] days and deal with whatever it finds. HQ's reports say some of them are quiet and at least one is not. A waypoint counts as swept once nothing hostile is left there.\n\nWhen every waypoint has been swept, HQ pays [performance] [performanceLabel], split evenly among the unit members who took part in any of the sweeps.\n\nIf time runs out, the contract fails and the unit loses standing with HQ.</li>
+        <li>patrolReason->Traders have stopped using the roads.</li>
+        <li>patrolReason->Scouts have reported movement in the hills.</li>
+        <li>patrolReason->The company wants the locals to see its colors.</li>
+        <li>patrolReason->A supply convoy is due through the area soon.</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="PMC.QuestNode_Root_PMCPatrol" />
+    <modExtensions>
+      <li Class="PMC.ContractTuning">
+        <performancePoolFactor>2.5</performancePoolFactor>
+        <failPenalty>8</failPenalty>
+        <pointsFactor>0.6~0.8</pointsFactor>
+        <waypoints>2~3</waypoints>
+        <waypointSpacing>2~6</waypointSpacing>
+        <patrolDays>14</patrolDays>
+        <threatChance>0.6</threatChance>
+        <threatTag>ItemStashQuestThreat</threatTag>
+      </li>
+    </modExtensions>
+  </QuestScriptDef>
+
+  <SitePartDef>
+    <defName>PMC_PatrolWaypoint</defName>
+    <label>patrol waypoint</label>
+    <description>A point on the unit's patrol route. Something may be waiting here, or nothing at all.</description>
+    <workerClass>SitePartWorker</workerClass>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture>
+    <expandingIconTexture>World/WorldObjects/Expanding/Sites/Ambush</expandingIconTexture>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart>
+    <handlesWorldObjectTimeoutInspectString>true</handlesWorldObjectTimeoutInspectString>
+    <gravShipsCanLandOn>true</gravShipsCanLandOn>
+    <tags>
+      <li>PMC_PatrolWaypoint</li>
+    </tags>
+  </SitePartDef>
+
+  <!-- ===================== Deployment ===================== -->
+
+  <QuestScriptDef>
+    <defName>PMC_Deployment</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <expireDaysRange>2~4</expireDaysRange>
+    <defaultChallengeRating>1</defaultChallengeRating>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Deployment</li>
+        <li>questName->Detached Duty</li>
+        <li>questName->On Loan to HQ</li>
+        <li>questName->Temporary Assignment</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->HQ needs [deployCount] of the unit's members for [deployDays] days to [deployDuty].\n\nIf the unit accepts, a company shuttle will land shortly and wait for up to a day. Only soldiers and officers may board. The detachment returns by drop pod when the deployment ends.\n\nWhen it returns, HQ pays [performance] [performanceLabel], split evenly among the members who went.\n\nIf the shuttle is destroyed or leaves without the detachment, the contract fails and the unit loses standing with HQ.</li>
+        <li>deployDuty->guard a convoy through contested country</li>
+        <li>deployDuty->reinforce another unit's perimeter</li>
+        <li>deployDuty->train a newly raised company</li>
+        <li>deployDuty->secure a client's estate during negotiations</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="PMC.QuestNode_Root_PMCDeployment" />
+    <modExtensions>
+      <li Class="PMC.ContractTuning">
+        <performancePoolFactor>2</performancePoolFactor>
+        <failPenalty>6</failPenalty>
+        <deployFraction>0.25~0.5</deployFraction>
+        <deployDays>5~12</deployDays>
+        <minMembersOnBase>2</minMembersOnBase>
+        <rewardValuePerMemberDay>110</rewardValuePerMemberDay>
+        <rewardValueClamp>400~4000</rewardValueClamp>
+      </li>
+    </modExtensions>
+  </QuestScriptDef>
+
 </Defs>

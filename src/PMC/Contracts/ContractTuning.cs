@@ -34,6 +34,24 @@ namespace PMC
         public FloatRange firstRaidHours = new FloatRange(2f, 4f);
         public FloatRange raidIntervalHours = new FloatRange(10f, 16f);
 
+        // Patrol
+        public IntRange waypoints = new IntRange(2, 3);
+        /// <summary>Tiles from the base to the first waypoint, and between waypoints.</summary>
+        public IntRange waypointSpacing = new IntRange(2, 6);
+        public float patrolDays = 14f;
+        /// <summary>Chance that a waypoint holds a threat. At least one always does.</summary>
+        public float threatChance = 0.6f;
+        public string threatTag = "ItemStashQuestThreat";
+
+        // Deployment
+        /// <summary>Share of the members on the base that HQ asks for (at least 1, never all).</summary>
+        public FloatRange deployFraction = new FloatRange(0.25f, 0.5f);
+        public IntRange deployDays = new IntRange(5, 12);
+        public int minMembersOnBase = 2;
+        /// <summary>Reward value per member-day deployed.</summary>
+        public float rewardValuePerMemberDay = 110f;
+        public FloatRange rewardValueClamp = new FloatRange(400f, 4000f);
+
         public static ContractTuning For(QuestScriptDef def) => def?.GetModExtension<ContractTuning>() ?? new ContractTuning();
 
         /// <summary>The tuning of the script whose root is this node (QuestGen.Root is not set during test runs).</summary>

@@ -118,6 +118,12 @@ namespace PMC
         [DebugAction(Category, "Offer Hold Position", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void OfferHoldPosition() => OfferSpecific(PMC_DefOf.PMC_HoldPosition);
 
+        [DebugAction(Category, "Offer Patrol", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void OfferPatrol() => OfferSpecific(PMC_DefOf.PMC_Patrol);
+
+        [DebugAction(Category, "Offer Deployment", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void OfferDeployment() => OfferSpecific(PMC_DefOf.PMC_Deployment);
+
         private static void OfferSpecific(QuestScriptDef script)
         {
             if (Contracts.Generate(script, sendLetter: true) == null)

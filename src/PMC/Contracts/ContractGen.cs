@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
 using RimWorld.Planet;
@@ -30,9 +31,11 @@ namespace PMC
 
         /// <summary>
         /// On success: the vanilla reward choice (items or goodwill, never favor to a single accepter), plus the
-        /// Performance pool split among the members on the contract's map. The pool is listed in every choice.
+        /// Performance pool split among the members who took part (see QuestPart_PMCSplitPerformance). The pool is
+        /// listed in every choice.
         /// </summary>
-        public static void AddPayout(Quest quest, MapParent payMap, string successSignal, int pool)
+        public static QuestPart_PMCSplitPerformance AddPayout(Quest quest, MapParent payMap, string successSignal, int pool,
+            List<string> recordSignals = null, bool payLentPawns = false)
         {
             Slate slate = QuestGen.slate;
             Faction pmc = PMCFaction.Faction;
@@ -55,9 +58,13 @@ namespace PMC
             foreach (QuestPart_Choice.Choice option in choice.choices)
                 option.rewards.Add(new Reward_PMCPerformance { pool = pool, faction = pmc });
 
-            quest.AddPart(new QuestPart_PMCSplitPerformance { inSignal = successSignal, mapParent = payMap, pool = pool });
+            var split = new QuestPart_PMCSplitPerformance { inSignal = successSignal, mapParent = payMap, pool = pool, payLentPawns = payLentPawns };
+            if (recordSignals != null)
+                split.recordSignals.AddRange(recordSignals);
+            quest.AddPart(split);
             slate.Set("performance", pool);
             slate.Set("performanceLabel", pmc.def.royalFavorLabel);
+            return split;
         }
 
         /// <summary>A failure signal costs standing and ends the quest as failed.</summary>

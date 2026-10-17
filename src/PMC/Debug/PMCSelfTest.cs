@@ -403,6 +403,58 @@ namespace PMC
                 Check(hold2.State == QuestState.EndedSuccess, "holding until relief wins the Hold Position contract");
             }
 
+
+            // ---- Patrol ----
+            Quest patrol = Contracts.Generate(PMC_DefOf.PMC_Patrol);
+            Check(patrol != null, "Patrol can be offered");
+            if (patrol != null)
+            {
+                List<Site> waypoints = patrol.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject).OfType<Site>().ToList();
+                var split = patrol.PartsListForReading.OfType<QuestPart_PMCSplitPerformance>().FirstOrDefault();
+                Check(waypoints.Count >= 2 && waypoints.Count <= 3 && waypoints.All(s => s.parts.Any(p => p.def == PMC_DefOf.PMC_PatrolWaypoint)),
+                    $"Patrol lays out 2-3 waypoints ({waypoints.Count})");
+                Check(waypoints.Any(s => s.parts.Count > 1), "at least one waypoint holds a threat");
+                Check(split != null && split.recordSignals.Count == waypoints.Count, "every waypoint sweep records who took part");
+                string text = patrol.description.ToString();
+                Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "Patrol description resolves");
+
+                patrol.Accept(officer);
+                Check(waypoints.All(s => s.Spawned), "accepting puts the waypoints on the world map");
+                int before = officer.royalty.GetFavor(pmc);
+                int expect = UnityEngine.Mathf.Max(1, UnityEngine.Mathf.CeilToInt((split?.pool ?? 0) / (float)QuestPart_PMCSplitPerformance.Participants(map).Count));
+                // The first sweep is "made" from the home map so its members count as the patrol.
+                List<string> sweeps = split?.recordSignals ?? new List<string>();
+                for (int i = 0; i < sweeps.Count; i++)
+                    Find.SignalManager.SendSignal(i == 0 ? new Signal(sweeps[i], new SignalArgs(map.Parent.Named("SUBJECT"))) : new Signal(sweeps[i]));
+                Check(patrol.State == QuestState.EndedSuccess && officer.royalty.GetFavor(pmc) == before + expect && follower.royalty.GetFavor(pmc) == followerFavor,
+                    $"sweeping every waypoint wins the Patrol and pays the members who swept ({officer.royalty.GetFavor(pmc) - before} of {expect})");
+                Check(waypoints.All(s => !s.Spawned), "the waypoints are removed when the Patrol ends");
+            }
+
+            // ---- Deployment ----
+            Quest deployment = Contracts.Generate(PMC_DefOf.PMC_Deployment);
+            Check(deployment != null, $"Deployment can be offered ({QuestNode_Root_PMCDeployment.Available(map).Count} members available)");
+            if (deployment != null)
+            {
+                Thing shuttle = deployment.PartsListForReading.OfType<QuestPart_LendColonistsToFaction>().FirstOrDefault()?.shuttle;
+                CompShuttle comp = shuttle?.TryGetComp<CompShuttle>();
+                int asked = comp?.requiredColonistCount ?? 0;
+                Check(comp != null && QuestNode_Root_PMCDeployment.IsDeploymentShuttle(shuttle), "Deployment sends a tagged company shuttle");
+                Check(asked >= 1 && asked < QuestNode_Root_PMCDeployment.Available(map).Count, $"HQ asks for some members, never all ({asked})");
+                Check(comp != null && comp.IsAllowed(soldier) && !comp.IsAllowed(follower), "only members may board the deployment shuttle");
+                string text = deployment.description.ToString();
+                Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "Deployment description resolves");
+
+                // Pretend the soldier went and came back.
+                deployment.Accept(officer);
+                QuestPart_LendColonistsToFaction lend = deployment.PartsListForReading.OfType<QuestPart_LendColonistsToFaction>().First();
+                HarmonyLib.AccessTools.FieldRefAccess<QuestPart_LendColonistsToFaction, List<Thing>>("lentColonists")(lend).Add(soldier);
+                var split = deployment.PartsListForReading.OfType<QuestPart_PMCSplitPerformance>().First();
+                int soldierBefore = soldier.royalty.GetFavor(pmc), officerBefore = officer.royalty.GetFavor(pmc);
+                Find.SignalManager.SendSignal(new Signal(split.inSignal));
+                Check(deployment.State == QuestState.EndedSuccess && soldier.royalty.GetFavor(pmc) == soldierBefore + split.pool && officer.royalty.GetFavor(pmc) == officerBefore,
+                    $"a returning detachment wins the Deployment and only the deployed are paid ({soldier.royalty.GetFavor(pmc) - soldierBefore} of {split.pool})");
+            }
             // ---- the position itself ----
             int sandbags = map.listerThings.ThingsOfDef(ThingDefOf.Sandbags).Count;
             new GenStep_PMCPosition().Generate(map, default);

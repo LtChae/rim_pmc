@@ -19,6 +19,9 @@ namespace PMC
 
         public static ContractPoolDef PMC_Contracts;
         public static SitePartDef PMC_HoldPositionSite;
+        public static SitePartDef PMC_PatrolWaypoint;
+        public static QuestScriptDef PMC_Patrol;
+        public static QuestScriptDef PMC_Deployment;
         public static QuestScriptDef PMC_DefendFOB;
         public static QuestScriptDef PMC_HoldPosition;
 

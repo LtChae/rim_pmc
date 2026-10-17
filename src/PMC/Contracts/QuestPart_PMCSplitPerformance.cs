@@ -8,14 +8,21 @@ using Verse;
 namespace PMC
 {
     /// <summary>
-    /// Pays a contract's Performance: the pool is split evenly (rounded up) among the unit members alive on the
-    /// contract's map when it succeeds. Followers and visitors get nothing.
+    /// Pays a contract's Performance: when the contract succeeds, the pool is split evenly (rounded up) among the
+    /// unit members who took part. Taking part means any of: being on the contract's map at the end, being on a
+    /// waypoint's map when one of the record signals arrives (its SUBJECT is the site), or having been deployed by
+    /// the quest's lend part. Followers and visitors get nothing.
     /// </summary>
     public class QuestPart_PMCSplitPerformance : QuestPart
     {
         public string inSignal;
         public MapParent mapParent;
         public int pool;
+        public List<string> recordSignals = new List<string>();
+        public bool payLentPawns;
+        private List<Pawn> recorded = new List<Pawn>();
+
+        public IReadOnlyList<Pawn> Recorded => recorded;
 
         public override IEnumerable<Faction> InvolvedFactions
         {
@@ -31,9 +38,17 @@ namespace PMC
         public override void Notify_QuestSignalReceived(Signal signal)
         {
             base.Notify_QuestSignalReceived(signal);
+            if (recordSignals.Contains(signal.tag) && signal.args.TryGetArg("SUBJECT", out MapParent site))
+            {
+                foreach (Pawn member in Participants(site.Map))
+                {
+                    if (!recorded.Contains(member))
+                        recorded.Add(member);
+                }
+            }
             if (signal.tag != inSignal)
                 return;
-            Dictionary<Pawn, int> paid = Pay(mapParent?.Map, pool);
+            Dictionary<Pawn, int> paid = Pay(AllParticipants(), pool);
             if (paid.Count == 0)
                 return;
             Faction pmc = PMCFaction.Faction;
@@ -43,7 +58,20 @@ namespace PMC
                 new LookTargets(paid.Keys), pmc, quest);
         }
 
-        /// <summary>The members who share the pay on this map.</summary>
+        /// <summary>Everyone who took part so far (members only, alive).</summary>
+        public List<Pawn> AllParticipants()
+        {
+            IEnumerable<Pawn> all = Participants(mapParent?.Map).Concat(recorded);
+            if (payLentPawns)
+            {
+                QuestPart_LendColonistsToFaction lend = quest?.PartsListForReading.OfType<QuestPart_LendColonistsToFaction>().FirstOrDefault();
+                if (lend != null)
+                    all = all.Concat(lend.LentColonistsListForReading.OfType<Pawn>());
+            }
+            return all.Where(p => p != null && !p.Dead && Membership.IsMember(p)).Distinct().ToList();
+        }
+
+        /// <summary>The members on this map.</summary>
         public static List<Pawn> Participants(Map map)
         {
             if (map == null)
@@ -52,11 +80,13 @@ namespace PMC
         }
 
         /// <summary>Splits the pool among the members on the map. Returns what each received.</summary>
-        public static Dictionary<Pawn, int> Pay(Map map, int pool)
+        public static Dictionary<Pawn, int> Pay(Map map, int pool) => Pay(Participants(map), pool);
+
+        /// <summary>Splits the pool evenly among the given pawns. Returns what each received.</summary>
+        public static Dictionary<Pawn, int> Pay(List<Pawn> members, int pool)
         {
             var paid = new Dictionary<Pawn, int>();
             Faction pmc = PMCFaction.Faction;
-            List<Pawn> members = Participants(map);
             if (pmc == null || pool <= 0 || members.Count == 0)
                 return paid;
             int share = Mathf.Max(1, Mathf.CeilToInt(pool / (float)members.Count));
@@ -69,12 +99,27 @@ namespace PMC
             return paid;
         }
 
+        public override void Notify_PawnDiscarded(Pawn pawn)
+        {
+            base.Notify_PawnDiscarded(pawn);
+            recorded.Remove(pawn);
+        }
+
         public override void ExposeData()
         {
             base.ExposeData();
             Scribe_Values.Look(ref inSignal, "inSignal");
             Scribe_References.Look(ref mapParent, "mapParent");
             Scribe_Values.Look(ref pool, "pool");
+            Scribe_Collections.Look(ref recordSignals, "recordSignals", LookMode.Value);
+            Scribe_Values.Look(ref payLentPawns, "payLentPawns");
+            Scribe_Collections.Look(ref recorded, "recorded", LookMode.Reference);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                recordSignals = recordSignals ?? new List<string>();
+                recorded = recorded ?? new List<Pawn>();
+                recorded.RemoveAll(p => p == null);
+            }
         }
     }
 }
