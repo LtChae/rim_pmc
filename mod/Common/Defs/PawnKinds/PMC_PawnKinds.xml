@@ -56,6 +56,25 @@
     <initialResistanceRange>6~10</initialResistanceRange>
   </PawnKindDef>
 
+  <!-- Engineers lent by the Engineers permit (laborer quest: violence is disabled while lent). -->
+  <PawnKindDef ParentName="MercenaryGunnerBase">
+    <defName>PMC_Engineer</defName>
+    <label>company engineer</label>
+    <defaultFactionDef>PMC_Company</defaultFactionDef>
+    <combatPower>40</combatPower>
+    <isFighter>false</isFighter>
+    <chemicalAddictionChance>0</chemicalAddictionChance>
+    <combatEnhancingDrugsChance>0</combatEnhancingDrugsChance>
+    <biocodeWeaponChance>0</biocodeWeaponChance>
+    <forceNormalGearQuality>true</forceNormalGearQuality>
+    <requiredWorkTags>
+      <li>ManualDumb</li>
+      <li>ManualSkilled</li>
+      <li>Constructing</li>
+    </requiredWorkTags>
+    <initialResistanceRange>6~10</initialResistanceRange>
+  </PawnKindDef>
+
   <PawnKindDef ParentName="MercenaryEliteBase">
     <defName>PMC_Officer</defName>
     <label>company officer</label>

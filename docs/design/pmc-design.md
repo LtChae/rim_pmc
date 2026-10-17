@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **phases 1–3 implemented** (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–3 and 4a (permits) implemented** (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -142,18 +142,22 @@ Use the existing `RoyalTitleDef` fields:
 
 ## Support permits
 
-These are built on the vanilla permit workers. Most of it is XML.
+These are built on the vanilla permit workers and are almost entirely XML (`PMC_Permits.xml`). Every worker uses the permit's own faction, so PMC permits spend Performance and bring company people. Members earn **1 permit point per rank**, counted down the whole ladder (a 2nd Lieutenant has 5), and pick permits in the Permits card as with the Empire. Off cooldown a permit is free. On cooldown it costs Performance.
 
-| Permit | Vanilla worker |
-|---|---|
-| Fire mission (artillery barrage) | `RoyalTitlePermitWorker_OrbitalStrike` |
-| Reinforcements | `RoyalTitlePermitWorker_CallAid` |
-| Emergency supplies (also the way to feed followers) | `RoyalTitlePermitWorker_DropResources` |
-| Special weapons | `RoyalTitlePermitWorker_DropResources` |
-| Transport | `RoyalTitlePermitWorker_CallShuttle` |
-| Engineers / logistics | `RoyalTitlePermitWorker_CallLaborers` |
+| Permit | Vanilla worker | Opens at | Points |
+|---|---|---|---|
+| Emergency supplies: rations and medicine (also the way to feed followers) | `RoyalTitlePermitWorker_DropResources` | Private | 1 |
+| Reinforcement squad: 4 contractors | `RoyalTitlePermitWorker_CallAid` | Corporal | 1 |
+| Veteran section: 5 veterans (needs the squad) | `RoyalTitlePermitWorker_CallAid` | Lieutenant | 2 |
+| Engineer detail: 3 engineers for 5 days, no combat | `RoyalTitlePermitWorker_CallLaborers` | Sergeant | 1 |
+| Special weapons: rocket launcher, LMG, grenades | `RoyalTitlePermitWorker_DropResources` | Sergeant | 1 |
+| Company transport | `RoyalTitlePermitWorker_CallShuttle` | 2nd Lieutenant | 1 |
+| Fire mission: 8-shell barrage | `RoyalTitlePermitWorker_OrbitalStrike` | Captain | 2 |
 
-Idea: permits require a comms console in the colony.
+- Permits need no comms console.
+- The Permits card opens on the company for a member who holds no title in the faction vanilla picks (the Empire). Without the Empire, vanilla would hide the tab entirely.
+- Losing the rank (any discharge, or a ranked pawn joining by a non-PMC route) drops the pawn's PMC permits. Permits are not kept in the discharge record: the reinstated rank restores the points, and the pawn picks again.
+- Permit drops are not issued items, so they don't count toward supply entitlement or accountability.
 
 ## Plans (officers)
 
@@ -225,7 +229,7 @@ The PMC is the quest giver:
 1. **Foundation:** the PMC faction, membership status, the stacked rank ladder and gate patch, the enlistment ritual, enlisted promotions, Performance on quests (restricted to members), and supply entitlement and drops.
 2. **Training:** Drill, then Plans.
 3. **Command:** capacity, overstretch, replacements, commissions and the senior officer visit quest.
-4. **Support:** permits, the custom contracts, and the deployment quest.
+4. **Support:** permits, the custom contracts, and the deployment quest. In sub-phases: 4a permits; 4b Defend the FOB and Hold Position; 4c Patrol and Deployment; 4d the Operation Order plan.
 5. **Redeployment:** gravship and shuttle paths.
 6. **Starts:** scenario polish and the mid-game contract flow. A basic scenario exists from phase 1 for testing.
 
@@ -240,7 +244,7 @@ The PMC is the quest giver:
 - [x] The Empire's title `seniority` values. Freeholder 0, Yeoman 100, Acolyte 200, Knight 300. PMC ranks use 20–80 (enlisted) and 120–260 (officers).
 - [x] Where the conceit check lives. `RoyalTitle.conceited` is set once, when the faction entry is created. A postfix on `Pawn_RoyaltyTracker.OnPostTitleChanged` sets it to `IsOfficerRank && ShouldBecomeConceitedOnNewTitle`.
 - [x] How title removal sends its letter and thought. The letter comes from `OnPreTitleChanged` and is suppressed by `SetTitle(..., sendLetter: false)`. The thoughts come from the title's `awardThought`/`lostThought`, and PMC ranks have neither. Note the vanilla `ReduceTitle` bug: it checks `awardThought` but creates `lostThought`, so set both or neither.
-- [ ] Whether permits need anything faction-specific beyond titles. Partly answered: a permit's `faction` only controls display in the permits card, and that tab defaults to `Faction.OfEmpire` (`StatsReportUtility`), which needs a patch in phase 4.
+- [x] Whether permits need anything faction-specific beyond titles. Workers, cooldowns, favor costs and CallAid all use the faction stored on the pawn's `FactionPermit`. The only Empire hard-code is `StatsReportUtility.Reset` selecting `Faction.OfEmpire` for the permits card, which a postfix on the `Dialog_InfoCard(Thing, …)` constructor corrects. Ranks need `permitPointsAwarded`, and `SetTitle(faction, null)` keeps permits, so we remove them ourselves.
 - [x] How other installed mods give royal titles to non-Empire factions. The only example is Mort's "The Corporation", which uses its own `royalTitleTags` and `RoyalTitleAwardWorker_Instant`. We studied the pattern only and copied nothing.
 - [ ] Which stats Combat Extended reads for aiming, melee and suppression.
 - [ ] How to detect issued items leaving the unit (trade, gifting, map abandonment) for equipment accountability.
@@ -294,3 +298,5 @@ The PMC is the quest giver:
 | 2026-10-17 | "PMC arrivals keep their status" is enforced on `Pawn.SetFaction`: a ranked pawn joining the player keeps the rank only with the hidden `PMC_Dispatched` marker, otherwise it is removed. A hediff rather than a saved set, so discarded quest candidates leave no dangling references. Troop rewards from PMC quests need a free slot and arrive as privates |
 | 2026-10-17 | HQ's own standing penalties set goodwill directly, because vanilla scales goodwill hits when goodwill sits above its natural level |
 | 2026-10-17 | Promotion board (the senior officer visit): requested from a "Request promotion board" gizmo on the colors when an officer's next rank is held by nobody local; one at a time, 10-day cooldown. A colonel and 3 veterans land by shuttle after 0.5–1 day, and the colonel waits at the colors for 2 days. The board ritual is a fourth flagpole precept that is only usable while the visitor waits. The visitor takes no ritual role, because `Dialog_BeginRitual` only offers colonists. Visitor lost: −15 standing; each escort killed: −5; no board held: adjourned with no penalty |
+| 2026-10-17 | Permits use vanilla permit points: 1 per rank, Private included, counted down the ladder. No comms console needed. Seven permits on the vanilla workers (supplies, engineers, special weapons, transport, two reinforcement tiers, fire mission). Engineers are a new non-fighting `PMC_Engineer` pawn kind |
+| 2026-10-17 | A member's Permits card opens on the company (postfix on the `Dialog_InfoCard` constructor) unless they hold a title in the faction vanilla picked. Losing the PMC rank drops PMC permits (in the `OnPostTitleChanged` postfix); permits aren't stored in discharge records |

@@ -19,6 +19,11 @@ namespace PMC
 
         public static ContractPoolDef PMC_Contracts;
 
+        public static RoyalTitlePermitDef PMC_EmergencySupplies;
+        public static RoyalTitlePermitDef PMC_Transport;
+        public static RoyalTitlePermitDef PMC_ReinforcementVeterans;
+        public static RoyalTitlePermitDef PMC_FireMission;
+
         public static ThingDef PMC_Ration;
         public static ThingDef PMC_Flagpole;
         public static ThingDef PMC_SupplyBeacon;
