@@ -112,6 +112,18 @@ namespace PMC
                 Messages.Message("no contract could be generated right now (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
         }
 
+        [DebugAction(Category, "Offer Defend the FOB", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void OfferDefendFOB() => OfferSpecific(PMC_DefOf.PMC_DefendFOB);
+
+        [DebugAction(Category, "Offer Hold Position", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void OfferHoldPosition() => OfferSpecific(PMC_DefOf.PMC_HoldPosition);
+
+        private static void OfferSpecific(QuestScriptDef script)
+        {
+            if (Contracts.Generate(script, sendLetter: true) == null)
+                Messages.Message($"{script.defName} can't run right now (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
+        }
+
         [DebugAction(Category, "Supply drop now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void SupplyDropNow()
         {

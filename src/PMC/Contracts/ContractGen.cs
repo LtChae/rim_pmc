@@ -1,0 +1,70 @@
+using System.Linq;
+using RimWorld;
+using RimWorld.Planet;
+using RimWorld.QuestGen;
+using UnityEngine;
+using Verse;
+
+namespace PMC
+{
+    /// <summary>Quest generation pieces shared by our contract roots.</summary>
+    public static class ContractGen
+    {
+        /// <summary>A hostile humanlike faction that can field a combat group.</summary>
+        public static bool TryFindEnemy(out Faction enemy)
+        {
+            return Find.FactionManager.AllFactionsListForReading
+                .Where(f => !f.IsPlayer && !f.defeated && !f.Hidden && !f.temporary && !PMCFaction.IsPMC(f)
+                    && f.def.humanlikeFaction && f.HostileTo(Faction.OfPlayer)
+                    && f.def.pawnGroupMakers != null && f.def.pawnGroupMakers.Any(m => m.kindDef == PawnGroupKindDefOf.Combat))
+                .TryRandomElement(out enemy);
+        }
+
+        /// <summary>The contract's Performance pool, from the slate's reward value.</summary>
+        public static int PerformancePool(ContractTuning tuning)
+        {
+            float rewardValue = QuestGen.slate.Get("rewardValue", 0f);
+            float favor = RewardsGenerator.RewardValueToRoyalFavorCurve.Evaluate(rewardValue) * tuning.performancePoolFactor;
+            return Mathf.Clamp(GenMath.RoundRandom(favor), tuning.performancePool.min, tuning.performancePool.max);
+        }
+
+        /// <summary>
+        /// On success: the vanilla reward choice (items or goodwill, never favor to a single accepter), plus the
+        /// Performance pool split among the members on the contract's map. The pool is listed in every choice.
+        /// </summary>
+        public static void AddPayout(Quest quest, MapParent payMap, string successSignal, int pool)
+        {
+            Slate slate = QuestGen.slate;
+            Faction pmc = PMCFaction.Faction;
+            Pawn asker = slate.Get<Pawn>("asker");
+            var parms = new RewardsGeneratorParams
+            {
+                giverFaction = pmc,
+                allowGoodwill = true,
+                allowRoyalFavor = false,
+                thingRewardItemsOnly = true
+            };
+            QuestPart_Choice choice = quest.GiveRewards(parms, successSignal, asker: asker);
+            if (choice == null)
+            {
+                choice = quest.RewardChoice();
+                choice.inSignalChoiceUsed = successSignal;
+            }
+            if (choice.choices.Count == 0)
+                choice.choices.Add(new QuestPart_Choice.Choice());
+            foreach (QuestPart_Choice.Choice option in choice.choices)
+                option.rewards.Add(new Reward_PMCPerformance { pool = pool, faction = pmc });
+
+            quest.AddPart(new QuestPart_PMCSplitPerformance { inSignal = successSignal, mapParent = payMap, pool = pool });
+            slate.Set("performance", pool);
+            slate.Set("performanceLabel", pmc.def.royalFavorLabel);
+        }
+
+        /// <summary>A failure signal costs standing and ends the quest as failed.</summary>
+        public static void FailOn(Quest quest, string signal, ContractTuning tuning)
+        {
+            quest.AddPart(new QuestPart_PMCStandingPenalty { inSignal = signal, amount = tuning.failPenalty, reasonKey = "PMC_StandingReason_ContractFailed" });
+            quest.End(QuestEndOutcome.Fail, inSignal: signal, sendStandardLetter: true);
+        }
+    }
+}

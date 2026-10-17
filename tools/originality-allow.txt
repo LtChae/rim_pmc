@@ -39,3 +39,14 @@ yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.InteractionCell);
 protected override ThoughtState CurrentStateInternal(Pawn p)
 # Phase 3: the standard passthrough every comp that adds gizmos writes first.
 foreach (Gizmo gizmo in base.CompGetGizmosExtra())
+
+# Phase 4b: override signatures dictated by the RimWorld API (QuestPart, QuestNode, Reward, GenStep). They must match the
+# base declaration exactly. The Scribe line saves a field named after vanilla's own QuestPart field (mapParent).
+public override void Notify_QuestSignalReceived(Signal signal)
+protected override bool TestRunInt(Slate slate) =>
+public override IEnumerable<GenUI.AnonymousStackElement> StackElements
+public override IEnumerable<QuestPart> GenerateQuestParts(int index, RewardsGeneratorParams parms, string customLetterLabel, string customLetterText,
+public override string GetDescription(RewardsGeneratorParams parms) =>
+public override void Generate(Map map, GenStepParams parms)
+public override void InitFromValue(float rewardValue, RewardsGeneratorParams parms, out float valueActuallyUsed)
+Scribe_References.Look(ref mapParent, "mapParent");

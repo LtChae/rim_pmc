@@ -66,6 +66,22 @@ namespace PMC
             return null;
         }
 
+        /// <summary>Generates one specific contract now (debug actions, self-test). Null if it can't run.</summary>
+        public static Quest Generate(QuestScriptDef script, bool sendLetter = false)
+        {
+            Map map = Find.AnyPlayerHomeMap;
+            Pawn asker = Asker();
+            if (map == null || asker == null)
+                return null;
+            float points = StorytellerUtility.DefaultThreatPointsNow(map);
+            if (!script.CanRun(MakeSlate(asker, points), map))
+                return null;
+            Quest quest = QuestUtility.GenerateQuestAndMakeAvailable(script, MakeSlate(asker, points));
+            if (quest != null && sendLetter)
+                QuestUtility.SendLetterQuestAvailable(quest);
+            return quest;
+        }
+
         private static Slate MakeSlate(Pawn asker, float points)
         {
             var slate = new Slate();

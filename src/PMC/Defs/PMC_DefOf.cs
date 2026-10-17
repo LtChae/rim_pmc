@@ -18,6 +18,9 @@ namespace PMC
         public static RoyalTitleDef PMC_Colonel;
 
         public static ContractPoolDef PMC_Contracts;
+        public static SitePartDef PMC_HoldPositionSite;
+        public static QuestScriptDef PMC_DefendFOB;
+        public static QuestScriptDef PMC_HoldPosition;
 
         public static RoyalTitlePermitDef PMC_EmergencySupplies;
         public static RoyalTitlePermitDef PMC_ReinforcementSquad;

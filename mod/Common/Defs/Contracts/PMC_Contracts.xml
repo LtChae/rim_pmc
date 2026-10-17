@@ -2,8 +2,8 @@
 <Defs>
 
   <!--
-    First contracts: vanilla quest scripts offered with the company's leader as asker, so they come from the PMC
-    and pay Performance. Purpose-built Patrol / Hold Position / Defend the FOB contracts replace or join these later.
+    Contracts HQ offers on a schedule, with the company leader as asker so they come from the PMC. Our own
+    contracts (PMC_ContractQuests.xml) sit beside vanilla scripts that already work with any asker. Patrol joins in 4c.
   -->
   <PMC.ContractPoolDef>
     <defName>PMC_Contracts</defName>
@@ -15,10 +15,16 @@
         <quest>OpportunitySite_BanditCamp</quest>
         <weight>1</weight>
       </li>
-      <!-- Defend the FOB: survive an announced attack for a reward -->
+      <!-- Defend the FOB: survive an announced attack on the home base -->
       <li>
-        <quest>ThreatReward_Raid_MiscReward</quest>
+        <quest>PMC_DefendFOB</quest>
         <weight>1</weight>
+      </li>
+      <!-- Hold Position: occupy a nearby position and hold it for some days -->
+      <li>
+        <quest>PMC_HoldPosition</quest>
+        <weight>1</weight>
+        <minMembers>2</minMembers>
       </li>
       <!-- Deployment: lend members to HQ for some days -->
       <li>

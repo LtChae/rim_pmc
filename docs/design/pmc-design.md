@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **phases 1–3 and 4a (permits) implemented** (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–3, 4a (permits) and 4b (Defend the FOB, Hold Position) implemented** (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -202,13 +202,20 @@ These are built on the vanilla permit workers and are almost entirely XML (`PMC_
 
 ## Contracts (quests)
 
-The PMC is the quest giver:
+The PMC is the quest giver. HQ offers a contract from the pool (`PMC_Contracts.xml`) every 4–7 days, with the company leader as asker:
 - **Assault:** vanilla opportunity sites (bandit camps, outposts) work as they are once the PMC is the giver.
 - **Patrol:** new. Travel to one or more world tiles and deal with what's there.
-- **Hold Position:** new. Defend a site for N days.
-- **Defend the FOB:** new. A telegraphed attack on the home base, with a reward for surviving.
+- **Hold Position:** new (`PMC_HoldPosition`). A contested position appears 2–8 tiles away, owned by a hostile faction. A detachment must reach it within 6 days and hold it for 1.5–2.5 days after arriving. The enemy raids it every 10–16 hours, starting 2–4 hours after arrival. The site map has a ring of sandbags at the center. Leaving early or never arriving fails the contract.
+- **Defend the FOB:** new (`PMC_DefendFOB`). HQ warns of an attack on the home base. After 1–2.5 days, 1–3 waves from a hostile faction arrive a few hours apart. Defeating every wave wins. Losing the base fails the contract.
 - **Deployment:** send a squad away for N days. Based on vanilla's lend-colonists quest (`QuestPart_LendColonistsToFaction`), which references `Faction.OfEmpire`. To verify.
 - **Rewards:** Performance, replacement troops, gear.
+
+Our own contracts pay the same way:
+- **Performance pool.** The pool is vanilla's favor for the quest's reward value times a factor (2 for the FOB, 3 for Hold Position), clamped to 2–40. On success, it's split evenly (rounded up, at least 1 each) among the unit members alive on the contract's map: the home base for the FOB, the position for Hold Position. Followers get nothing. The pool is listed in every reward option.
+- **Reward choice.** The player also picks a vanilla item or goodwill (standing) reward. Favor is never offered as a reward to a single accepter.
+- **Failure** after acceptance costs standing (8 for the FOB, 10 for Hold Position). Ignoring an offer costs nothing.
+
+Tuning lives in a `ContractTuning` mod extension on each quest script.
 
 ## Redeployment
 
@@ -300,3 +307,5 @@ The PMC is the quest giver:
 | 2026-10-17 | Promotion board (the senior officer visit): requested from a "Request promotion board" gizmo on the colors when an officer's next rank is held by nobody local; one at a time, 10-day cooldown. A colonel and 3 veterans land by shuttle after 0.5–1 day, and the colonel waits at the colors for 2 days. The board ritual is a fourth flagpole precept that is only usable while the visitor waits. The visitor takes no ritual role, because `Dialog_BeginRitual` only offers colonists. Visitor lost: −15 standing; each escort killed: −5; no board held: adjourned with no penalty |
 | 2026-10-17 | Permits are an officer privilege: only officer ranks award permit points (2Lt 2, then 1 per rank) and every permit opens at an officer rank. They use vanilla permit points. No comms console needed. Seven permits on the vanilla workers (supplies, engineers, special weapons, transport, two reinforcement tiers, fire mission). Engineers are a new non-fighting `PMC_Engineer` pawn kind |
 | 2026-10-17 | A member's Permits card opens on the company (postfix on the `Dialog_InfoCard` constructor) unless they hold a title in the faction vanilla picked. Losing the PMC rank drops PMC permits (in the `OnPostTitleChanged` postfix); permits aren't stored in discharge records |
+| 2026-10-17 | Defend the FOB and Hold Position are C# quest roots. Both pay a Performance pool split evenly among the members on the contract's map (`QuestPart_PMCSplitPerformance`), shown in every reward option. Favor is never paid to the accepter, so any colonist may accept. The vanilla reward choice is items or goodwill. Failing after acceptance costs standing |
+| 2026-10-17 | Hold Position's site belongs to a hostile faction, so the site's built-in recurring raids come from that faction. Its site part turns off the automatic detection timer, and the quest starts the raids itself when the unit arrives. Success stops the raids. The world object is removed when the quest ends |

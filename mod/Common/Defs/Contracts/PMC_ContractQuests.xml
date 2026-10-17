@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    The company's own contracts. Offered from the contract pool (PMC_Contracts.xml) with the company leader as
+    asker. Each pays a pool of Performance split among the members who take part, plus a vanilla item or goodwill
+    reward. Failing after acceptance costs standing. Tuning: PMC.ContractTuning (all numbers are placeholders).
+  -->
+
+  <!-- ===================== Defend the FOB ===================== -->
+
+  <QuestScriptDef>
+    <defName>PMC_DefendFOB</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <expireDaysRange>2~4</expireDaysRange>
+    <defaultChallengeRating>2</defaultChallengeRating>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Defend the FOB</li>
+        <li>questName->Hold the Line</li>
+        <li>questName->Stand To</li>
+        <li>questName->Forewarned</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->HQ intelligence reports that [enemyFaction_name] [plansWhat] the unit's forward operating base at [map_definite]. HQ wants the base held: if the unit accepts, [enemyFaction_pawnsPlural] will attack in about [warningDays] days, in [wavesText].\n\nThe first group is expected to be:\n\n[raidPawnKinds]\n\nWhen every attacker has been dealt with, HQ pays [performance] [performanceLabel], split evenly among the unit members on the base at the time.\n\nIf the base is lost, the contract fails and the unit loses standing with HQ.</li>
+        <li>plansWhat->is preparing to hit</li>
+        <li>plansWhat->has been scouting</li>
+        <li>plansWhat->is massing to strike</li>
+        <li>wavesText(waveCount==1)->a single assault</li>
+        <li>wavesText(waveCount==2)->two waves a few hours apart</li>
+        <li>wavesText(waveCount>=3)->[waveCount] waves a few hours apart</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="PMC.QuestNode_Root_PMCDefendFOB" />
+    <modExtensions>
+      <li Class="PMC.ContractTuning">
+        <performancePoolFactor>2</performancePoolFactor>
+        <failPenalty>8</failPenalty>
+        <pointsFactor>1~1.3</pointsFactor>
+        <warningDays>1~2.5</warningDays>
+        <waves>1~3</waves>
+        <waveGapHours>3.6</waveGapHours>
+      </li>
+    </modExtensions>
+  </QuestScriptDef>
+
+  <!-- ===================== Hold Position ===================== -->
+
+  <QuestScriptDef>
+    <defName>PMC_HoldPosition</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <expireDaysRange>2~4</expireDaysRange>
+    <defaultChallengeRating>3</defaultChallengeRating>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Hold Position</li>
+        <li>questName->Holding Action</li>
+        <li>questName->The Crossroads Post</li>
+        <li>questName->Dig In</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->HQ needs a contested position held until a relief force can take it over. It lies about [siteTiles] tiles from the base, and [enemyFaction_name] want it too.\n\nIf the unit accepts, a detachment must reach the position within [reachDays] days and hold it for [holdDays] days after arriving. [enemyFaction_pawnsPlural] will attack the position again and again while the unit holds it. There are sandbags in place, but little else.\n\nWhen the time is up, HQ pays [performance] [performanceLabel], split evenly among the unit members still at the position.\n\nIf the detachment leaves early or never arrives, the contract fails and the unit loses standing with HQ.</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="PMC.QuestNode_Root_PMCHoldPosition" />
+    <modExtensions>
+      <li Class="PMC.ContractTuning">
+        <performancePoolFactor>3</performancePoolFactor>
+        <failPenalty>10</failPenalty>
+        <pointsFactor>1~1.2</pointsFactor>
+        <siteDistance>2~8</siteDistance>
+        <reachDays>6</reachDays>
+        <holdDays>1.5~2.5</holdDays>
+        <firstRaidHours>2~4</firstRaidHours>
+        <raidIntervalHours>10~16</raidIntervalHours>
+      </li>
+    </modExtensions>
+  </QuestScriptDef>
+
+  <SitePartDef>
+    <defName>PMC_HoldPositionSite</defName>
+    <label>contested position</label>
+    <description>A sandbagged position that the company wants held until relief arrives.</description>
+    <workerClass>SitePartWorker</workerClass>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture>
+    <expandingIconTexture>World/WorldObjects/Expanding/Sites/Outpost</expandingIconTexture>
+    <applyFactionColorToSiteTexture>true</applyFactionColorToSiteTexture>
+    <showFactionInInspectString>true</showFactionInInspectString>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart>
+    <handlesWorldObjectTimeoutInspectString>true</handlesWorldObjectTimeoutInspectString>
+    <considerEnteringAsAttack>false</considerEnteringAsAttack>
+    <tags>
+      <li>PMC_HoldPosition</li>
+    </tags>
+  </SitePartDef>
+
+  <GenStepDef>
+    <defName>PMC_HoldPositionSite</defName>
+    <linkWithSite>PMC_HoldPositionSite</linkWithSite>
+    <order>450</order>
+    <genStep Class="PMC.GenStep_PMCPosition">
+      <radius>6</radius>
+    </genStep>
+  </GenStepDef>
+
+</Defs>

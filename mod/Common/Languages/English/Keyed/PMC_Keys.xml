@@ -112,4 +112,14 @@
   <PMC_AlertOverstretchedDesc>{COUNTS}\n\nThe unit has lost command capacity. If it is not restored within {LEFT}, the command becomes understrength.</PMC_AlertOverstretchedDesc>
   <PMC_AlertUnderstrengthDesc>{COUNTS}\n\nWhile the command is understrength:\n  - HQ does not supply soldiers beyond capacity\n  - Drill fades at {DRAIN} of the normal rate\n  - plans work at {PLANS} strength\n  - unit members are unsettled</PMC_AlertUnderstrengthDesc>
 
+  <!-- Contracts -->
+  <PMC_StandingReason_ContractFailed>a contract failed</PMC_StandingReason_ContractFailed>
+  <PMC_ContractPaidLabel>{CURRENCY} paid</PMC_ContractPaidLabel>
+  <PMC_ContractPaidText>HQ has paid out for "{QUEST}". The {CURRENCY} was split among the unit members who took part:\n\n{LIST}</PMC_ContractPaidText>
+  <PMC_SplitSuffix>(split)</PMC_SplitSuffix>
+  <PMC_SplitPerformanceDesc>{POOL} {CURRENCY} in total, split evenly among the unit members who take part (rounded up, at least 1 each)</PMC_SplitPerformanceDesc>
+  <PMC_FOBAttackIn>Attack expected in</PMC_FOBAttackIn>
+  <PMC_FOBAttackOn>The first wave is expected on</PMC_FOBAttackOn>
+  <PMC_HoldTimeLeft>Relief arrives in</PMC_HoldTimeLeft>
+  <PMC_HoldTimeLeftTip>The position must be held until</PMC_HoldTimeLeftTip>
 </LanguageData>

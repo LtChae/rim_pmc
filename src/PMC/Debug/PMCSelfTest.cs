@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
+using RimWorld.Planet;
 using Verse;
 using Verse.AI;
 
@@ -307,6 +308,7 @@ namespace PMC
             RunBoard(officer, flagpole, map);
             RunPermits(officer, soldier, follower);
             RunTraining(officer, soldier, follower, flagpole, map);
+            RunContracts(officer, soldier, follower, map);
 
             // ---- automatic discharges ----
             soldier.guest.SetGuestStatus(player, GuestStatus.Slave);
@@ -320,6 +322,94 @@ namespace PMC
             officerId = officer.ThingID;
             dischargedId = follower.ThingID;
             Standing.Set(SavedStanding);
+        }
+
+        /// <summary>
+        /// Generates our contracts and drives them through their signals (no raid actually arrives). Leaves standing
+        /// as it found it; the members gain some Performance.
+        /// </summary>
+        private static void RunContracts(Pawn officer, Pawn soldier, Pawn follower, Map map)
+        {
+            Faction pmc = PMCFaction.Faction;
+            int standing = Standing.Value;
+
+            // ---- the Performance split ----
+            List<Pawn> participants = QuestPart_PMCSplitPerformance.Participants(map);
+            Check(participants.Contains(officer) && participants.Contains(soldier) && !participants.Contains(follower),
+                $"contract pay goes to members only ({participants.Count} on the map)");
+            int officerFavor = officer.royalty.GetFavor(pmc), followerFavor = follower.royalty.GetFavor(pmc);
+            Dictionary<Pawn, int> paid = QuestPart_PMCSplitPerformance.Pay(map, 7);
+            int share = UnityEngine.Mathf.Max(1, UnityEngine.Mathf.CeilToInt(7f / participants.Count));
+            Check(paid.Count == participants.Count && paid.Values.All(v => v == share) && officer.royalty.GetFavor(pmc) == officerFavor + share
+                && follower.royalty.GetFavor(pmc) == followerFavor, $"a pool of 7 is split evenly, rounded up ({share} each)");
+
+            // ---- Defend the FOB ----
+            Quest fob = Contracts.Generate(PMC_DefOf.PMC_DefendFOB);
+            Check(fob != null, "Defend the FOB can be offered");
+            if (fob != null)
+            {
+                var split = fob.PartsListForReading.OfType<QuestPart_PMCSplitPerformance>().FirstOrDefault();
+                var waves = fob.PartsListForReading.OfType<QuestPart_Incident>().ToList();
+                var allDefeated = fob.PartsListForReading.OfType<QuestPart_PassAll>().FirstOrDefault();
+                Check(fob.InvolvedFactions.Contains(pmc), "FOB contract comes from the company");
+                Check(split != null && split.pool > 0 && split.mapParent == map.Parent, $"FOB pays a Performance pool on the home map ({split?.pool})");
+                Check(waves.Count >= 1 && waves.Count <= 3 && allDefeated?.inSignals.Count == waves.Count, $"FOB schedules 1-3 waves and waits for all of them ({waves.Count})");
+                Check(fob.PartsListForReading.OfType<QuestPart_Choice>().Any(c => c.choices.Count > 0 && c.choices.All(o => o.rewards.OfType<Reward_PMCPerformance>().Any())),
+                    "every FOB reward option lists the Performance pool");
+                Check(fob.PartsListForReading.OfType<QuestPart_PMCStandingPenalty>().Any(p => p.amount > 0), "losing the FOB costs standing");
+                string text = fob.description.ToString();
+                Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "FOB description resolves");
+
+                fob.Accept(officer);
+                int pool = split?.pool ?? 0;
+                int expect = UnityEngine.Mathf.Max(1, UnityEngine.Mathf.CeilToInt(pool / (float)QuestPart_PMCSplitPerformance.Participants(map).Count));
+                int before = officer.royalty.GetFavor(pmc);
+                foreach (string signal in allDefeated?.inSignals ?? new List<string>())
+                    Find.SignalManager.SendSignal(new Signal(signal));
+                Check(fob.State == QuestState.EndedSuccess && officer.royalty.GetFavor(pmc) == before + expect,
+                    $"defeating every wave wins the FOB contract and pays each member ({officer.royalty.GetFavor(pmc) - before} of {expect})");
+            }
+
+            // ---- Hold Position ----
+            Quest hold = Contracts.Generate(PMC_DefOf.PMC_HoldPosition);
+            Check(hold != null, "Hold Position can be offered");
+            if (hold != null)
+            {
+                Site site = hold.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject).OfType<Site>().FirstOrDefault();
+                Check(site != null && !site.Spawned && site.parts.Any(p => p.def == PMC_DefOf.PMC_HoldPositionSite), "Hold Position prepares a contested position, not yet on the map");
+                Check(site != null && site.Faction != null && site.Faction.HostileTo(Faction.OfPlayer), $"the position belongs to an enemy, who raids it ({site?.Faction?.Name})");
+                Check(hold.PartsListForReading.OfType<QuestPart_StartDetectionRaids>().Any() && hold.PartsListForReading.OfType<QuestPart_WorldObjectTimeout>().Any(),
+                    "Hold Position has recurring raids and an arrival deadline");
+                string text = hold.description.ToString();
+                Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "Hold Position description resolves");
+
+                // Leaving early fails it and costs standing.
+                hold.Accept(officer);
+                Check(site != null && site.Spawned, "accepting puts the position on the world map");
+                Standing.Set(100);
+                string left = hold.PartsListForReading.OfType<QuestPart_PMCStandingPenalty>().Select(p => p.inSignal).FirstOrDefault(s => s.EndsWith("site.MapRemoved"));
+                Find.SignalManager.SendSignal(new Signal(left ?? "none"));
+                Check(hold.State == QuestState.EndedFailed && Standing.Value == 100 - ContractTuning.For(PMC_DefOf.PMC_HoldPosition).failPenalty,
+                    $"leaving the position fails the contract and costs standing ({Standing.Value})");
+                Check(site == null || !site.Spawned, "the position is removed when the contract ends");
+            }
+
+            Quest hold2 = Contracts.Generate(PMC_DefOf.PMC_HoldPosition);
+            if (hold2 != null)
+            {
+                hold2.Accept(officer);
+                string held = hold2.PartsListForReading.OfType<QuestPart_PMCStopSiteRaids>().FirstOrDefault()?.inSignal;
+                Find.SignalManager.SendSignal(new Signal(held ?? "none"));
+                Check(hold2.State == QuestState.EndedSuccess, "holding until relief wins the Hold Position contract");
+            }
+
+            // ---- the position itself ----
+            int sandbags = map.listerThings.ThingsOfDef(ThingDefOf.Sandbags).Count;
+            new GenStep_PMCPosition().Generate(map, default);
+            int built = map.listerThings.ThingsOfDef(ThingDefOf.Sandbags).Count - sandbags;
+            Check(built > 0, $"the position generator builds a sandbag ring ({built})");
+
+            Standing.Set(standing);
         }
 
         /// <summary>Expects officer = 2Lt, soldier = Private. Leaves both ranks as they were; the officer keeps the Emergency Supplies permit.</summary>
