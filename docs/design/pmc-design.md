@@ -285,3 +285,4 @@ The PMC is the quest giver:
 | 2026-10-16 | Planning is a new "Staff work" work type; only officers take its jobs. Each officer rank backs 1–3 plans (`planSlots`) |
 | 2026-10-16 | The Drill target slider is a `Gizmo_Slider` yielded by a HediffComp on the Drill hediff, so no Pawn.GetGizmos patch is needed |
 | 2026-10-16 | Drill activities simulate training: the firing range fires no projectiles, so no ammo is used under CE |
+| 2026-10-16 | After any Drill gain the level holds for 24 in-game hours before it fades, so members at target don't return to drill after every lost percent |
