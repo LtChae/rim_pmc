@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **phases 1–2 implemented, phase 3 (Command) in progress** (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–3 implemented** (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -104,8 +104,8 @@ Without intervention, a Sergeant Major with enough Performance would advance int
   - **Capacity** is recalculated immediately. The pawn frees a soldier slot and adds officer slots.
   - Commissions set the title directly and **do not pay out the skipped enlisted titles**. Vanilla grants rewards and permit points for every title skipped on a jump (`Pawn_RoyaltyTracker.cs:479`, `:828-849`), so we must avoid that path or neutralize it.
 - **The senior officer visit** is our own quest. Vanilla's bestowing ceremony quest can't be reused because it hard-codes Empire Janissaries and Empire shuttle arrival (`QuestNode_Root_BestowingCeremony.cs:103,113`).
-  - The officer arrives by shuttle with an escort, waits for the ceremony, then leaves.
-  - The visit is a raid target. Losing the visitor or escort costs Performance or standing.
+  - The player requests it from the colors (the "promotion board"). The officer arrives by shuttle with an escort, waits at the colors while the board ritual is held, then leaves.
+  - The visit is a raid target. Losing the visitor or escort costs standing.
 - **Consequence:** the colony's top-ranked officer can never be promoted locally. Senior careers are paced by HQ.
 
 ### What titles carry
@@ -193,7 +193,7 @@ Idea: permits require a comms console in the colony.
   - a mood penalty
 
   HQ may send a replacement officer through a quest.
-- **Zero officers.** The most senior NCO becomes **Acting Commander** and provides reduced capacity, so the unit isn't instantly understrength. HQ **guarantees** a replacement-officer quest within a fixed window. Refusing it, or losing that officer, costs standing.
+- **Zero officers.** The most senior NCO becomes **Acting Commander** and provides reduced capacity, so the unit isn't instantly understrength. HQ **guarantees** a replacement-officer quest within a fixed window. Letting the offer lapse costs standing, and HQ offers again. The acting commander can preside over promotion parades, but not enlistments or commissions.
 - **Replacements.** While the unit is below capacity, HQ slowly sends low-skill recruits who are **already enlisted**, into free slots only. They arrive by company shuttle. Troop rewards from quests are only offered while a slot is free.
 
 ## Contracts (quests)
@@ -293,3 +293,4 @@ The PMC is the quest giver:
 | 2026-10-17 | HQ personnel arrive by shuttle through XML quests (`PMC_Recruits`, auto; `PMC_ReplacementOfficer`, offered for 3 days) built on vanilla's drop-off subscript plus one C# node that sets rank. With no officer on duty the offer is guaranteed within 2–5 days; letting it lapse costs 10 standing and HQ tries again. Recruits (max 2, combat skills capped at 6) come every 10–15 days while slots are free and standing is 50+ |
 | 2026-10-17 | "PMC arrivals keep their status" is enforced on `Pawn.SetFaction`: a ranked pawn joining the player keeps the rank only with the hidden `PMC_Dispatched` marker, otherwise it is removed. A hediff rather than a saved set, so discarded quest candidates leave no dangling references. Troop rewards from PMC quests need a free slot and arrive as privates |
 | 2026-10-17 | HQ's own standing penalties set goodwill directly, because vanilla scales goodwill hits when goodwill sits above its natural level |
+| 2026-10-17 | Promotion board (the senior officer visit): requested from a "Request promotion board" gizmo on the colors when an officer's next rank is held by nobody local; one at a time, 10-day cooldown. A colonel and 3 veterans land by shuttle after 0.5–1 day, and the colonel waits at the colors for 2 days. The board ritual is a fourth flagpole precept that is only usable while the visitor waits. The visitor takes no ritual role, because `Dialog_BeginRitual` only offers colonists. Visitor lost: −15 standing; each escort killed: −5; no board held: adjourned with no penalty |

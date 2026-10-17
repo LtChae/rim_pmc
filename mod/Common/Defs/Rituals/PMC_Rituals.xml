@@ -542,4 +542,138 @@
     </outcomeChances>
   </RitualOutcomeEffectDef>
 
+  <!-- ========================= Promotion board ========================= -->
+
+  <RitualObligationTargetFilterDef>
+    <defName>PMC_BoardColors</defName>
+    <workerClass>PMC.RitualObligationTargetWorker_BoardWaiting</workerClass>
+    <thingDefs>
+      <li>PMC_Flagpole</li>
+    </thingDefs>
+  </RitualObligationTargetFilterDef>
+
+  <PreceptDef>
+    <defName>PMC_PromotionBoard</defName>
+    <label>promotion board</label>
+    <description>HQ's senior officer sits a promotion board at the colors and promotes the officers who have earned it. Only possible while the board's officer is visiting.</description>
+    <issue>Ritual</issue>
+    <preceptClass>Precept_Ritual</preceptClass>
+    <visible>false</visible>
+    <classic>true</classic>
+    <countsTowardsPreceptLimit>false</countsTowardsPreceptLimit>
+    <selectionWeight>1.0</selectionWeight>
+    <ritualPatternBase>PMC_PromotionBoard</ritualPatternBase>
+    <iconPath>UI/Icons/Rituals/BestowCeremony</iconPath>
+    <usesIdeoVisualEffects>false</usesIdeoVisualEffects>
+    <mergeRitualGizmosFromAllIdeos>true</mergeRitualGizmosFromAllIdeos>
+    <useRepeatPenalty>false</useRepeatPenalty>
+    <showRitualFloatMenuOption>false</showRitualFloatMenuOption>
+  </PreceptDef>
+
+  <RitualPatternDef>
+    <defName>PMC_PromotionBoard</defName>
+    <ritualOnlyForIdeoMembers>false</ritualOnlyForIdeoMembers>
+    <ritualBehavior>PMC_PromotionBoard</ritualBehavior>
+    <ritualTargetFilter>SelectedThing</ritualTargetFilter>
+    <ritualObligationTargetFilter>PMC_BoardColors</ritualObligationTargetFilter>
+    <ritualOutcomeEffect>PMC_PromotionBoard</ritualOutcomeEffect>
+    <playsIdeoMusic>false</playsIdeoMusic>
+    <alwaysStartAnytime>true</alwaysStartAnytime>
+    <showIdeoIconsInDialog>false</showIdeoIconsInDialog>
+  </RitualPatternDef>
+
+  <RitualBehaviorDef>
+    <defName>PMC_PromotionBoard</defName>
+    <durationTicks>3500</durationTicks>
+    <letterTitle>Promotion board</letterTitle>
+    <letterText>HQ's promotion board is sitting at the colors.</letterText>
+    <spectatorsLabel>Witnesses</spectatorsLabel>
+    <spectatorGerund>witness</spectatorGerund>
+    <roles>
+      <li Class="PMC.RitualRole_BoardCandidate">
+        <label>officer</label>
+        <missingDesc>an officer the board can promote</missingDesc>
+        <id>candidate</id>
+        <required>true</required>
+        <maxCount>10</maxCount>
+        <countsAsParticipant>false</countsAsParticipant>
+        <allowChild>false</allowChild>
+        <mustBeAbleToReachTarget>true</mustBeAbleToReachTarget>
+      </li>
+    </roles>
+    <stages>
+      <li>
+        <defaultDuty>Spectate</defaultDuty>
+        <endTriggers>
+          <li Class="StageEndTrigger_RolesArrived">
+            <roleIds>
+              <li>candidate</li>
+            </roleIds>
+          </li>
+        </endTriggers>
+        <roleBehaviors>
+          <li>
+            <roleId>candidate</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_InFrontThingCenter" />
+            </customPositions>
+          </li>
+        </roleBehaviors>
+      </li>
+      <li>
+        <defaultDuty>Spectate</defaultDuty>
+        <endTriggers>
+          <li Class="StageEndTrigger_DurationPercentage">
+            <percentage>1.0</percentage>
+          </li>
+        </endTriggers>
+        <roleBehaviors>
+          <li>
+            <roleId>candidate</roleId>
+            <dutyDef>ArriveToCell</dutyDef>
+            <customPositions>
+              <li Class="RitualPosition_InFrontThingCenter" />
+            </customPositions>
+          </li>
+        </roleBehaviors>
+      </li>
+    </stages>
+  </RitualBehaviorDef>
+
+  <RitualOutcomeEffectDef>
+    <defName>PMC_PromotionBoard</defName>
+    <description>Every assigned officer whose next rank the visiting officer holds or outranks is promoted, if they still have the Performance for it. Then the board flies home.</description>
+    <workerClass>PMC.RitualOutcomeEffectWorker_Board</workerClass>
+    <allowAttachableOutcome>false</allowAttachableOutcome>
+    <givesDevelopmentPoints>false</givesDevelopmentPoints>
+    <startingQuality>0.3</startingQuality>
+    <comps>
+      <li Class="RitualOutcomeComp_ParticipantCount">
+        <label>witness count</label>
+        <curve>
+          <points>
+            <li>(0, 0)</li>
+            <li>(3, 0.2)</li>
+            <li>(8, 0.4)</li>
+          </points>
+        </curve>
+      </li>
+    </comps>
+    <outcomeChances>
+      <li>
+        <label>Formal</label>
+        <chance>0.4</chance>
+        <positivityIndex>-1</positivityIndex>
+        <description>The {0} went by the book. HQ's officer read out the promotions and signed the orders.</description>
+      </li>
+      <li>
+        <label>Distinguished</label>
+        <chance>0.6</chance>
+        <positivityIndex>1</positivityIndex>
+        <description>The {0} did the unit proud. HQ's officer praised the new ranks in front of everyone.</description>
+      </li>
+    </outcomeChances>
+  </RitualOutcomeEffectDef>
+
 </Defs>

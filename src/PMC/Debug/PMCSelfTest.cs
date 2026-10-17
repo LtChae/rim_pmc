@@ -193,7 +193,7 @@ namespace PMC
             Check(Membership.IsFollower(soldier) && Membership.CanEnlist(soldier).Accepted, "colonist starts as an enlistable follower");
             Check(!Capacity.HasFreeSlot(), "no command slots without officers");
             MembershipActions.SetRank(officer, PMC_DefOf.PMC_SecondLieutenant);
-            Check(Membership.IsOfficer(officer) && Capacity.Total() == 3, $"2Lt provides 3 slots ({Capacity.Total()})");
+            Check(Membership.IsOfficer(officer) && Capacity.Total() == Capacity.CommandPoints(officer) && Capacity.Total() >= 3, $"2Lt provides 3 slots, more if sociable ({Capacity.Total()})");
             MembershipActions.Enlist(soldier);
             Check(Membership.RankOf(soldier) == PMC_DefOf.PMC_Private && Membership.IsSoldier(soldier), "enlist gives private");
             Check(Capacity.Used() == 1, "soldier uses one slot");
@@ -303,6 +303,7 @@ namespace PMC
             RunCommand(officer, soldier, map);
             RunCommissions(officer, soldier);
             RunReplacements(officer);
+            RunBoard(officer, flagpole, map);
             RunTraining(officer, soldier, follower, flagpole, map);
 
             // ---- automatic discharges ----
@@ -351,6 +352,8 @@ namespace PMC
             Check(paradeOfficer.AppliesToPawn(soldier, out _, soldier) && !enlistOfficer.AppliesToPawn(soldier, out _, soldier),
                 "acting commander presides over parades only");
             Check(!command.Overstretched, "acting command keeps the unit from overstretch");
+            int actingHeadcount = SupplyDrops.Headcount(new List<Map> { map })[map];
+            Check(actingHeadcount == 1, $"HQ supplies the acting commander ({actingHeadcount} counted)");
 
             // ---- overstretch ----
             MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Private);
@@ -504,6 +507,60 @@ namespace PMC
             int free = Capacity.Free();
             Patch_RewardsGenerator_GenerateThingReward.Prefix(ref parms);
             Check(parms.thingRewardItemsOnly == (free <= 0), $"troop rewards follow free slots ({free} free, items only {parms.thingRewardItemsOnly})");
+        }
+
+        /// <summary>Expects officer = 2Lt as the only officer. Leaves them a 2Lt with no Performance.</summary>
+        private static void RunBoard(Pawn officer, Thing flagpole, Map map)
+        {
+            Faction pmc = PMCFaction.Faction;
+            CommandDef tuning = PMC_DefOf.PMC_Command;
+            CommandState command = PMCGameComponent.Instance.Command;
+            command.ResetBoardCooldown();
+
+            // ---- requesting a board ----
+            officer.royalty.SetFavor(pmc, 0, notifyOnFavorChanged: false);
+            Check(!Board.CanRequest().Accepted, "no board without an officer who needs one");
+            officer.royalty.SetFavor(pmc, PMC_DefOf.PMC_Lieutenant.favorCost, notifyOnFavorChanged: false);
+            Check(Board.OfficersNeedingBoard().Contains(officer) && Board.CanRequest().Accepted, "an officer nobody outranks needs a board");
+            Command_Action gizmo = flagpole.GetGizmos().OfType<Command_Action>().FirstOrDefault(g => g.defaultLabel == "PMC_CommandRequestBoard".Translate());
+            Check(gizmo != null && !gizmo.Disabled, "the colors offer an enabled board request");
+
+            Quest quest = Board.Request(map, sendLetter: false);
+            Check(quest != null && quest.State == QuestState.Ongoing, $"HQ sends a promotion board ({quest?.State})");
+            QuestPart_PMCBoardLord boardPart = quest?.PartsListForReading.OfType<QuestPart_PMCBoardLord>().FirstOrDefault();
+            Check(boardPart != null && Membership.RankOf(boardPart.visitor) == PMC_DefOf.PMC_Colonel && boardPart.visitor.Faction == pmc,
+                "the board's visitor is a company colonel");
+            CompShuttle shuttle = boardPart?.shuttle.TryGetComp<CompShuttle>();
+            Check(shuttle != null && shuttle.requiredPawns.Count == 1 + tuning.boardEscortCount, $"the visitor flies with an escort ({shuttle?.requiredPawns.Count})");
+            var penalties = quest?.PartsListForReading.OfType<QuestPart_FactionGoodwillChange>().Select(p => p.change).ToList() ?? new List<int>();
+            Check(penalties.Contains(-tuning.penaltyVisitorLost) && penalties.Contains(-tuning.penaltyEscortLost), "losing the visitor or escort costs standing");
+            Check(!Board.CanRequest().Accepted && command.BoardCooldownTicksLeft > 0, "one board at a time, then a cooldown");
+            quest?.End(QuestEndOutcome.Unknown, sendLetter: false);
+
+            // ---- the board sits (lord made by hand: the shuttle only lands in game time) ----
+            var target = new TargetInfo(flagpole);
+            RitualObligationTargetFilter colors = DefDatabase<RitualObligationTargetFilterDef>.GetNamed("PMC_BoardColors").GetInstance();
+            Check(!colors.CanUseTarget(target, null).canUse, "no board at the colors while nobody from HQ is waiting");
+
+            Pawn visitor = GenerateCompanyPawn(PMC_DefOf.PMC_Officer);
+            MembershipActions.SetRank(visitor, PMC_DefOf.PMC_Colonel);
+            GenSpawn.Spawn(visitor, CellFinder.RandomClosewalkCellNear(flagpole.Position, map, 4), map);
+            var job = new LordJob_PMCBoardVisit(visitor, null, visitor.Position, GenDate.TicksPerDay);
+            Verse.AI.Group.Lord lord = Verse.AI.Group.LordMaker.MakeNewLord(pmc, job, map, new[] { visitor });
+            QuestUtility.AddQuestTag(ref lord.questTags, "PMCSelfTest.board");
+            Check(Board.WaitingVisit(map) == job && colors.CanUseTarget(target, null).canUse, "the board can sit while HQ's officer waits");
+            var role = new RitualRole_BoardCandidate { id = "candidate" };
+            Check(role.AppliesToPawn(officer, out _, target) && !role.AppliesToPawn(visitor, out _, target), "the board takes the unit's officers as candidates");
+
+            RitualOutcomeEffectWorker_Board.Apply(map, new[] { officer }, proud: true, out List<Pawn> promoted);
+            Check(promoted.Contains(officer) && Membership.RankOf(officer) == PMC_DefOf.PMC_Lieutenant, "the board promotes an officer nobody local outranks");
+            Check(Board.WaitingVisit(map) == null && lord.CurLordToil != null, "after the board, HQ's officer heads home");
+
+            lord.lordManager.RemoveLord(lord);
+            visitor.Destroy();
+            MembershipActions.SetRank(officer, PMC_DefOf.PMC_SecondLieutenant);
+            officer.royalty.SetFavor(pmc, 0, notifyOnFavorChanged: false);
+            command.ResetBoardCooldown();
         }
 
         private static void RunTraining(Pawn officer, Pawn soldier, Pawn follower, Thing flagpole, Map map)

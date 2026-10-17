@@ -92,6 +92,16 @@
   <!-- Command -->
   <PMC_StandingLost>Standing with HQ fell ({REASON}): {BEFORE} to {AFTER}.</PMC_StandingLost>
   <PMC_StandingReason_RefusedOfficer>the unit let HQ's replacement officer offer lapse</PMC_StandingReason_RefusedOfficer>
+  <PMC_CommandRequestBoard>Request promotion board</PMC_CommandRequestBoard>
+  <PMC_CommandRequestBoardDesc>Ask HQ to send a senior officer to sit a promotion board at the colors. It is the only way to promote an officer whose new rank nobody in the unit holds. HQ grants one request every {DAYS} days.</PMC_CommandRequestBoardDesc>
+  <PMC_BoardAlreadyRequested>A promotion board is already on its way.</PMC_BoardAlreadyRequested>
+  <PMC_BoardCooldown>HQ will take another request in {LEFT}.</PMC_BoardCooldown>
+  <PMC_BoardNobodyNeeds>No officer is due a promotion that only HQ can grant.</PMC_BoardNobodyNeeds>
+  <PMC_BoardNotWaiting>HQ's promotion board officer must be here and waiting at the colors.</PMC_BoardNotWaiting>
+  <PMC_RitualRole_NotBoardCandidate>{PAWN_nameDef} is not an officer the board can promote.</PMC_RitualRole_NotBoardCandidate>
+  <PMC_BoardLeavingDanger>HQ's officer is cutting the visit short: it is not safe here.</PMC_BoardLeavingDanger>
+  <PMC_BoardAdjournedLabel>Board adjourned</PMC_BoardAdjournedLabel>
+  <PMC_BoardAdjournedText>HQ's officer waited, but the promotion board was never held. The officer is flying home. Request another board when the unit is ready.</PMC_BoardAdjournedText>
   <PMC_UnderstrengthLabel>Command understrength</PMC_UnderstrengthLabel>
   <PMC_UnderstrengthText>The unit has had more soldiers than its officers can command for too long. Until the command is back to strength, HQ will not supply the excess, Drill fades faster, plans are weaker and the troops are unsettled.\n\nPromote or commission officers, or wait for HQ to send a replacement.</PMC_UnderstrengthText>
   <PMC_ActingCommanderLabel>Acting commander</PMC_ActingCommanderLabel>

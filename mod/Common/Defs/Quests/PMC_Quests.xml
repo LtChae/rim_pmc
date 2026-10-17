@@ -96,12 +96,30 @@
           <def>PMC_Util_Delivery</def>
         </li>
         <li Class="QuestNode_Letter">
-          <label TKey="LetterLabelReplacementOfficer">Officer inbound</label>
+          <label TKey="LetterLabelReplacementOfficerInbound">Officer inbound</label>
           <text TKey="LetterTextReplacementOfficer">A company shuttle is bringing the unit's new officer.</text>
           <lookTargets>$personnel</lookTargets>
         </li>
       </nodes>
     </root>
+  </QuestScriptDef>
+
+  <!-- Requested at the unit colors (Board.cs). Slate: map, points. -->
+  <QuestScriptDef>
+    <defName>PMC_PromotionBoard</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <autoAccept>true</autoAccept>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Promotion board</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->HQ is sending a senior officer with an escort to sit a promotion board. The shuttle lands in about [delayDays] days, and the officer will wait at the unit colors for up to [waitDays] days.\n\nWhile the officer is waiting, hold the promotion board at the colors. Every assigned officer the visitor outranks is promoted, provided they still have the Performance for it.\n\nKeep the visitors safe. Losing HQ's officer or any of the escort costs the unit standing.</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="PMC.QuestNode_Root_PMCPromotionBoard" />
   </QuestScriptDef>
 
 </Defs>

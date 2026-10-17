@@ -38,7 +38,8 @@ namespace PMC
             foreach (Map map in beaconMaps)
                 headcount[map] = 0;
             int soldierAllowance = CommandState.Current?.Understrength == true ? Capacity.Total() : int.MaxValue;
-            foreach (Pawn pawn in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction)
+            // Snapshot: PawnsFinder refills one shared list on every access, and the checks below read it again.
+            foreach (Pawn pawn in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.ToList())
             {
                 if (!Membership.CountsTowardCapacity(pawn))
                     continue;

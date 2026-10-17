@@ -45,6 +45,9 @@
     <designationCategory>Misc</designationCategory>
     <uiOrder>2200</uiOrder>
     <constructEffect>ConstructMetal</constructEffect>
+    <comps>
+      <li Class="PMC.CompProperties_UnitColors" />
+    </comps>
     <!-- The parade ground: up to 8 members form up around the colors for discipline drill. -->
     <modExtensions>
       <li Class="PMC.DrillActivityExtension">

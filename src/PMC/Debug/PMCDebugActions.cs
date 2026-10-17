@@ -144,6 +144,19 @@ namespace PMC
                 Messages.Message("could not send recruits (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
         }
 
+        [DebugAction(Category, "Request promotion board (no cooldown)", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void RequestBoard()
+        {
+            CommandState.Current?.ResetBoardCooldown();
+            AcceptanceReport can = Board.CanRequest();
+            if (!can.Accepted)
+            {
+                Messages.Message(can.Reason ?? "cannot request a board", MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            Board.Request(Find.CurrentMap);
+        }
+
         [DebugAction(Category, "Standing -25", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void StandingDown() => Standing.Penalize(25, null);
 

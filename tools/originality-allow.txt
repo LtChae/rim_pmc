@@ -37,3 +37,5 @@ yield return Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.OnCell);
 yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.InteractionCell);
 # Phase 3: vanilla override signature every situational ThoughtWorker must declare.
 protected override ThoughtState CurrentStateInternal(Pawn p)
+# Phase 3: the standard passthrough every comp that adds gizmos writes first.
+foreach (Gizmo gizmo in base.CompGetGizmosExtra())

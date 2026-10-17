@@ -20,6 +20,7 @@ namespace PMC
         private int replacementDueTick = NotScheduled;
         private Quest pendingReplacement;
         private int nextRecruitTick = NotScheduled;
+        private int lastBoardRequestTick = NotScheduled;
 
         public static CommandState Current => PMCGameComponent.Instance?.Command;
 
@@ -199,6 +200,17 @@ namespace PMC
                 Replacements.SendRecruits(System.Math.Min(free, Tuning.recruitMaxPerDelivery));
         }
 
+        // ---------------- promotion board ----------------
+
+        public int BoardCooldownTicksLeft => lastBoardRequestTick == NotScheduled
+            ? 0
+            : System.Math.Max(0, lastBoardRequestTick + (int)(Tuning.boardCooldownDays * GenDate.TicksPerDay) - Find.TickManager.TicksGame);
+
+        public void Notify_BoardRequested() => lastBoardRequestTick = Find.TickManager.TicksGame;
+
+        /// <summary>Clears the board cooldown (tests, debug).</summary>
+        public void ResetBoardCooldown() => lastBoardRequestTick = NotScheduled;
+
         /// <summary>Makes the guaranteed replacement offer due now (tests, debug).</summary>
         public void ForceReplacementDue() => replacementDueTick = Find.TickManager.TicksGame;
 
@@ -223,6 +235,7 @@ namespace PMC
             Scribe_Values.Look(ref replacementDueTick, "replacementDueTick", NotScheduled);
             Scribe_References.Look(ref pendingReplacement, "pendingReplacement");
             Scribe_Values.Look(ref nextRecruitTick, "nextRecruitTick", NotScheduled);
+            Scribe_Values.Look(ref lastBoardRequestTick, "lastBoardRequestTick", NotScheduled);
         }
     }
 }
