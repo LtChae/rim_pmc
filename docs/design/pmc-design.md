@@ -194,7 +194,7 @@ Idea: permits require a comms console in the colony.
 
   HQ may send a replacement officer through a quest.
 - **Zero officers.** The most senior NCO becomes **Acting Commander** and provides reduced capacity, so the unit isn't instantly understrength. HQ **guarantees** a replacement-officer quest within a fixed window. Refusing it, or losing that officer, costs standing.
-- **Replacements.** While the unit is below capacity, HQ slowly sends low-skill recruits who are **already enlisted**, into free slots only. Troop rewards from quests are only offered while a slot is free.
+- **Replacements.** While the unit is below capacity, HQ slowly sends low-skill recruits who are **already enlisted**, into free slots only. They arrive by company shuttle. Troop rewards from quests are only offered while a slot is free.
 
 ## Contracts (quests)
 
@@ -290,3 +290,6 @@ The PMC is the quest giver:
 | 2026-10-17 | Acting commander: the most senior soldier at Corporal or above (Social breaks ties) while no officer is on duty. Provides 2 slots, uses none, and may preside over promotion parades only. Shown as a marker hediff |
 | 2026-10-17 | Overstretch: 2 days' grace, then understrength (excess soldiers unsupplied, Drill drain x1.5, plans x0.75, -4 mood, alert). Officers with Social 12+ give +1 command point |
 | 2026-10-17 | Commissions are a third flagpole ritual (the player's nomination). Candidate: Sergeant+, Intellectual 6 and Social 6, 2Lt Performance cost; presider: any real officer. Officer promotions run in the same promotion parade, but only when the presider's rank is at or above the target. A vanilla title change resets Performance, so it is set after the rank |
+| 2026-10-17 | HQ personnel arrive by shuttle through XML quests (`PMC_Recruits`, auto; `PMC_ReplacementOfficer`, offered for 3 days) built on vanilla's drop-off subscript plus one C# node that sets rank. With no officer on duty the offer is guaranteed within 2–5 days; letting it lapse costs 10 standing and HQ tries again. Recruits (max 2, combat skills capped at 6) come every 10–15 days while slots are free and standing is 50+ |
+| 2026-10-17 | "PMC arrivals keep their status" is enforced on `Pawn.SetFaction`: a ranked pawn joining the player keeps the rank only with the hidden `PMC_Dispatched` marker, otherwise it is removed. A hediff rather than a saved set, so discarded quest candidates leave no dangling references. Troop rewards from PMC quests need a free slot and arrive as privates |
+| 2026-10-17 | HQ's own standing penalties set goodwill directly, because vanilla scales goodwill hits when goodwill sits above its natural level |

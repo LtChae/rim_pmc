@@ -91,6 +91,7 @@
 
   <!-- Command -->
   <PMC_StandingLost>Standing with HQ fell ({REASON}): {BEFORE} to {AFTER}.</PMC_StandingLost>
+  <PMC_StandingReason_RefusedOfficer>the unit let HQ's replacement officer offer lapse</PMC_StandingReason_RefusedOfficer>
   <PMC_UnderstrengthLabel>Command understrength</PMC_UnderstrengthLabel>
   <PMC_UnderstrengthText>The unit has had more soldiers than its officers can command for too long. Until the command is back to strength, HQ will not supply the excess, Drill fades faster, plans are weaker and the troops are unsettled.\n\nPromote or commission officers, or wait for HQ to send a replacement.</PMC_UnderstrengthText>
   <PMC_ActingCommanderLabel>Acting commander</PMC_ActingCommanderLabel>

@@ -44,6 +44,11 @@ namespace PMC
         public static CommandDef PMC_Command;
         public static HediffDef PMC_ActingCommander;
         public static ThoughtDef PMC_CommandUnderstrength;
+        public static HediffDef PMC_Dispatched;
+        public static QuestScriptDef PMC_ReplacementOfficer;
+        public static QuestScriptDef PMC_Recruits;
+        public static PawnKindDef PMC_Officer;
+        public static PawnKindDef PMC_Recruit;
 
         public static SpecialThingFilterDef PMC_AllowIssued;
 

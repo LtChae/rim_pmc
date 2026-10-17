@@ -302,6 +302,7 @@ namespace PMC
 
             RunCommand(officer, soldier, map);
             RunCommissions(officer, soldier);
+            RunReplacements(officer);
             RunTraining(officer, soldier, follower, flagpole, map);
 
             // ---- automatic discharges ----
@@ -437,6 +438,72 @@ namespace PMC
             soldier.royalty.SetFavor(pmc, 0, notifyOnFavorChanged: false);
             intellectual.Level = savedInt;
             social.Level = savedSoc;
+        }
+
+        private static Pawn GenerateCompanyPawn(PawnKindDef kind) =>
+            PawnGenerator.GeneratePawn(new PawnGenerationRequest(kind, PMCFaction.Faction, mustBeCapableOfViolence: true,
+                developmentalStages: DevelopmentalStage.Adult, canGeneratePawnRelations: false));
+
+        /// <summary>Expects officer = 2Lt and the unit at full standing. Leaves the officer as 2Lt.</summary>
+        private static void RunReplacements(Pawn officer)
+        {
+            CommandDef tuning = PMC_DefOf.PMC_Command;
+            CommandState command = PMCGameComponent.Instance.Command;
+            Faction player = Faction.OfPlayer;
+
+            // ---- only PMC routes keep status ----
+            Pawn stray = GenerateCompanyPawn(PMC_DefOf.PMC_Recruit);
+            MembershipActions.SetRank(stray, PMC_DefOf.PMC_Corporal);
+            stray.SetFaction(player);
+            Check(Membership.RankOf(stray) == null, "a ranked company pawn joining by another route loses the rank");
+
+            Pawn sent = GenerateCompanyPawn(PMC_DefOf.PMC_Recruit);
+            Dispatch.Prepare(sent, PMC_DefOf.PMC_Private, tuning.recruitMaxCombatSkill);
+            Check(Dispatch.IsDispatched(sent) && !sent.health.hediffSet.GetFirstHediffOfDef(PMC_DefOf.PMC_Dispatched).Visible,
+                "dispatched personnel carry a hidden marker");
+            sent.SetFaction(player);
+            Check(Membership.IsSoldier(sent) && !Dispatch.IsDispatched(sent), "dispatched personnel join with their rank");
+            int shooting = sent.skills?.GetSkill(SkillDefOf.Shooting)?.Level ?? 0;
+            Check(shooting <= tuning.recruitMaxCombatSkill, $"recruits arrive green (Shooting {shooting})");
+
+            // ---- deliveries ----
+            Quest recruits = Replacements.SendRecruits(1);
+            Pawn recruit = recruits?.PartsListForReading.OfType<QuestPart_JoinPlayer>().FirstOrDefault()?.pawns.FirstOrDefault();
+            Check(recruits != null && recruits.State == QuestState.Ongoing, $"HQ recruit delivery starts ({recruits?.State})");
+            Check(recruit != null && recruit.Faction == player && Membership.RankOf(recruit) == PMC_DefOf.PMC_Private && !Dispatch.IsDispatched(recruit),
+                $"delivered recruit joins as a private ({recruit?.Faction?.Name}, {Membership.RankOf(recruit)?.defName})");
+
+            // ---- the guaranteed replacement officer ----
+            MembershipActions.SetRank(officer, null);
+            command.Update();
+            Check(command.ReplacementDueTick != CommandState.NotScheduled, "losing the last officer schedules a replacement");
+            command.ForceReplacementDue();
+            command.Update();
+            Quest offer = command.PendingReplacement;
+            Pawn replacement = offer?.PartsListForReading.OfType<QuestPart_JoinPlayer>().FirstOrDefault()?.pawns.FirstOrDefault();
+            Check(offer != null && offer.State == QuestState.NotYetAccepted, $"HQ offers a replacement officer ({offer?.State})");
+            Check(replacement != null && Membership.RankOf(replacement) == PMC_DefOf.PMC_SecondLieutenant && Dispatch.IsDispatched(replacement),
+                "the offered officer is a dispatched second lieutenant");
+            int standingBefore = Standing.Value;
+            if (offer != null)
+            {
+                offer.acceptanceExpireTick = Find.TickManager.TicksGame;
+                command.Update();
+                Check(Standing.Value == standingBefore - tuning.penaltyRefusedReplacement && command.PendingReplacement == null
+                    && command.ReplacementDueTick != CommandState.NotScheduled,
+                    $"a lapsed offer costs standing and HQ tries again ({standingBefore} to {Standing.Value})");
+                offer.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+            }
+            Standing.Set(100);
+            MembershipActions.SetRank(officer, PMC_DefOf.PMC_SecondLieutenant);
+            command.Update();
+            Check(command.ReplacementDueTick == CommandState.NotScheduled, "an officer on duty cancels the replacement schedule");
+
+            // ---- troop rewards ----
+            var parms = new RewardsGeneratorParams { giverFaction = PMCFaction.Faction };
+            int free = Capacity.Free();
+            Patch_RewardsGenerator_GenerateThingReward.Prefix(ref parms);
+            Check(parms.thingRewardItemsOnly == (free <= 0), $"troop rewards follow free slots ({free} free, items only {parms.thingRewardItemsOnly})");
         }
 
         private static void RunTraining(Pawn officer, Pawn soldier, Pawn follower, Thing flagpole, Map map)

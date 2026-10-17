@@ -37,8 +37,10 @@ namespace PMC
             Faction pmc = PMCFaction.Faction;
             if (pmc == null || amount <= 0)
                 return;
+            // Set directly: vanilla's TryAffectGoodwillWith scales hits when goodwill is above its natural level,
+            // and HQ's penalties should cost exactly what the tuning says.
             int before = Value;
-            pmc.TryAffectGoodwillWith(Faction.OfPlayer, -amount, canSendMessage: false, canSendHostilityLetter: false);
+            Set(pmc.BaseGoodwillWith(Faction.OfPlayer) - amount);
             if (Current.ProgramState == ProgramState.Playing && reasonKey != null)
             {
                 Messages.Message("PMC_StandingLost".Translate(reasonKey.Translate().Named("REASON"), before.Named("BEFORE"), Value.Named("AFTER")),

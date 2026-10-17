@@ -23,7 +23,6 @@
     <penaltyEscortLost>5</penaltyEscortLost>
 
     <replacementOfficerWindowDays>2~5</replacementOfficerWindowDays>
-    <replacementOfficerExpiryDays>3</replacementOfficerExpiryDays>
     <understrengthOfficerChancePerDay>0.1</understrengthOfficerChancePerDay>
     <recruitIntervalDays>10~15</recruitIntervalDays>
     <recruitMinStanding>50</recruitMinStanding>

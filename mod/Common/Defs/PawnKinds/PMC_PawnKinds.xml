@@ -44,4 +44,26 @@
     <initialResistanceRange>20~30</initialResistanceRange>
   </PawnKindDef>
 
+  <!-- HQ personnel sent to the unit (replacements, the promotion board). -->
+  <PawnKindDef ParentName="MercenaryGunnerBase">
+    <defName>PMC_Recruit</defName>
+    <label>company recruit</label>
+    <defaultFactionDef>PMC_Company</defaultFactionDef>
+    <combatPower>50</combatPower>
+    <chemicalAddictionChance>0</chemicalAddictionChance>
+    <combatEnhancingDrugsChance>0</combatEnhancingDrugsChance>
+    <biocodeWeaponChance>0</biocodeWeaponChance>
+    <initialResistanceRange>6~10</initialResistanceRange>
+  </PawnKindDef>
+
+  <PawnKindDef ParentName="MercenaryEliteBase">
+    <defName>PMC_Officer</defName>
+    <label>company officer</label>
+    <defaultFactionDef>PMC_Company</defaultFactionDef>
+    <chemicalAddictionChance>0</chemicalAddictionChance>
+    <combatEnhancingDrugsChance>0</combatEnhancingDrugsChance>
+    <biocodeWeaponChance>0</biocodeWeaponChance>
+    <initialResistanceRange>14~22</initialResistanceRange>
+  </PawnKindDef>
+
 </Defs>

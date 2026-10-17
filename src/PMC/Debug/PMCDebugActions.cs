@@ -123,7 +123,39 @@ namespace PMC
         [DebugAction(Category, "Log capacity", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void LogCapacity()
         {
-            Log.Message($"[PMC] capacity {Capacity.Used()}/{Capacity.Total()}, next supply in {PMCGameComponent.Instance?.TicksUntilSupply.ToStringTicksToPeriod()}");
+            CommandState command = CommandState.Current;
+            Log.Message($"[PMC] capacity {Capacity.Used()}/{Capacity.Total()}, acting commander {command?.ActingCommander?.LabelShort ?? "none"}, " +
+                        $"overstretched {command?.Overstretched} (understrength {command?.Understrength}), standing {Standing.Value}, " +
+                        $"replacement due {command?.ReplacementDueTick}, pending {command?.PendingReplacement?.State.ToString() ?? "none"}, " +
+                        $"next supply in {PMCGameComponent.Instance?.TicksUntilSupply.ToStringTicksToPeriod()}");
+        }
+
+        [DebugAction(Category, "Offer replacement officer now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void OfferReplacementOfficer()
+        {
+            if (Replacements.OfferReplacementOfficer() == null)
+                Messages.Message("could not generate the offer (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Send 2 recruits now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void SendRecruits()
+        {
+            if (Replacements.SendRecruits(2) == null)
+                Messages.Message("could not send recruits (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Standing -25", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void StandingDown() => Standing.Penalize(25, null);
+
+        [DebugAction(Category, "Standing to 100", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void StandingFull() => Standing.Set(100);
+
+        [DebugAction(Category, "Skip overstretch grace", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void SkipGrace()
+        {
+            CommandState command = CommandState.Current;
+            command?.BackdateOverstretch((int)(PMC_DefOf.PMC_Command.overstretchGraceDays * GenDate.TicksPerDay));
+            command?.Update();
         }
 
         [DebugAction(Category, "Log PMC status", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]

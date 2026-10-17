@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
+using RimWorld.Planet;
 using Verse;
 
 namespace PMC
@@ -8,7 +9,7 @@ namespace PMC
     /// <summary>Game-wide PMC state and periodic upkeep.</summary>
     public class PMCGameComponent : GameComponent
     {
-        private const int SweepInterval = 2500;
+        public const int SweepInterval = 2500;
 
         private Dictionary<Pawn, DischargeRecord> dischargeRecords = new Dictionary<Pawn, DischargeRecord>();
         private Dictionary<Pawn, MemberStatus> appliedPolicyStatus = new Dictionary<Pawn, MemberStatus>();
@@ -221,9 +222,22 @@ namespace PMC
             relation.kind = FactionRelationKind.Ally;
         }
 
+        /// <summary>
+        /// A pawn that won't be saved (discarded, or never placed anywhere) would leave a dangling reference that
+        /// fails to resolve on load.
+        /// </summary>
+        private static bool WillBeSaved(Pawn pawn) =>
+            pawn != null && !pawn.Discarded && (pawn.Spawned || pawn.ParentHolder != null || pawn.IsWorldPawn());
+
         public override void ExposeData()
         {
             base.ExposeData();
+            if (Scribe.mode == LoadSaveMode.Saving)
+            {
+                dischargeRecords.RemoveAll(kv => !WillBeSaved(kv.Key));
+                appliedPolicyStatus.RemoveAll(kv => !WillBeSaved(kv.Key));
+                announcedEligible.RemoveWhere(p => !WillBeSaved(p));
+            }
             Scribe_Collections.Look(ref dischargeRecords, "dischargeRecords", LookMode.Reference, LookMode.Deep, ref tmpRecordPawns, ref tmpRecords);
             Scribe_Collections.Look(ref appliedPolicyStatus, "appliedPolicyStatus", LookMode.Reference, LookMode.Value, ref tmpStatusPawns, ref tmpStatuses);
             Scribe_Collections.Look(ref announcedEligible, "announcedEligible", LookMode.Reference);

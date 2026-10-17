@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    HQ personnel deliveries. Started from code (Replacements.cs), which fills the slate:
+      pmcFaction, map, pawnKind, count, rank, maxCombatSkill (-1 for none).
+    The pawns are generated as company personnel already holding their rank, join the colony and are flown in.
+  -->
+
+  <QuestScriptDef>
+    <defName>PMC_Util_Delivery</defName>
+    <root Class="QuestNode_Sequence">
+      <nodes>
+        <li Class="QuestNode_LoopCount">
+          <loopCount>$count</loopCount>
+          <node Class="QuestNode_GeneratePawn">
+            <kindDef>$pawnKind</kindDef>
+            <faction>$pmcFaction</faction>
+            <addToList>personnel</addToList>
+            <allowAddictions>false</allowAddictions>
+            <mustBeCapableOfViolence>true</mustBeCapableOfViolence>
+            <allowPregnant>false</allowPregnant>
+          </node>
+        </li>
+        <li Class="PMC.QuestNode_PMCDispatch">
+          <pawns>$personnel</pawns>
+          <rank>$rank</rank>
+          <maxCombatSkill>$maxCombatSkill</maxCombatSkill>
+        </li>
+        <li Class="QuestNode_JoinPlayer">
+          <pawns>$personnel</pawns>
+          <joinPlayer>True</joinPlayer>
+          <makePrisoners>False</makePrisoners>
+        </li>
+        <li Class="QuestNode_SubScript">
+          <def>Util_TransportShip_DropOff</def>
+          <parms>
+            <contents>$personnel</contents>
+            <owningFaction>$pmcFaction</owningFaction>
+          </parms>
+        </li>
+        <li Class="QuestNode_End">
+          <inSignal>dropOffShip.FlewAway</inSignal>
+          <outcome>Success</outcome>
+        </li>
+      </nodes>
+    </root>
+  </QuestScriptDef>
+
+  <QuestScriptDef>
+    <defName>PMC_Recruits</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <autoAccept>true</autoAccept>
+    <defaultHidden>true</defaultHidden>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Company recruits</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->HQ is sending fresh recruits to fill the unit's open command slots.</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="QuestNode_Sequence">
+      <nodes>
+        <li Class="QuestNode_SubScript">
+          <def>PMC_Util_Delivery</def>
+        </li>
+        <li Class="QuestNode_Letter">
+          <label TKey="LetterLabelRecruits">Recruits inbound</label>
+          <text TKey="LetterTextRecruits">A company shuttle is bringing fresh recruits to the unit. They signed on at HQ and arrive as privates, so they need no enlistment ceremony.\n\nThey are green: expect little combat skill until they have drilled.</text>
+          <lookTargets>$personnel</lookTargets>
+        </li>
+      </nodes>
+    </root>
+  </QuestScriptDef>
+
+  <QuestScriptDef>
+    <defName>PMC_ReplacementOfficer</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <expireDaysRange>3~3</expireDaysRange>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Replacement officer</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->HQ has assigned a second lieutenant to take command of the unit. Accept, and a company shuttle will bring the officer to the colony.\n\nHQ does not take kindly to units that turn down their officers: letting this offer lapse will cost the unit standing.</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="QuestNode_Sequence">
+      <nodes>
+        <li Class="QuestNode_SubScript">
+          <def>PMC_Util_Delivery</def>
+        </li>
+        <li Class="QuestNode_Letter">
+          <label TKey="LetterLabelReplacementOfficer">Officer inbound</label>
+          <text TKey="LetterTextReplacementOfficer">A company shuttle is bringing the unit's new officer.</text>
+          <lookTargets>$personnel</lookTargets>
+        </li>
+      </nodes>
+    </root>
+  </QuestScriptDef>
+
+</Defs>

@@ -15,4 +15,19 @@
     </comps>
   </HediffDef>
 
+  <!-- Hidden marker: HQ sent this pawn already enlisted, so they keep their rank when they join the colony. -->
+  <HediffDef>
+    <defName>PMC_Dispatched</defName>
+    <label>dispatched by HQ</label>
+    <description>Sent by company HQ with orders to join the unit.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <isBad>false</isBad>
+    <everCurableByItem>false</everCurableByItem>
+    <stages>
+      <li>
+        <becomeVisible>false</becomeVisible>
+      </li>
+    </stages>
+  </HediffDef>
+
 </Defs>

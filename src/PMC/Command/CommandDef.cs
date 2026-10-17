@@ -37,7 +37,6 @@ namespace PMC
 
         // ---- replacements ----
         public FloatRange replacementOfficerWindowDays = new FloatRange(2f, 5f);
-        public float replacementOfficerExpiryDays = 3f;
 
         /// <summary>While understrength with officers present, the chance per day that HQ offers another officer.</summary>
         public float understrengthOfficerChancePerDay = 0.1f;

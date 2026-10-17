@@ -12,10 +12,14 @@ namespace PMC
     public class CommandState : IExposable
     {
         public const int NotOverstretched = -1;
+        public const int NotScheduled = -1;
 
         private Pawn actingCommander;
         private int overstretchSinceTick = NotOverstretched;
         private bool understrength;
+        private int replacementDueTick = NotScheduled;
+        private Quest pendingReplacement;
+        private int nextRecruitTick = NotScheduled;
 
         public static CommandState Current => PMCGameComponent.Instance?.Command;
 
@@ -113,6 +117,9 @@ namespace PMC
             understrength = Overstretched && now >= overstretchSinceTick + GraceTicks;
             if (understrength && !was && Verse.Current.ProgramState == ProgramState.Playing)
                 Find.LetterStack.ReceiveLetter("PMC_UnderstrengthLabel".Translate(), "PMC_UnderstrengthText".Translate(), LetterDefOf.NegativeEvent);
+
+            UpdateReplacementOfficer(now);
+            UpdateRecruits(now);
         }
 
         private static void OnActingCommanderChanged(Pawn previous, Pawn now)
@@ -127,6 +134,73 @@ namespace PMC
             }
             PMCMod.Debug($"acting commander: {previous?.LabelShort ?? "none"} -> {now?.LabelShort ?? "none"}");
         }
+
+        // ---------------- replacements ----------------
+
+        /// <summary>When HQ will offer a replacement officer, or NotScheduled.</summary>
+        public int ReplacementDueTick => replacementDueTick;
+
+        public Quest PendingReplacement => pendingReplacement;
+
+        /// <summary>
+        /// With no officer on duty, HQ is guaranteed to offer a replacement within the window. Letting the offer lapse
+        /// costs standing, and HQ tries again. While understrength with officers present, HQ may offer one anyway.
+        /// </summary>
+        private void UpdateReplacementOfficer(int now)
+        {
+            if (pendingReplacement != null)
+            {
+                switch (pendingReplacement.State)
+                {
+                    case QuestState.NotYetAccepted:
+                    case QuestState.Ongoing:
+                        return;
+                    case QuestState.EndedOfferExpired:
+                        Standing.Penalize(Tuning.penaltyRefusedReplacement, "PMC_StandingReason_RefusedOfficer");
+                        break;
+                }
+                pendingReplacement = null;
+            }
+
+            if (AnyOfficerOnDuty())
+            {
+                replacementDueTick = NotScheduled;
+                float chance = Tuning.understrengthOfficerChancePerDay * PMCGameComponent.SweepInterval / GenDate.TicksPerDay;
+                if (understrength && Rand.Chance(chance))
+                    pendingReplacement = Replacements.OfferReplacementOfficer();
+                return;
+            }
+            if (replacementDueTick == NotScheduled)
+            {
+                replacementDueTick = now + (int)(Tuning.replacementOfficerWindowDays.RandomInRange * GenDate.TicksPerDay);
+                return;
+            }
+            if (now < replacementDueTick)
+                return;
+            pendingReplacement = Replacements.OfferReplacementOfficer();
+            // If the offer could not be made, try again in a few hours rather than breaking the guarantee.
+            replacementDueTick = pendingReplacement != null ? NotScheduled : now + GenDate.TicksPerHour * 6;
+        }
+
+        /// <summary>While the unit has free slots and good standing, HQ now and then sends raw recruits to fill them.</summary>
+        private void UpdateRecruits(int now)
+        {
+            if (nextRecruitTick == NotScheduled)
+            {
+                nextRecruitTick = now + (int)(Tuning.recruitIntervalDays.RandomInRange * GenDate.TicksPerDay);
+                return;
+            }
+            if (now < nextRecruitTick)
+                return;
+            nextRecruitTick = now + (int)(Tuning.recruitIntervalDays.RandomInRange * GenDate.TicksPerDay);
+            int free = Capacity.Free();
+            bool commanded = AnyOfficerOnDuty() || ActingCommander != null;
+            if (free > 0 && commanded && Standing.Value >= Tuning.recruitMinStanding)
+                Replacements.SendRecruits(System.Math.Min(free, Tuning.recruitMaxPerDelivery));
+        }
+
+        /// <summary>Makes the guaranteed replacement offer due now (tests, debug).</summary>
+        public void ForceReplacementDue() => replacementDueTick = Find.TickManager.TicksGame;
 
         /// <summary>Moves the overstretch start back (tests, debug).</summary>
         public void BackdateOverstretch(int ticks)
@@ -146,6 +220,9 @@ namespace PMC
             Scribe_References.Look(ref actingCommander, "actingCommander");
             Scribe_Values.Look(ref overstretchSinceTick, "overstretchSinceTick", NotOverstretched);
             Scribe_Values.Look(ref understrength, "understrength");
+            Scribe_Values.Look(ref replacementDueTick, "replacementDueTick", NotScheduled);
+            Scribe_References.Look(ref pendingReplacement, "pendingReplacement");
+            Scribe_Values.Look(ref nextRecruitTick, "nextRecruitTick", NotScheduled);
         }
     }
 }
