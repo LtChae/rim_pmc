@@ -66,3 +66,7 @@ CE generates ammo for pawns automatically from `CombatExtended.LoadoutProperties
 ## Testing
 
 Enable CE plus our mod, start a dev quicktest, spawn the gun (Debug actions → Spawn thing), give it to a colonist, and fire at a target dummy. Check Player.log for `[CE]` warnings about unpatched weapons. CE's in-game "Ammo" tab should list the ammo.
+
+## Gotcha: detecting CE in C# (`_steam` suffix)
+
+When both a local copy (`RimWorld\Mods\...`) and a workshop copy of a mod are installed, the active one can get the package id `ceteam.combatextended_steam`. `ModsConfig.IsActive("CETeam.CombatExtended")` then returns **false**. Use `ModLister.AnyModActiveNoSuffix(new[] { "CETeam.CombatExtended" })` instead; vanilla `LoadFolders.xml` `IfModActive` already ignores the suffix. Verified on this machine 2026-10-16.

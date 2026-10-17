@@ -95,9 +95,17 @@ namespace PMC
                 thing.stackCount = System.Math.Min(count, line.thing.stackLimit);
                 thing.TryGetComp<CompQuality>()?.SetQuality(QualityCategory.Normal, ArtGenerationContext.Outsider);
                 CompIssued.MarkIssued(thing);
+                DyeUniform(thing);
                 count -= thing.stackCount;
                 into.Add(thing);
             }
+        }
+
+        /// <summary>Gives issued apparel the unit's uniform color, where the apparel can be colored at all.</summary>
+        public static void DyeUniform(Thing thing)
+        {
+            if (thing is Apparel && thing.TryGetComp<CompColorable>() != null)
+                thing.SetColor(Entitlement.Def.uniformColor, reportFailure: false);
         }
 
         /// <summary>Issued items already held by the unit on this map: on the ground, worn, equipped and carried.</summary>

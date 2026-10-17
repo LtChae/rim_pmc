@@ -47,7 +47,10 @@ namespace PMC
             foreach (Thing thing in map.listerThings.AllThings.ToList())
             {
                 if (supplied.Contains(thing.def))
+                {
                     CompIssued.MarkIssued(thing);
+                    SupplyDrops.DyeUniform(thing);
+                }
             }
             foreach (Pawn pawn in colonists)
             {

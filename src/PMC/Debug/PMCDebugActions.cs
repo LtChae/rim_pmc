@@ -60,6 +60,13 @@ namespace PMC
         [DebugAction(Category, "Run self-test (changes this colony!)", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void SelfTest() => PMCSelfTest.Run(saveAndReload: false);
 
+        [DebugAction(Category, "Offer contract now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void OfferContract()
+        {
+            if (Contracts.TryOffer() == null)
+                Messages.Message("no contract could be generated right now (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
+        }
+
         [DebugAction(Category, "Supply drop now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void SupplyDropNow()
         {

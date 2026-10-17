@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Verse;
 
 namespace PMC
@@ -25,6 +26,8 @@ namespace PMC
                 count++;
             }
             PMCMod.Debug($"issued marker added to {count} defs");
+            Log.Message("[PMC] supply entitlement: " + string.Join(", ", Entitlement.Lines.Select(l => $"{l.thing.defName} x{l.perMember}")) +
+                        (Entitlement.CombatExtendedActive ? " (Combat Extended active)" : ""));
         }
 
         private static bool CanBeIssued(ThingDef def, HashSet<ThingDef> supplied)

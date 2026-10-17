@@ -45,7 +45,7 @@
   <PreceptDef>
     <defName>PMC_Enlistment</defName>
     <label>enlistment ceremony</label>
-    <description>An officer swears a camp follower into the unit at the colors. The recruit signs on as a private. A well-attended ceremony led by a persuasive officer leaves the recruit proud to serve.</description>
+    <description>An officer swears camp followers into the unit at the colors, one free command slot per recruit. Recruits sign on as privates. A well-attended ceremony led by a persuasive officer leaves them proud to serve.</description>
     <issue>Ritual</issue>
     <preceptClass>Precept_Ritual</preceptClass>
     <visible>false</visible>
@@ -76,7 +76,7 @@
     <defName>PMC_Enlistment</defName>
     <durationTicks>3000</durationTicks>
     <letterTitle>Enlistment ceremony</letterTitle>
-    <letterText>{OFFICER_labelShort} is swearing {CANDIDATE_labelShort} into the unit.</letterText>
+    <letterText>{OFFICER_labelShort} is swearing new recruits into the unit.</letterText>
     <spectatorsLabel>Witnesses</spectatorsLabel>
     <spectatorGerund>witness</spectatorGerund>
     <roles>
@@ -96,7 +96,7 @@
         <missingDesc>a camp follower to enlist</missingDesc>
         <id>candidate</id>
         <required>true</required>
-        <maxCount>1</maxCount>
+        <maxCount>10</maxCount>
         <countsAsParticipant>false</countsAsParticipant>
         <allowChild>false</allowChild>
         <mustBeAbleToReachTarget>true</mustBeAbleToReachTarget>
@@ -160,7 +160,7 @@
 
   <RitualOutcomeEffectDef>
     <defName>PMC_Enlistment</defName>
-    <description>The recruit becomes a private of the unit. Ceremony quality decides how the recruit feels about it.</description>
+    <description>Each recruit becomes a private of the unit, while command slots last. Ceremony quality decides how the recruits feel about it.</description>
     <workerClass>PMC.RitualOutcomeEffectWorker_Enlist</workerClass>
     <allowAttachableOutcome>false</allowAttachableOutcome>
     <givesDevelopmentPoints>false</givesDevelopmentPoints>
@@ -196,13 +196,13 @@
         <label>Perfunctory</label>
         <chance>0.4</chance>
         <positivityIndex>-1</positivityIndex>
-        <description>The {0} was a hurried affair. The recruit signed the papers and not much more.</description>
+        <description>The {0} was a hurried affair. The recruits signed the papers and not much more.</description>
       </li>
       <li>
         <label>Stirring</label>
         <chance>0.6</chance>
         <positivityIndex>1</positivityIndex>
-        <description>The {0} went well. The recruit stood a little taller when it was done.</description>
+        <description>The {0} went well. The recruits stood a little taller when it was done.</description>
       </li>
     </outcomeChances>
   </RitualOutcomeEffectDef>

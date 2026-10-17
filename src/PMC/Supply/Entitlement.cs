@@ -16,7 +16,11 @@ namespace PMC
 
         public static SupplyEntitlementDef Def => PMC_DefOf.PMC_StandardEntitlement;
 
-        public static bool CombatExtendedActive => ModsConfig.IsActive(CombatExtendedPackageId);
+        /// <summary>
+        /// Suffix-tolerant: with both a local and a workshop copy installed, the active one is "..._steam",
+        /// which ModsConfig.IsActive does not match.
+        /// </summary>
+        public static bool CombatExtendedActive => ModLister.AnyModActiveNoSuffix(new[] { CombatExtendedPackageId });
 
         /// <summary>Every line HQ supplies, per member.</summary>
         public static List<SupplyEntry> Lines

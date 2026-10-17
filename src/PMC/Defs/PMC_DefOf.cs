@@ -11,6 +11,9 @@ namespace PMC
         public static RoyalTitleDef PMC_Private;
         public static RoyalTitleDef PMC_SergeantMajor;
         public static RoyalTitleDef PMC_SecondLieutenant;
+        public static RoyalTitleDef PMC_Colonel;
+
+        public static ContractPoolDef PMC_Contracts;
 
         public static ThingDef PMC_Ration;
         public static ThingDef PMC_Flagpole;

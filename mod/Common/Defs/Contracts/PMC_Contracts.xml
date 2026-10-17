@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    First contracts: vanilla quest scripts offered with the company's leader as asker, so they come from the PMC
+    and pay Performance. Purpose-built Patrol / Hold Position / Defend the FOB contracts replace or join these later.
+  -->
+  <PMC.ContractPoolDef>
+    <defName>PMC_Contracts</defName>
+    <intervalDays>4~7</intervalDays>
+    <firstOfferDays>1.5</firstOfferDays>
+    <contracts>
+      <!-- Assault: destroy a hostile camp -->
+      <li>
+        <quest>OpportunitySite_BanditCamp</quest>
+        <weight>1</weight>
+      </li>
+      <!-- Defend the FOB: survive an announced attack for a reward -->
+      <li>
+        <quest>ThreatReward_Raid_MiscReward</quest>
+        <weight>1</weight>
+      </li>
+      <!-- Deployment: lend members to HQ for some days -->
+      <li>
+        <quest>PawnLend</quest>
+        <weight>0.6</weight>
+        <minMembers>3</minMembers>
+      </li>
+      <!-- Recovery: secure a cache before others do -->
+      <li>
+        <quest>OpportunitySite_ItemStash</quest>
+        <weight>0.5</weight>
+      </li>
+    </contracts>
+  </PMC.ContractPoolDef>
+
+</Defs>

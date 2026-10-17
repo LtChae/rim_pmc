@@ -246,6 +246,29 @@ namespace PMC
                 Check(issuedVest != null && !follower.outfits.CurrentApparelPolicy.filter.Allows(issuedVest), "follower apparel policy refuses issued kit");
             }
 
+            Thing issuedShirt = map.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("Apparel_CollarShirt")).FirstOrDefault(CompIssued.IsIssued);
+            Check(issuedShirt != null && issuedShirt.DrawColor.IndistinguishableFrom(Entitlement.Def.uniformColor), "issued uniform is dyed the unit color");
+            bool ceLoaded = HarmonyLib.AccessTools.TypeByName("CombatExtended.CompProperties_AmmoUser") != null;
+            Check(Entitlement.CombatExtendedActive == ceLoaded, $"CE detection matches CE's assembly being loaded ({ceLoaded})");
+            if (Entitlement.CombatExtendedActive)
+            {
+                ThingDef ammo = Entitlement.CEAmmoFor(DefDatabase<ThingDef>.GetNamed("Gun_AssaultRifle"));
+                Check(ammo != null, $"CE: issued rifle resolves to ammo ({ammo?.defName ?? "none"})");
+                stock.TryGetValue(ammo ?? PMC_DefOf.PMC_Ration, out int rounds);
+                Check(ammo != null && rounds >= 300, $"CE: ammo dropped for 2 members ({rounds} rounds)");
+            }
+
+            // ---- contracts ----
+            Quest contract = Contracts.TryOffer(sendLetter: false);
+            Check(contract != null, $"a PMC contract can be offered ({contract?.root?.defName ?? "none"})");
+            Check(Membership.RankOf(pmc.leader) == PMC_DefOf.PMC_Colonel, "company leader holds the top rank");
+            if (contract != null)
+            {
+                Check(!QuestUtility.CanPawnAcceptQuest(follower, contract) || !Patch_QuestUtility_CanPawnAcceptQuest.PaysPerformanceToAccepter(contract),
+                    "contract paying Performance is closed to followers");
+                contract.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+            }
+
             // ---- automatic discharges ----
             soldier.guest.SetGuestStatus(player, GuestStatus.Slave);
             Check(Membership.RankOf(soldier) == null, "enslaved member is discharged");

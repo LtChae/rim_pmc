@@ -21,7 +21,7 @@ namespace PMC
         }
     }
 
-    /// <summary>A camp follower about to sign on. Needs a free command slot.</summary>
+    /// <summary>A camp follower about to sign on. Every recruit in the ceremony needs a free command slot.</summary>
     public class RitualRole_EnlistCandidate : RitualRoleColonist
     {
         public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selectedTarget, LordJob_Ritual ritual = null,
@@ -39,7 +39,16 @@ namespace PMC
                     reason = canEnlist.Reason;
                 return false;
             }
-            if (!Capacity.HasFreeSlot())
+            int otherRecruits = 0;
+            if (assignments != null)
+            {
+                foreach (Pawn other in assignments.AssignedPawns(id))
+                {
+                    if (other != p)
+                        otherRecruits++;
+                }
+            }
+            if (Capacity.Free() <= otherRecruits)
             {
                 if (!skipReason)
                     reason = "PMC_RitualRole_NoFreeSlot".Translate();

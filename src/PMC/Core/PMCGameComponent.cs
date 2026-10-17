@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using RimWorld;
 using Verse;
 
@@ -13,6 +14,7 @@ namespace PMC
         private Dictionary<Pawn, MemberStatus> appliedPolicyStatus = new Dictionary<Pawn, MemberStatus>();
         private HashSet<Pawn> announcedEligible = new HashSet<Pawn>();
         private int nextSupplyTick;
+        private int nextContractTick;
         private FoodPolicy followerFoodPolicy;
         private ApparelPolicy followerApparelPolicy;
 
@@ -56,6 +58,15 @@ namespace PMC
             {
                 nextSupplyTick = now + SupplyIntervalTicks;
                 SupplyDrops.DeliverAll();
+            }
+
+            if (nextContractTick <= 0)
+                nextContractTick = now + (int)(Contracts.Pool.firstOfferDays * GenDate.TicksPerDay);
+            else if (now >= nextContractTick)
+            {
+                nextContractTick = now + (int)(Contracts.Pool.intervalDays.RandomInRange * GenDate.TicksPerDay);
+                if (PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.Any(Membership.IsMember))
+                    Contracts.TryOffer();
             }
         }
 
@@ -192,6 +203,7 @@ namespace PMC
             Scribe_Collections.Look(ref appliedPolicyStatus, "appliedPolicyStatus", LookMode.Reference, LookMode.Value, ref tmpStatusPawns, ref tmpStatuses);
             Scribe_Collections.Look(ref announcedEligible, "announcedEligible", LookMode.Reference);
             Scribe_Values.Look(ref nextSupplyTick, "nextSupplyTick");
+            Scribe_Values.Look(ref nextContractTick, "nextContractTick");
             Scribe_References.Look(ref followerFoodPolicy, "followerFoodPolicy");
             Scribe_References.Look(ref followerApparelPolicy, "followerApparelPolicy");
 
