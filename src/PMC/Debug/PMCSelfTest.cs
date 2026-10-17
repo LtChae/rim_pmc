@@ -26,6 +26,7 @@ namespace PMC
         private static string tableId;
         private const float SavedTarget = 0.42f;
         private const float SavedLevel = 0.33f;
+        private const int SavedStanding = 80;
 
         public static bool RequestedByEnvironment => Environment.GetEnvironmentVariable("PMC_SELFTEST") == "1";
 
@@ -84,7 +85,8 @@ namespace PMC
         private static void CheckAfterLoad()
         {
             Faction pmc = PMCFaction.Faction;
-            Check(pmc != null && pmc.GoodwillWith(Faction.OfPlayer) == 100, "after load: company still allied at 100");
+            Check(pmc != null && Standing.Value == SavedStanding && pmc.RelationKindWith(Faction.OfPlayer) == FactionRelationKind.Ally,
+                $"after load: standing kept and company still allied ({Standing.Value})");
             Pawn officer = FindPawn(officerId);
             Check(officer != null && Membership.RankOf(officer) == PMC_DefOf.PMC_SecondLieutenant, "after load: officer rank persisted");
             Pawn discharged = FindPawn(dischargedId);
@@ -151,8 +153,19 @@ namespace PMC
                 return;
             Faction player = Faction.OfPlayer;
             Check(pmc.GoodwillWith(player) == 100 && pmc.RelationKindWith(player) == FactionRelationKind.Ally, "company starts allied at 100");
+            // ---- standing (goodwill) ----
+            CommandDef tuning = PMC_DefOf.PMC_Command;
+            Check(UnityEngine.Mathf.Approximately(Standing.SupplyFactor, 1f), "full standing gives full supply");
             pmc.TryAffectGoodwillWith(player, -50, canSendMessage: false, canSendHostilityLetter: false);
-            Check(pmc.GoodwillWith(player) == 100, "goodwill with the company holds at 100 after a -50 hit");
+            Check(Standing.Value == 50 && pmc.RelationKindWith(player) == FactionRelationKind.Ally, $"a -50 hit lowers standing to 50 ({Standing.Value})");
+            pmc.TryAffectGoodwillWith(player, -500, canSendMessage: false, canSendHostilityLetter: false);
+            Check(Standing.Value == tuning.standingFloor && pmc.RelationKindWith(player) == FactionRelationKind.Ally && player.RelationKindWith(pmc) == FactionRelationKind.Ally,
+                $"standing stops at the floor and the company stays an ally ({Standing.Value}, {pmc.RelationKindWith(player)})");
+            Check(Standing.SupplyFactor < 0.55f, $"low standing thins supply ({Standing.SupplyFactor:0.00})");
+            Standing.Penalize(5, null);
+            Check(Standing.Value == tuning.standingFloor, "penalties respect the floor");
+            Standing.Set(100);
+            Check(Standing.Value == 100, "standing restored for the rest of the test");
             Check(pmc.def.RoyalTitlesAwardableInSeniorityOrderForReading.Count == 9, "ladder has 9 awardable ranks");
 
             Map map = Find.AnyPlayerHomeMap;
@@ -282,6 +295,7 @@ namespace PMC
                 contract.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
             }
 
+            RunCommand(officer, soldier, map);
             RunTraining(officer, soldier, follower, flagpole, map);
 
             // ---- automatic discharges ----
@@ -295,6 +309,62 @@ namespace PMC
             comp.RefreshPolicies(follower);
             officerId = officer.ThingID;
             dischargedId = follower.ThingID;
+            Standing.Set(SavedStanding);
+        }
+
+        /// <summary>Expects officer = 2Lt, soldier = Private, no other members and no active plans. Leaves them that way.</summary>
+        private static void RunCommand(Pawn officer, Pawn soldier, Map map)
+        {
+            CommandDef tuning = PMC_DefOf.PMC_Command;
+            CommandState command = PMCGameComponent.Instance.Command;
+
+            // ---- Social bonus ----
+            SkillRecord social = officer.skills?.GetSkill(SkillDefOf.Social);
+            if (social != null)
+            {
+                int savedSocial = social.Level;
+                social.Level = tuning.socialBonusThreshold;
+                int withBonus = Capacity.CommandPoints(officer);
+                social.Level = 0;
+                int without = Capacity.CommandPoints(officer);
+                social.Level = savedSocial;
+                Check(withBonus == 3 + tuning.socialBonusPoints && without == 3, $"a sociable officer commands more ({without} to {withBonus})");
+            }
+
+            // ---- acting commander ----
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Corporal);
+            MembershipActions.SetRank(officer, null);
+            command.Update();
+            Check(command.ActingCommander == soldier && soldier.health.hediffSet.HasHediff(PMC_DefOf.PMC_ActingCommander),
+                $"with no officers the senior NCO takes acting command ({command.ActingCommander?.LabelShort ?? "none"})");
+            Check(Capacity.Total() == tuning.actingCommanderPoints && Capacity.Used() == 0,
+                $"acting commander provides slots and uses none ({Capacity.Used()}/{Capacity.Total()})");
+            var paradeOfficer = new RitualRole_PMCOfficer { id = "officer", allowActingCommander = true };
+            var enlistOfficer = new RitualRole_PMCOfficer { id = "officer" };
+            Check(paradeOfficer.AppliesToPawn(soldier, out _, soldier) && !enlistOfficer.AppliesToPawn(soldier, out _, soldier),
+                "acting commander presides over parades only");
+            Check(!command.Overstretched, "acting command keeps the unit from overstretch");
+
+            // ---- overstretch ----
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Private);
+            command.Update();
+            Check(command.ActingCommander == null && command.Overstretched && !command.Understrength,
+                $"a private does not take acting command; the unit is overstretched ({Capacity.Used()}/{Capacity.Total()})");
+            command.BackdateOverstretch((int)(tuning.overstretchGraceDays * GenDate.TicksPerDay) + 1);
+            command.Update();
+            Check(command.Understrength, "overstretch past the grace period is understrength");
+            Check(UnityEngine.Mathf.Approximately(DrillRules.DrainFactor(soldier), tuning.understrengthDrillDrainFactor)
+                && UnityEngine.Mathf.Approximately(CommandState.PlanFactor, tuning.understrengthPlanFactor),
+                $"understrength speeds Drill drain and weakens plans ({DrillRules.DrainFactor(soldier):0.00}, {CommandState.PlanFactor:0.00})");
+            Check(PMC_DefOf.PMC_CommandUnderstrength.Worker.CurrentState(soldier).Active, "understrength unsettles members");
+            Check(new Alert_CommandUnderstrength().GetReport().active, "understrength alert shows");
+            int counted = SupplyDrops.Headcount(new List<Map> { map })[map];
+            Check(counted == 0, $"HQ does not supply soldiers beyond capacity ({counted} counted)");
+
+            MembershipActions.SetRank(officer, PMC_DefOf.PMC_SecondLieutenant);
+            command.Update();
+            Check(!command.Overstretched && !command.Understrength && UnityEngine.Mathf.Approximately(DrillRules.DrainFactor(soldier), 1f),
+                "restoring an officer ends understrength");
         }
 
         private static void RunTraining(Pawn officer, Pawn soldier, Pawn follower, Thing flagpole, Map map)

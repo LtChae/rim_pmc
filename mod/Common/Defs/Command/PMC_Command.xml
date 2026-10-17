@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Chain-of-command tuning. All numbers are placeholders until playtesting. -->
+  <PMC.CommandDef>
+    <defName>PMC_Command</defName>
+    <label>chain of command</label>
+
+    <socialBonusThreshold>12</socialBonusThreshold>
+    <socialBonusPoints>1</socialBonusPoints>
+    <actingCommanderPoints>2</actingCommanderPoints>
+    <actingCommanderMinRank>PMC_Corporal</actingCommanderMinRank>
+
+    <overstretchGraceDays>2</overstretchGraceDays>
+    <understrengthDrillDrainFactor>1.5</understrengthDrillDrainFactor>
+    <understrengthPlanFactor>0.75</understrengthPlanFactor>
+
+    <standingFloor>1</standingFloor>
+    <fullSupplyStanding>75</fullSupplyStanding>
+    <minSupplyFactor>0.5</minSupplyFactor>
+    <penaltyRefusedReplacement>10</penaltyRefusedReplacement>
+    <penaltyVisitorLost>15</penaltyVisitorLost>
+    <penaltyEscortLost>5</penaltyEscortLost>
+
+    <replacementOfficerWindowDays>2~5</replacementOfficerWindowDays>
+    <replacementOfficerExpiryDays>3</replacementOfficerExpiryDays>
+    <understrengthOfficerChancePerDay>0.1</understrengthOfficerChancePerDay>
+    <recruitIntervalDays>10~15</recruitIntervalDays>
+    <recruitMinStanding>50</recruitMinStanding>
+    <recruitMaxPerDelivery>2</recruitMaxPerDelivery>
+    <recruitMaxCombatSkill>6</recruitMaxCombatSkill>
+
+    <commissionMinRank>PMC_Sergeant</commissionMinRank>
+    <commissionMinIntellectual>6</commissionMinIntellectual>
+    <commissionMinSocial>6</commissionMinSocial>
+
+    <boardWaitDays>2</boardWaitDays>
+    <boardCooldownDays>10</boardCooldownDays>
+    <boardArrivalDelayDays>0.5~1</boardArrivalDelayDays>
+    <boardEscortCount>3</boardEscortCount>
+  </PMC.CommandDef>
+
+</Defs>

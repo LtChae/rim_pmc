@@ -35,3 +35,5 @@ this.FailOnDespawnedNullOrForbidden(TargetIndex.A);
 work.defaultCompleteMode = ToilCompleteMode.Never;
 yield return Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.OnCell);
 yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.InteractionCell);
+# Phase 3: vanilla override signature every situational ThoughtWorker must declare.
+protected override ThoughtState CurrentStateInternal(Pawn p)

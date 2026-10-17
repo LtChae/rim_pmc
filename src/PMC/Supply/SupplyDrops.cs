@@ -11,8 +11,8 @@ namespace PMC
     /// </summary>
     public static class SupplyDrops
     {
-        /// <summary>Scales every shortfall. Phase 4 ties this to the unit's standing; fixed for now.</summary>
-        public static float StandingFactor => 1f;
+        /// <summary>Scales every shortfall by the unit's standing with HQ.</summary>
+        public static float StandingFactor => Standing.SupplyFactor;
 
         /// <summary>Delivers to every player home map that has a beacon. Returns the number of items dropped.</summary>
         public static int DeliverAll(bool sendLetter = true, bool instant = false)
@@ -21,24 +21,35 @@ namespace PMC
             if (beaconMaps.Count == 0)
                 return 0;
 
-            // Members are counted where they are; anyone off-map (caravans, deployments) counts for the first beacon map.
+            Dictionary<Map, int> headcount = Headcount(beaconMaps);
+            int total = 0;
+            foreach (Map map in beaconMaps)
+                total += Deliver(map, headcount[map], sendLetter, instant);
+            return total;
+        }
+
+        /// <summary>
+        /// Members HQ supplies, per beacon map. Members are counted where they are; anyone off-map (caravans,
+        /// deployments) counts for the first beacon map. An understrength command gets no coverage for soldiers beyond its capacity.
+        /// </summary>
+        public static Dictionary<Map, int> Headcount(List<Map> beaconMaps)
+        {
             var headcount = new Dictionary<Map, int>();
             foreach (Map map in beaconMaps)
                 headcount[map] = 0;
+            int soldierAllowance = CommandState.Current?.Understrength == true ? Capacity.Total() : int.MaxValue;
             foreach (Pawn pawn in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction)
             {
                 if (!Membership.CountsTowardCapacity(pawn))
+                    continue;
+                if (Membership.IsSoldier(pawn) && !CommandState.IsActingCommander(pawn) && soldierAllowance-- <= 0)
                     continue;
                 Map map = pawn.MapHeld;
                 if (map == null || !headcount.ContainsKey(map))
                     map = beaconMaps[0];
                 headcount[map]++;
             }
-
-            int total = 0;
-            foreach (Map map in beaconMaps)
-                total += Deliver(map, headcount[map], sendLetter, instant);
-            return total;
+            return headcount;
         }
 
         public static Building Beacon(Map map)

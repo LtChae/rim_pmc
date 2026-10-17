@@ -3,15 +3,17 @@ using Verse;
 
 namespace PMC
 {
-    /// <summary>The presiding officer of a unit ritual.</summary>
+    /// <summary>The presiding officer of a unit ritual. The acting commander may preside only where the ritual allows it.</summary>
     public class RitualRole_PMCOfficer : RitualRoleColonist
     {
+        public bool allowActingCommander;
+
         public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selectedTarget, LordJob_Ritual ritual = null,
             RitualRoleAssignments assignments = null, Precept_Ritual precept = null, bool skipReason = false)
         {
             if (!base.AppliesToPawn(p, out reason, selectedTarget, ritual, assignments, precept, skipReason))
                 return false;
-            if (!Membership.IsOfficer(p))
+            if (!Membership.IsOfficer(p) && !(allowActingCommander && CommandState.IsActingCommander(p)))
             {
                 if (!skipReason)
                     reason = "PMC_RitualRole_MustBeOfficer".Translate(p.Named("PAWN"));

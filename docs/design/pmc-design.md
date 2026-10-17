@@ -1,3 +1,6 @@
+| 2026-10-17 | Standing is the company's goodwill with the player, floored at 1 (vanilla breaks an alliance at 0). It is set to 100 only for a new game, never on load. All phase-3 tuning lives in `CommandDef PMC_Command` |
+| 2026-10-17 | Acting commander: the most senior soldier at Corporal or above, Social breaking ties, while no officer is on duty. Provides 2 slots, uses none, may preside over promotion parades only. Shown as a marker hediff |
+| 2026-10-17 | Overstretch: grace of 2 days, then understrength (excess soldiers unsupplied, Drill drain x1.5, plans x0.75, -4 mood, alert). Officers with Social 12+ give +1 command point |
 # PMC Unit — Design
 
 Status: **phase 1 (Foundation) implemented** (2026-10-16). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
@@ -137,7 +140,7 @@ Use the existing `RoyalTitleDef` fields:
 - **Entitlement, not shipments.** HQ computes an authorized stock from unit headcount: rations, uniforms, basic weapons and armor. On a schedule, it drop-pods **only the shortfall** to a supply drop beacon. This prevents flooding.
 - **Equipment accountability.** Dropping only the shortfall doesn't stop the unit selling supplies, because every sale creates a new shortfall. All issued items are ordinary defs carrying an "issued" marker (comp). Any issued item that leaves the unit other than through normal use is charged against standing: sold, gifted, or abandoned on another map. Eating, wear-out and destruction in combat count as normal use. Exact rules to tune.
 - **Rations** keep the unit fed but give a mild repeated-meal mood debuff. That gives a unit a morale reason to farm without being forced to.
-- **Standing modifies supply.** A unit with a good record gets full and timely drops. Failed contracts make deliveries thinner or late.
+- **Standing modifies supply.** Standing is the company's goodwill with the player. A unit with a good record gets full and timely drops. Failed contracts, harming company people and HQ penalties lower it, and deliveries become thinner and later (`PMC_Command`: half supply at 0, full at 75). Standing never falls below 1, so the alliance never breaks.
 - **Combat Extended:** when CE is active, ammo for the issued weapons is part of the entitlement. Without it, issued CE guns are useless.
 
 ## Support permits
@@ -286,3 +289,6 @@ The PMC is the quest giver:
 | 2026-10-16 | The Drill target slider is a `Gizmo_Slider` yielded by a HediffComp on the Drill hediff, so no Pawn.GetGizmos patch is needed |
 | 2026-10-16 | Drill activities simulate training: the firing range fires no projectiles, so no ammo is used under CE |
 | 2026-10-16 | After any Drill gain the level holds for 24 in-game hours before it fades, so members at target don't return to drill after every lost percent |
+| 2026-10-17 | Standing is the company's goodwill with the player, floored at 1 (vanilla breaks an alliance at 0). It is set to 100 only for a new game, never on load. All phase-3 tuning lives in `CommandDef PMC_Command` |
+| 2026-10-17 | Acting commander: the most senior soldier at Corporal or above (Social breaks ties) while no officer is on duty. Provides 2 slots, uses none, and may preside over promotion parades only. Shown as a marker hediff |
+| 2026-10-17 | Overstretch: 2 days' grace, then understrength (excess soldiers unsupplied, Drill drain x1.5, plans x0.75, -4 mood, alert). Officers with Social 12+ give +1 command point |

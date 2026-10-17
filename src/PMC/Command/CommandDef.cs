@@ -1,0 +1,75 @@
+using System.Collections.Generic;
+using RimWorld;
+using Verse;
+
+namespace PMC
+{
+    /// <summary>Tuning for the chain of command: capacity, overstretch, standing, replacements and the promotion board.</summary>
+    public class CommandDef : Def
+    {
+        // ---- capacity ----
+        /// <summary>Officers with at least this Social skill provide extra command points.</summary>
+        public int socialBonusThreshold = 12;
+        public int socialBonusPoints = 1;
+
+        /// <summary>Command points of an acting commander (the senior NCO while the unit has no officers).</summary>
+        public int actingCommanderPoints = 2;
+
+        /// <summary>Lowest enlisted rank that can stand in as acting commander.</summary>
+        public RoyalTitleDef actingCommanderMinRank;
+
+        // ---- overstretch ----
+        public float overstretchGraceDays = 2f;
+        public float understrengthDrillDrainFactor = 1.5f;
+        public float understrengthPlanFactor = 0.75f;
+
+        // ---- standing (the company's goodwill with the player) ----
+        /// <summary>Standing never drops below this, so the company stays an ally (vanilla breaks an alliance at 0).</summary>
+        public int standingFloor = 1;
+
+        /// <summary>Standing at or above this gets full supply; at 0 supply runs at minSupplyFactor.</summary>
+        public int fullSupplyStanding = 75;
+        public float minSupplyFactor = 0.5f;
+
+        public int penaltyRefusedReplacement = 10;
+        public int penaltyVisitorLost = 15;
+        public int penaltyEscortLost = 5;
+
+        // ---- replacements ----
+        public FloatRange replacementOfficerWindowDays = new FloatRange(2f, 5f);
+        public float replacementOfficerExpiryDays = 3f;
+
+        /// <summary>While understrength with officers present, the chance per day that HQ offers another officer.</summary>
+        public float understrengthOfficerChancePerDay = 0.1f;
+
+        public FloatRange recruitIntervalDays = new FloatRange(10f, 15f);
+        public int recruitMinStanding = 50;
+        public int recruitMaxPerDelivery = 2;
+
+        /// <summary>Recruits arrive with combat skills no higher than this.</summary>
+        public int recruitMaxCombatSkill = 6;
+
+        // ---- commissions ----
+        public RoyalTitleDef commissionMinRank;
+        public int commissionMinIntellectual = 6;
+        public int commissionMinSocial = 6;
+
+        // ---- promotion board ----
+        public float boardWaitDays = 2f;
+        public float boardCooldownDays = 10f;
+        public FloatRange boardArrivalDelayDays = new FloatRange(0.5f, 1f);
+        public int boardEscortCount = 3;
+
+        public override IEnumerable<string> ConfigErrors()
+        {
+            foreach (string error in base.ConfigErrors())
+                yield return error;
+            if (actingCommanderMinRank == null)
+                yield return "actingCommanderMinRank is not set";
+            if (commissionMinRank == null)
+                yield return "commissionMinRank is not set";
+            if (standingFloor < 1)
+                yield return "standingFloor below 1 would let the alliance break";
+        }
+    }
+}

@@ -78,4 +78,16 @@
   <PMC_AlertPlanReviewOverdueLine>{PLAN} ({PAWN}, strength {STRENGTH})</PMC_AlertPlanReviewOverdueLine>
   <PMC_PlanActiveLine>{PLAN}: {PAWN}, strength {STRENGTH}, {REVIEW}</PMC_PlanActiveLine>
 
+  <!-- Command -->
+  <PMC_StandingLost>Standing with HQ fell ({REASON}): {BEFORE} to {AFTER}.</PMC_StandingLost>
+  <PMC_UnderstrengthLabel>Command understrength</PMC_UnderstrengthLabel>
+  <PMC_UnderstrengthText>The unit has had more soldiers than its officers can command for too long. Until the command is back to strength, HQ will not supply the excess, Drill fades faster, plans are weaker and the troops are unsettled.\n\nPromote or commission officers, or wait for HQ to send a replacement.</PMC_UnderstrengthText>
+  <PMC_ActingCommanderLabel>Acting commander</PMC_ActingCommanderLabel>
+  <PMC_ActingCommanderText>With no officer on duty, {PAWN_labelShort} has taken acting command of the unit. {PAWN_pronoun} provides {POINTS} command slots and can lead promotion parades, but cannot swear in recruits or commission officers.\n\nHQ will send a replacement officer.</PMC_ActingCommanderText>
+  <PMC_AlertOverstretched>Command overstretched</PMC_AlertOverstretched>
+  <PMC_AlertUnderstrength>Command understrength</PMC_AlertUnderstrength>
+  <PMC_AlertCommandCounts>{USED} soldiers for {TOTAL} command slots.</PMC_AlertCommandCounts>
+  <PMC_AlertOverstretchedDesc>{COUNTS}\n\nThe unit has lost command capacity. If it is not restored within {LEFT}, the command becomes understrength.</PMC_AlertOverstretchedDesc>
+  <PMC_AlertUnderstrengthDesc>{COUNTS}\n\nWhile the command is understrength:\n  - HQ does not supply soldiers beyond capacity\n  - Drill fades at {DRAIN} of the normal rate\n  - plans work at {PLANS} strength\n  - unit members are unsettled</PMC_AlertUnderstrengthDesc>
+
 </LanguageData>

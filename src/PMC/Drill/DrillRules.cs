@@ -23,10 +23,10 @@ namespace PMC
             return factor;
         }
 
-        /// <summary>Multiplier on Drill drain. Phase 3 overstretch hooks in here too.</summary>
+        /// <summary>Multiplier on Drill drain: plans slow it, an understrength command speeds it up.</summary>
         public static float DrainFactor(Pawn pawn)
         {
-            float factor = 1f;
+            float factor = CommandState.DrillDrainFactor;
             PlanManager.ApplyDrillDrain(ref factor);
             return factor;
         }

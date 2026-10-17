@@ -9,6 +9,8 @@ namespace PMC
         public static FactionDef PMC_Company;
 
         public static RoyalTitleDef PMC_Private;
+        public static RoyalTitleDef PMC_Corporal;
+        public static RoyalTitleDef PMC_Sergeant;
         public static RoyalTitleDef PMC_SergeantMajor;
         public static RoyalTitleDef PMC_SecondLieutenant;
         public static RoyalTitleDef PMC_Colonel;
@@ -36,6 +38,10 @@ namespace PMC
         public static PlanDef PMC_TrainingPlan;
 
         public static SupplyEntitlementDef PMC_StandardEntitlement;
+
+        public static CommandDef PMC_Command;
+        public static HediffDef PMC_ActingCommander;
+        public static ThoughtDef PMC_CommandUnderstrength;
 
         public static SpecialThingFilterDef PMC_AllowIssued;
 

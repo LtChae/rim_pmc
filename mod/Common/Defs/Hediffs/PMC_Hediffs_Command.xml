@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Marker for the senior NCO standing in while the unit has no officers. Managed by CommandState. -->
+  <HediffDef>
+    <defName>PMC_ActingCommander</defName>
+    <label>acting commander</label>
+    <description>With no officer on duty, this NCO holds the unit together until HQ sends one. An acting commander can lead promotion parades, but cannot swear in recruits or commission officers.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <defaultLabelColor>(0.85, 0.75, 0.45)</defaultLabelColor>
+    <isBad>false</isBad>
+    <everCurableByItem>false</everCurableByItem>
+    <comps>
+      <li Class="PMC.HediffCompProperties_ActingCommander" />
+    </comps>
+  </HediffDef>
+
+</Defs>

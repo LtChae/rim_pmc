@@ -1,0 +1,61 @@
+using RimWorld;
+using RimWorld.Planet;
+using UnityEngine;
+using Verse;
+
+namespace PMC
+{
+    /// <summary>
+    /// The unit's standing with HQ is the company's goodwill with the player. It can fall (failed contracts,
+    /// harming company people, our own penalties) but never below the floor, so the alliance itself never breaks.
+    /// </summary>
+    public static class Standing
+    {
+        public static CommandDef Tuning => PMC_DefOf.PMC_Command;
+
+        public static int Value
+        {
+            get
+            {
+                Faction pmc = PMCFaction.Faction;
+                return pmc == null ? 100 : pmc.GoodwillWith(Faction.OfPlayer);
+            }
+        }
+
+        /// <summary>Scales supply drops: full at good standing, down to the minimum factor at 0.</summary>
+        public static float SupplyFactor
+        {
+            get
+            {
+                float t = Mathf.Clamp01(Value / (float)Mathf.Max(1, Tuning.fullSupplyStanding));
+                return Mathf.Lerp(Tuning.minSupplyFactor, 1f, t);
+            }
+        }
+
+        public static void Penalize(int amount, string reasonKey, GlobalTargetInfo? lookTarget = null)
+        {
+            Faction pmc = PMCFaction.Faction;
+            if (pmc == null || amount <= 0)
+                return;
+            int before = Value;
+            pmc.TryAffectGoodwillWith(Faction.OfPlayer, -amount, canSendMessage: false, canSendHostilityLetter: false);
+            if (Current.ProgramState == ProgramState.Playing && reasonKey != null)
+            {
+                Messages.Message("PMC_StandingLost".Translate(reasonKey.Translate().Named("REASON"), before.Named("BEFORE"), Value.Named("AFTER")),
+                    lookTarget ?? GlobalTargetInfo.Invalid, MessageTypeDefOf.NegativeEvent);
+            }
+            PMCMod.Debug($"standing {before} -> {Value} ({reasonKey})");
+        }
+
+        /// <summary>Sets standing directly (debug, tests). Still respects the floor.</summary>
+        public static void Set(int value)
+        {
+            Faction pmc = PMCFaction.Faction;
+            if (pmc == null)
+                return;
+            int target = Mathf.Clamp(value, Tuning.standingFloor, 100);
+            pmc.RelationWith(Faction.OfPlayer).baseGoodwill = target;
+            Faction.OfPlayer.RelationWith(pmc).baseGoodwill = target;
+        }
+    }
+}

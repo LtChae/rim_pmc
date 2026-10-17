@@ -249,7 +249,8 @@
     <roles>
       <li Class="PMC.RitualRole_PMCOfficer">
         <label>presiding officer</label>
-        <missingDesc>an officer of the unit</missingDesc>
+        <missingDesc>an officer of the unit, or the acting commander</missingDesc>
+        <allowActingCommander>true</allowActingCommander>
         <id>officer</id>
         <required>true</required>
         <maxCount>1</maxCount>

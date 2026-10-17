@@ -18,6 +18,7 @@ namespace PMC
         private FoodPolicy followerFoodPolicy;
         private ApparelPolicy followerApparelPolicy;
         private PlanManager plans = new PlanManager();
+        private CommandState command = new CommandState();
 
         // Scribe working lists
         private List<Pawn> tmpRecordPawns;
@@ -33,10 +34,12 @@ namespace PMC
 
         public PlanManager Plans => plans;
 
+        public CommandState Command => command;
+
         public override void StartedNewGame()
         {
             PMCFaction.ClearCache();
-            EnsureFaction();
+            EnsureFaction(resetStanding: true);
             if (PMCSelfTest.RequestedByEnvironment)
                 LongEventHandler.ExecuteWhenFinished(() => PMCSelfTest.Run(saveAndReload: true));
         }
@@ -44,7 +47,7 @@ namespace PMC
         public override void LoadedGame()
         {
             PMCFaction.ClearCache();
-            EnsureFaction();
+            EnsureFaction(resetStanding: false);
             if (PMCSelfTest.AwaitingLoadCheck)
                 LongEventHandler.ExecuteWhenFinished(PMCSelfTest.RunAfterLoad);
         }
@@ -75,8 +78,8 @@ namespace PMC
             }
         }
 
-        /// <summary>A Logistics plan shortens the interval for drops scheduled while it stands.</summary>
-        private static int SupplyIntervalTicks => (int)(Entitlement.Def.intervalDays * GenDate.TicksPerDay * PlanManager.SupplyIntervalFactor());
+        /// <summary>A Logistics plan shortens the interval for drops scheduled while it stands; low standing lengthens it.</summary>
+        private static int SupplyIntervalTicks => (int)(Entitlement.Def.intervalDays * GenDate.TicksPerDay * PlanManager.SupplyIntervalFactor() / Standing.SupplyFactor);
 
         public static int CurrentSupplyIntervalTicks => SupplyIntervalTicks;
 
@@ -153,6 +156,7 @@ namespace PMC
             }
             if (newlyEligible != null)
                 SendPromotionLetter(newlyEligible);
+            command.Update();
         }
 
         // ---------------- promotions ----------------
@@ -173,12 +177,16 @@ namespace PMC
                 LetterDefOf.PositiveEvent, new LookTargets(pawns));
         }
 
-        /// <summary>Creates the company in saves that predate the mod, and pins it as an ally.</summary>
-        private static void EnsureFaction()
+        /// <summary>
+        /// Creates the company in saves that predate the mod, and pins it as an ally. Standing (goodwill) starts at
+        /// 100 in a new game or when the company is first added; on load it keeps whatever the unit has earned.
+        /// </summary>
+        private static void EnsureFaction(bool resetStanding)
         {
             Faction pmc = PMCFaction.Faction;
             if (pmc == null)
             {
+                resetStanding = true;
                 FactionGenerator.CreateFactionAndAddToManager(PMC_DefOf.PMC_Company);
                 PMCFaction.ClearCache();
                 pmc = PMCFaction.Faction;
@@ -192,15 +200,19 @@ namespace PMC
 
             pmc.allowRoyalFavorRewards = true;
             Faction player = Faction.OfPlayer;
-            SetAllied(pmc.RelationWith(player, allowNull: true));
-            SetAllied(player.RelationWith(pmc, allowNull: true));
+            SetAllied(pmc.RelationWith(player, allowNull: true), resetStanding);
+            SetAllied(player.RelationWith(pmc, allowNull: true), resetStanding);
         }
 
-        private static void SetAllied(FactionRelation relation)
+        private static void SetAllied(FactionRelation relation, bool resetStanding)
         {
             if (relation == null)
                 return;
-            relation.baseGoodwill = 100;
+            int floor = PMC_DefOf.PMC_Command.standingFloor;
+            if (resetStanding)
+                relation.baseGoodwill = 100;
+            else if (relation.baseGoodwill < floor)
+                relation.baseGoodwill = floor;
             relation.kind = FactionRelationKind.Ally;
         }
 
@@ -215,11 +227,14 @@ namespace PMC
             Scribe_References.Look(ref followerFoodPolicy, "followerFoodPolicy");
             Scribe_References.Look(ref followerApparelPolicy, "followerApparelPolicy");
             Scribe_Deep.Look(ref plans, "plans");
+            Scribe_Deep.Look(ref command, "command");
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 if (plans == null)
                     plans = new PlanManager();
+                if (command == null)
+                    command = new CommandState();
                 if (dischargeRecords == null)
                     dischargeRecords = new Dictionary<Pawn, DischargeRecord>();
                 if (appliedPolicyStatus == null)

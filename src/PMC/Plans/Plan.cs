@@ -23,7 +23,8 @@ namespace PMC
         /// <summary>1 while reviewed on time, falling per day overdue.</summary>
         public float Freshness => Mathf.Clamp01(1f - DaysOverdue * def.decayPerDayOverdue);
 
-        public float Strength => quality * Freshness;
+        /// <summary>Quality, weakened by missed reviews and by an understrength command.</summary>
+        public float Strength => quality * Freshness * CommandState.PlanFactor;
 
         public bool Expired => Find.TickManager.TicksGame >= endTick;
 
