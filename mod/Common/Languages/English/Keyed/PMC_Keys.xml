@@ -73,6 +73,9 @@
   <PMC_PlanDrafting>Drafting: {PLAN} ({PROGRESS})</PMC_PlanDrafting>
   <PMC_PlanReviewOverdue>review overdue</PMC_PlanReviewOverdue>
   <PMC_PlanReviewIn>review in {TIME}</PMC_PlanReviewIn>
+  <PMC_AlertPlanReviewOverdue>Plan review overdue</PMC_AlertPlanReviewOverdue>
+  <PMC_AlertPlanReviewOverdueDesc>These plans are past their review date and are weakening every day:\n\n{LIST}\n\nThe backing officer reviews a plan at any operations table as staff work. Make sure they have Staff work enabled and time to do it, or the plan will lapse.</PMC_AlertPlanReviewOverdueDesc>
+  <PMC_AlertPlanReviewOverdueLine>{PLAN} ({PAWN}, strength {STRENGTH})</PMC_AlertPlanReviewOverdueLine>
   <PMC_PlanActiveLine>{PLAN}: {PAWN}, strength {STRENGTH}, {REVIEW}</PMC_PlanActiveLine>
 
 </LanguageData>

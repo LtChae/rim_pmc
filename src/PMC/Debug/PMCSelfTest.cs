@@ -435,8 +435,11 @@ namespace PMC
                 Check(plan.Strength < plan.quality && plan.Strength > 0f, $"overdue review weakens the plan ({plan.quality:0.00} to {plan.Strength:0.00})");
                 var review = (WorkGiver_ReviewPlan)DefDatabase<WorkGiverDef>.GetNamed("PMC_ReviewPlan").Worker;
                 Check(!review.ShouldSkip(officer), "backer is asked to review");
+                var alert = new Alert_PlanReviewOverdue();
+                bool alertWhileOverdue = alert.GetReport().active;
                 plans.Review(officer);
                 Check(UnityEngine.Mathf.Approximately(plan.Strength, plan.quality), "review restores the plan");
+                Check(alertWhileOverdue && !alert.GetReport().active, "overdue-review alert shows until the plan is reviewed");
             }
 
             // A Logistics plan shortens the supply interval; demoting its backer ends it.
