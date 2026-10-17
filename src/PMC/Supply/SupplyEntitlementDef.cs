@@ -29,10 +29,10 @@ namespace PMC
                 yield return error;
             foreach (SupplyEntry entry in entries)
             {
+                // A missing stuff is fine: drops fall back to the def's default stuff (CE makes some vanilla
+                // apparel stuffable, so a vanilla-correct entry may need one under CE).
                 if (entry.thing == null)
                     yield return "entry with no thing";
-                else if (entry.thing.MadeFromStuff && entry.stuff == null)
-                    yield return $"{entry.thing.defName} is made from stuff but the entry has no stuff";
             }
         }
     }
