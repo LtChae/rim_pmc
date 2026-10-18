@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    Redeployment: HQ orders the unit to a new area by a deadline. Issued on its own schedule (see the
+    ContractTuning below), not drawn from the contract pool. The unit chooses its transport after accepting.
+  -->
+  <QuestScriptDef>
+    <defName>PMC_Redeployment</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <expireDaysRange>3~5</expireDaysRange>
+    <defaultChallengeRating>2</defaultChallengeRating>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Redeployment</li>
+        <li>questName->New Orders</li>
+        <li>questName->Pack the Colors</li>
+        <li>questName->Change of Station</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->HQ is moving the unit. [redeployReason]\n\nThe new area lies about [areaTiles] tiles away. The unit must have a base within [areaRadius] tiles of the marked point, with at least [memberPercent] of its soldiers and officers there, within [deadlineDays] days of accepting.\n\nAfter accepting, the unit chooses how to travel: HQ can send company shuttles, or the unit can make its own way. Followers may come along or stay behind at the old base.\n\nOn arrival, HQ pays [performance] [performanceLabel], split evenly among the members at the new base.\n\nThese are orders. Ignoring them costs [refusePenalty] standing, and missing the deadline after accepting costs more.</li>
+        <li>redeployReason->A client further afield has signed a long contract.</li>
+        <li>redeployReason->The front has moved, and the company is moving with it.</li>
+        <li>redeployReason->The company wants a garrison in contested country.</li>
+        <li>redeployReason->Another unit was pulled out of the area, and someone has to replace it.</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="PMC.QuestNode_Root_PMCRedeployment" />
+    <modExtensions>
+      <li Class="PMC.ContractTuning">
+        <performancePoolFactor>3</performancePoolFactor>
+        <performancePool>10~60</performancePool>
+        <failPenalty>20</failPenalty>
+        <refusePenalty>15</refusePenalty>
+        <firstOrderDays>45</firstOrderDays>
+        <orderIntervalDays>60~100</orderIntervalDays>
+        <minMembers>3</minMembers>
+        <areaDistance>10~30</areaDistance>
+        <areaRadius>3</areaRadius>
+        <deadlineDays>20~30</deadlineDays>
+        <memberFraction>0.75</memberFraction>
+        <rewardValue>2500~5000</rewardValue>
+        <shuttleWaitDays>3</shuttleWaitDays>
+        <pawnsPerShuttle>8</pawnsPerShuttle>
+        <maxShuttles>4</maxShuttles>
+      </li>
+    </modExtensions>
+  </QuestScriptDef>
+
+  <!-- The center of the new area on the world map. Doesn't block settling or landing on its tile. -->
+  <WorldObjectDef ParentName="StaticWorldObjectBase">
+    <defName>PMC_AssemblyArea</defName>
+    <label>redeployment area</label>
+    <description>The area HQ has ordered the unit to move to.</description>
+    <worldObjectClass>PMC.WorldObject_PMCAssemblyArea</worldObjectClass>
+    <texture>World/WorldObjects/JourneyDestination</texture>
+    <expandingIcon>true</expandingIcon>
+    <expandingIconTexture>World/WorldObjects/Expanding/JourneyDestination</expandingIconTexture>
+    <expandingIconPriority>60</expandingIconPriority>
+    <expandMore>true</expandMore>
+  </WorldObjectDef>
+
+  <!-- A company shuttle waiting at the base to carry the unit to its new area -->
+  <ShipJobDef>
+    <defName>PMC_RedeployWait</defName>
+    <jobClass>PMC.ShipJob_PMCRedeployWait</jobClass>
+  </ShipJobDef>
+
+  <LetterDef ParentName="CustomChoiceLetterBase">
+    <defName>PMC_RedeployTransportChoice</defName>
+    <letterClass>PMC.ChoiceLetter_PMCRedeployTransport</letterClass>
+  </LetterDef>
+
+</Defs>

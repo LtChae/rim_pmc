@@ -52,6 +52,25 @@ namespace PMC
         public float rewardValuePerMemberDay = 110f;
         public FloatRange rewardValueClamp = new FloatRange(400f, 4000f);
 
+        // Redeployment (an order from HQ, scheduled on its own rather than drawn from the contract pool)
+        public float firstOrderDays = 45f;
+        public FloatRange orderIntervalDays = new FloatRange(60f, 100f);
+        public int minMembers = 3;
+        /// <summary>Standing lost when the unit lets the order lapse without accepting it.</summary>
+        public int refusePenalty = 15;
+        /// <summary>Travel distance in tiles from the base to the new area.</summary>
+        public IntRange areaDistance = new IntRange(10, 30);
+        /// <summary>The unit must settle within this many tiles of the area's center.</summary>
+        public int areaRadius = 3;
+        public FloatRange deadlineDays = new FloatRange(20f, 30f);
+        /// <summary>Share of the unit's members that must be on the new base.</summary>
+        public float memberFraction = 0.75f;
+        public FloatRange rewardValue = new FloatRange(2500f, 5000f);
+        /// <summary>How long company shuttles wait at the base before lifting off with whatever is aboard.</summary>
+        public float shuttleWaitDays = 3f;
+        public int pawnsPerShuttle = 8;
+        public int maxShuttles = 4;
+
         public static ContractTuning For(QuestScriptDef def) => def?.GetModExtension<ContractTuning>() ?? new ContractTuning();
 
         /// <summary>The tuning of the script whose root is this node (QuestGen.Root is not set during test runs).</summary>

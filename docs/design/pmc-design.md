@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **phases 1–4 implemented** (support: permits, contracts and operation orders) (2026-10-17). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–5 implemented** (support, then redeployment orders) (2026-10-18). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -219,12 +219,15 @@ Tuning lives in a `ContractTuning` mod extension on each quest script.
 
 ## Redeployment
 
-- **Trigger:** HQ orders the unit to a new area by a deadline. Large Performance reward, and refusing has a cost.
-- **The unit chooses** whether followers come along, or the unit leaves and the followers' settlement stays behind as a separate colony.
-- **Transport:**
-  - With **Odyssey active:** use the gravship.
-  - **Without Odyssey:** the PMC sends shuttles, and the old base is either abandoned or left to the followers.
-- This is the hardest feature and is built last.
+- **Trigger:** HQ issues a redeployment order on its own schedule (first after about 45 days, then every 60–100 days, with at least 3 members), not from the contract pool. The order names an area 10–30 tiles away over passable ground, marked on the world map. The marker doesn't block settling or landing.
+- **Refusing** (letting the offer lapse) costs 15 standing. Missing the deadline after accepting costs 20.
+- **The order is met** when at least 75% of the unit's living members are on a player home within 3 tiles of the marker, within 20–30 days of accepting. Any home counts: a settled caravan, a landed gravship, a modded transport. That is why HQ doesn't need the gravship API.
+- **Transport is the unit's choice.** After accepting, a letter asks:
+  - **Company shuttles:** one shuttle per 8 colonists on the base, plus one for cargo (at most 4). They land at the base and take any of the player's pawns and goods, followers, prisoners and animals included. "Lift off" sends every loaded shuttle to the area; empty ones return to HQ. After 3 days they leave with whatever is aboard. On arrival they found the new base and land on it. If the tile can't be settled, or the player is at their settlement limit, everyone forms a caravan there instead. Later shuttles land on a base already founded. The shuttles always return to HQ.
+  - **Our own way:** HQ only checks the arrival.
+- **Followers** come along or stay behind as the player chooses. The old base is not HQ's concern: keep it as a separate colony (within the settlement limit) or abandon it.
+- **Pay:** a Performance pool (vanilla's favor for a reward value of 2500–5000, times 3, clamped to 10–60) split among the members on the new base, plus the usual item or goodwill choice.
+- The supply beacon stays at the old base; the unit builds a new one.
 
 ## Starting
 
@@ -237,7 +240,7 @@ Tuning lives in a `ContractTuning` mod extension on each quest script.
 2. **Training:** Drill, then Plans.
 3. **Command:** capacity, overstretch, replacements, commissions and the senior officer visit quest.
 4. **Support:** permits, the custom contracts, and the deployment quest. In sub-phases: 4a permits; 4b Defend the FOB and Hold Position; 4c Patrol and Deployment; 4d the Operation Order plan.
-5. **Redeployment:** gravship and shuttle paths.
+5. **Redeployment:** the order, the transport choice (company shuttles or the unit's own), and the arrival check.
 6. **Starts:** scenario polish and the mid-game contract flow. A basic scenario exists from phase 1 for testing.
 
 ## To verify before implementing
@@ -246,7 +249,7 @@ Tuning lives in a `ContractTuning` mod extension on each quest script.
 - [x] Where `QuestPart_LendColonistsToFaction` uses `Faction.OfEmpire`, and whether a PMC deployment quest can reuse it. Only the return trip checks for the Empire (an Empire shuttle; every other faction returns colonists by drop pod), so the part works for the PMC as it is. The pickup subscript `Util_TransportShip_Pickup` has no faction ties either. Vanilla PawnLend itself doesn't suit us: it sizes the request from the whole colony and pays the accepter.
 - [x] How to add a custom timetable assignment. A `TimeAssignmentDef` plus prefixes on `JobGiver_Work.GetPriority` and `JobGiver_GetRest.GetPriority` (both throw on unknown assignments); `allowJoy=false` makes the joy sorter return before its throw. The schedule tab picker is hard-coded, so a postfix on `TimeAssignmentSelector.DrawTimeAssignmentSelectorGrid` draws the extra cell. See `docs/kb/13-custom-timetable-blocks.md`.
 - [x] Ritual trigger options without Ideology. Every faction gets a hidden ideo even without Ideology, holding every `classic` precept. Hidden classic `Precept_Ritual`s with `alwaysStartAnytime` and an obligation target filter on our building get their gizmo from `Thing.GetGizmos` automatically. Use `RitualRoleColonist` subclasses, not `RitualRoleOrganizer`, which fails when started from a gizmo.
-- [ ] The gravship relocation API in Odyssey.
+- [x] The gravship relocation API in Odyssey. Not needed: the order checks for a player home in the area, which a landed gravship is (`Map.IsPlayerHome` covers gravship landings).
 - [x] The PMC faction setup. It has settlements (vanilla quest givers need a leader and usually settlements) and isn't hidden (hidden breaks the title UI). It's pinned as an ally by a `GoodwillSituationDef` (natural goodwill +100), goodwill set to 100 at start, and a prefix on `Faction.CanChangeGoodwillFor` that blocks drops. `allowRoyalFavorRewards` lives on the `Faction` instance and is set in code.
 - [x] The Empire's title `seniority` values. Freeholder 0, Yeoman 100, Acolyte 200, Knight 300. PMC ranks use 20–80 (enlisted) and 120–260 (officers).
 - [x] Where the conceit check lives. `RoyalTitle.conceited` is set once, when the faction entry is created. A postfix on `Pawn_RoyaltyTracker.OnPostTitleChanged` sets it to `IsOfficerRank && ShouldBecomeConceitedOnNewTitle`.
@@ -310,4 +313,6 @@ Tuning lives in a `ContractTuning` mod extension on each quest script.
 | 2026-10-17 | Defend the FOB and Hold Position are C# quest roots. Both pay a Performance pool split evenly among the members on the contract's map (`QuestPart_PMCSplitPerformance`), shown in every reward option. Favor is never paid to the accepter, so any colonist may accept. The vanilla reward choice is items or goodwill. Failing after acceptance costs standing |
 | 2026-10-17 | Hold Position's site belongs to a hostile faction, so the site's built-in recurring raids come from that faction. Its site part turns off the automatic detection timer, and the quest starts the raids itself when the unit arrives. Success stops the raids. The world object is removed when the quest ends |
 | 2026-10-17 | Patrol and Deployment are C# quest roots, completing phase 4's contracts. Patrol records the members on each waypoint's map when it's swept and pays them. Deployment reuses vanilla's pickup subscript and lend part, tags its shuttle, and a postfix on `CompShuttle.IsAllowed` lets only members board. It pays the members who were deployed when they return |
-| 2026-10-17 | Operation orders bind to an accepted company contract at the table (one menu option per contract). A contract's ground is every map parent among its quest look targets, plus the map its pay is tied to. The plan saves its quest, and it ends when the quest is no longer ongoing |
+| 2026-10-17 | Operation orders bind to an accepted company contract at the table (one menu option per contract). A contract's ground is the sites it spawns, the maps it sends raids to, and the map its pay is tied to (not its look targets, which include the home map for reward drops). The plan saves its quest, and it ends when the quest is no longer ongoing |
+| 2026-10-18 | Redeployment doesn't tap the gravship API. The unit picks its transport after accepting: company shuttles or its own way. Only the deadline and the arrival (enough members on a home in the area) matter, so any DLC or mod transport works. Supersedes "gravship if Odyssey is active, PMC shuttles otherwise" |
+| 2026-10-18 | Redeployment shuttles are permit-style quest shuttles with our own wait job (vanilla's send button would fly off with no destination and lose the contents). Their arrival action founds the base where they land, lands on an existing one, or forms a caravan when settling isn't allowed. Ignoring the order costs standing, polled like the replacement officer offer |

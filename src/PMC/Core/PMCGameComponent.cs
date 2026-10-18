@@ -20,6 +20,7 @@ namespace PMC
         private ApparelPolicy followerApparelPolicy;
         private PlanManager plans = new PlanManager();
         private CommandState command = new CommandState();
+        private Redeployment redeploy = new Redeployment();
 
         // Scribe working lists
         private List<Pawn> tmpRecordPawns;
@@ -36,6 +37,8 @@ namespace PMC
         public PlanManager Plans => plans;
 
         public CommandState Command => command;
+
+        public Redeployment Redeploy => redeploy;
 
         public override void StartedNewGame()
         {
@@ -77,6 +80,7 @@ namespace PMC
                 if (PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.Any(Membership.IsMember))
                     Contracts.TryOffer();
             }
+            redeploy.Update(now);
         }
 
         /// <summary>A Logistics plan shortens the interval for drops scheduled while it stands; low standing lengthens it.</summary>
@@ -247,6 +251,7 @@ namespace PMC
             Scribe_References.Look(ref followerApparelPolicy, "followerApparelPolicy");
             Scribe_Deep.Look(ref plans, "plans");
             Scribe_Deep.Look(ref command, "command");
+            Scribe_Deep.Look(ref redeploy, "redeploy");
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
@@ -254,6 +259,8 @@ namespace PMC
                     plans = new PlanManager();
                 if (command == null)
                     command = new CommandState();
+                if (redeploy == null)
+                    redeploy = new Redeployment();
                 if (dischargeRecords == null)
                     dischargeRecords = new Dictionary<Pawn, DischargeRecord>();
                 if (appliedPolicyStatus == null)

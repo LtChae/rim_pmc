@@ -125,4 +125,24 @@
   <PMC_FOBAttackOn>The first wave is expected on</PMC_FOBAttackOn>
   <PMC_HoldTimeLeft>Relief arrives in</PMC_HoldTimeLeft>
   <PMC_HoldTimeLeftTip>The position must be held until</PMC_HoldTimeLeftTip>
+
+  <!-- Redeployment -->
+  <PMC_StandingReason_OrderRefused>the unit ignored a redeployment order</PMC_StandingReason_OrderRefused>
+  <PMC_AssemblyAreaInspect>The unit's new base must be within {RADIUS} tiles of this point.</PMC_AssemblyAreaInspect>
+  <PMC_RedeployChoiceLabel>Redeployment: transport</PMC_RedeployChoiceLabel>
+  <PMC_RedeployChoiceText>HQ needs to know how the unit will reach its new area.\n\nCompany shuttles will land at the base and wait a few days. Load whoever and whatever should come, followers included, then lift off. The shuttles found the new base where they land, then return to HQ.\n\nIf the unit has its own way to travel (a gravship, a caravan, transport pods), HQ only cares that it arrives before the deadline.</PMC_RedeployChoiceText>
+  <PMC_RedeployChoiceShuttles>Send company shuttles</PMC_RedeployChoiceShuttles>
+  <PMC_RedeployChoiceOwn>We'll make our own way</PMC_RedeployChoiceOwn>
+  <PMC_RedeployOwnTransport>HQ notes that the unit will provide its own transport.</PMC_RedeployOwnTransport>
+  <PMC_RedeployShuttlesNoBase>HQ's shuttles had nowhere to land: the base they were sent to is gone.</PMC_RedeployShuttlesNoBase>
+  <PMC_RedeployShuttlesLabel>Company shuttles landing</PMC_RedeployShuttlesLabel>
+  <PMC_RedeployShuttlesText>{COUNT} company shuttles are landing to move the unit. Load them with whoever and whatever should come along, then give the order to lift off.\n\nThe shuttles will wait {DAYS} days, then leave with whatever is aboard.</PMC_RedeployShuttlesText>
+  <PMC_RedeployLiftOff>Lift off</PMC_RedeployLiftOff>
+  <PMC_RedeployLiftOffDesc>Send every loaded company shuttle on this map to the new area. Empty shuttles return to HQ.</PMC_RedeployLiftOffDesc>
+  <PMC_RedeployLiftOffEmpty>Nothing has been loaded yet.</PMC_RedeployLiftOffEmpty>
+  <PMC_RedeployShuttleDeparts>Lifts off for the new area in {TIME}.</PMC_RedeployShuttleDeparts>
+  <PMC_RedeploySettledLabel>New base founded</PMC_RedeploySettledLabel>
+  <PMC_RedeploySettledText>The company shuttles have set down in the new area, and the unit has founded its base there.\n\nThe supply beacon stays behind at the old base. Build a new one here so HQ's supply drops can find the unit.</PMC_RedeploySettledText>
+  <PMC_RedeployCaravanLabel>Shuttles could not settle</PMC_RedeployCaravanLabel>
+  <PMC_RedeployCaravanText>The company shuttles reached the new area but could not found a base where they landed: {REASON}\n\nThe unit has formed a caravan there. Settle within the area before the deadline.</PMC_RedeployCaravanText>
 </LanguageData>

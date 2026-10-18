@@ -24,6 +24,10 @@ namespace PMC
         public static QuestScriptDef PMC_Deployment;
         public static QuestScriptDef PMC_DefendFOB;
         public static QuestScriptDef PMC_HoldPosition;
+        public static QuestScriptDef PMC_Redeployment;
+        public static WorldObjectDef PMC_AssemblyArea;
+        public static ShipJobDef PMC_RedeployWait;
+        public static LetterDef PMC_RedeployTransportChoice;
 
         public static RoyalTitlePermitDef PMC_EmergencySupplies;
         public static RoyalTitlePermitDef PMC_ReinforcementSquad;

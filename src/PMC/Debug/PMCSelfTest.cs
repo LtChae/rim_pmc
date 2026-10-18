@@ -25,6 +25,8 @@ namespace PMC
         private static string officerId;
         private static string dischargedId;
         private static string tableId;
+        private static int redeployQuestId = -1;
+        private static int redeployShips;
         private const float SavedTarget = 0.42f;
         private const float SavedLevel = 0.33f;
         private const int SavedStanding = 80;
@@ -111,6 +113,11 @@ namespace PMC
             var table = Find.AnyPlayerHomeMap.listerBuildings.allBuildingsColonist.FirstOrDefault(b => b.ThingID == tableId) as Building_OperationsTable;
             Check(table != null && table.orderedPlan == PMC_DefOf.PMC_DefensivePosture && UnityEngine.Mathf.Approximately(table.progress, 100f),
                 "after load: plan order and progress persisted");
+            Quest order = Find.QuestManager.QuestsListForReading.FirstOrDefault(q => q.id == redeployQuestId);
+            var shuttles = order?.PartsListForReading.OfType<QuestPart_PMCRedeployShuttles>().FirstOrDefault();
+            Check(order != null && order.State == QuestState.Ongoing && QuestPart_PMCRedeployChoice.Of(order)?.chosen == QuestPart_PMCRedeployChoice.Transport.Shuttles
+                && shuttles?.Ships.Count == redeployShips && shuttles.area != null && shuttles.area.Spawned,
+                $"after load: redeployment order, its transport choice and shuttles persisted ({shuttles?.Ships.Count} of {redeployShips})");
         }
 
         private static void CheckScenarioStart()
@@ -309,6 +316,7 @@ namespace PMC
             RunPermits(officer, soldier, follower);
             RunTraining(officer, soldier, follower, flagpole, map);
             RunContracts(officer, soldier, follower, map);
+            RunRedeployment(officer, follower, map);
 
             // ---- automatic discharges ----
             soldier.guest.SetGuestStatus(player, GuestStatus.Slave);
@@ -498,6 +506,104 @@ namespace PMC
             new GenStep_PMCPosition().Generate(map, default);
             int built = map.listerThings.ThingsOfDef(ThingDefOf.Sandbags).Count - sandbags;
             Check(built > 0, $"the position generator builds a sandbag ring ({built})");
+
+            Standing.Set(standing);
+        }
+
+        /// <summary>
+        /// Redeployment orders: issuing, ignoring, the transport choice, company shuttles, arrival and the shuttles'
+        /// landing. Leaves one accepted order with shuttles on the way, for the save/load check.
+        /// </summary>
+        private static void RunRedeployment(Pawn officer, Pawn follower, Map map)
+        {
+            Faction pmc = PMCFaction.Faction;
+            int standing = Standing.Value;
+            Redeployment redeploy = Redeployment.Current;
+            ContractTuning tuning = Redeployment.Tuning;
+            Check(redeploy != null, "the game tracks redeployment orders");
+            if (redeploy == null)
+                return;
+            WorldObject_PMCAssemblyArea AreaOf(Quest q) =>
+                q?.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject).OfType<WorldObject_PMCAssemblyArea>().FirstOrDefault();
+
+            // ---- an order, ignored ----
+            Quest ignored = redeploy.Offer();
+            Check(ignored != null && redeploy.PendingOrder == ignored, "HQ can issue a redeployment order");
+            if (ignored != null)
+            {
+                WorldObject_PMCAssemblyArea area = AreaOf(ignored);
+                int tiles = area == null ? -1 : Find.WorldGrid.TraversalDistanceBetween(map.Tile, area.Tile, passImpassable: false);
+                Check(area != null && !area.Spawned && tiles >= tuning.areaDistance.min && TileFinder.IsValidTileForNewSettlement(area.Tile),
+                    $"the order names a settleable area a journey away ({tiles} tiles)");
+                string text = ignored.description.ToString();
+                Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "redeployment description resolves");
+                Standing.Set(100);
+                ignored.acceptanceExpireTick = Find.TickManager.TicksGame;
+                redeploy.Update(Find.TickManager.TicksGame);
+                Check(ignored.State == QuestState.EndedOfferExpired && Standing.Value == 100 - tuning.refusePenalty
+                    && redeploy.PendingOrder == null && redeploy.NextOrderTick > Find.TickManager.TicksGame,
+                    $"ignoring the order costs standing and HQ schedules the next ({Standing.Value})");
+            }
+
+            // ---- an order met: the unit's base is in the area (the area is moved onto the base) ----
+            Quest met = redeploy.Offer();
+            if (met != null)
+            {
+                WorldObject_PMCAssemblyArea area = AreaOf(met);
+                var arrival = met.PartsListForReading.OfType<QuestPart_PMCRedeployArrival>().First();
+                var choice = QuestPart_PMCRedeployChoice.Of(met);
+                var split = met.PartsListForReading.OfType<QuestPart_PMCSplitPerformance>().First();
+                area.Tile = map.Tile;
+                met.Accept(officer);
+                // Spawning moves a world object off an occupied tile (here, the base), to the nearest free one.
+                float distance = Find.WorldGrid.ApproxDistanceInTiles(map.Tile, area.Tile);
+                area.radius = UnityEngine.Mathf.Max(area.radius, UnityEngine.Mathf.CeilToInt(distance));
+                Check(area.Spawned && Redeployment.WithinArea(map.Tile, area.Tile, area.radius),
+                    $"accepting marks the area on the world map (moved {distance:0.0} tiles off the base, radius {area.radius}, same layer {map.Tile.Layer == area.Tile.Layer})");
+                Check(Find.LetterStack.LettersListForReading.OfType<ChoiceLetter_PMCRedeployTransport>().Any(l => l.quest == met && l.CanShowInLetterStack),
+                    "accepting asks how the unit will travel");
+                choice.Choose(QuestPart_PMCRedeployChoice.Transport.Own);
+                Check(!choice.Open && met.PartsListForReading.OfType<QuestPart_PMCRedeployShuttles>().First().Ships.Count == 0
+                    && !Find.LetterStack.LettersListForReading.OfType<ChoiceLetter_PMCRedeployTransport>().Any(l => l.quest == met && l.CanShowInLetterStack),
+                    "choosing our own transport sends no shuttles and closes the question");
+                int needed = QuestPart_PMCRedeployArrival.MembersNeeded(tuning.memberFraction);
+                int onBase = QuestPart_PMCSplitPerformance.Participants(map).Count;
+                Check(arrival.ArrivedAt() == (onBase >= needed ? map : null), $"arrival needs {needed} members on a base in the area ({onBase} here)");
+                int before = officer.royalty.GetFavor(pmc), followerBefore = follower.royalty.GetFavor(pmc);
+                int expect = UnityEngine.Mathf.Max(1, UnityEngine.Mathf.CeilToInt(split.pool / (float)onBase));
+                arrival.CheckNow();
+                Check(met.State == QuestState.EndedSuccess && officer.royalty.GetFavor(pmc) == before + expect && follower.royalty.GetFavor(pmc) == followerBefore,
+                    $"arriving meets the order and pays the members on the new base ({officer.royalty.GetFavor(pmc) - before} of {expect})");
+                Check(!area.Spawned, "the area marker is removed when the order ends");
+            }
+
+            // ---- an order accepted with company shuttles; left running for the save/load check ----
+            Quest shuttled = redeploy.Offer();
+            if (shuttled != null)
+            {
+                shuttled.Accept(officer);
+                var choice = QuestPart_PMCRedeployChoice.Of(shuttled);
+                var shuttles = shuttled.PartsListForReading.OfType<QuestPart_PMCRedeployShuttles>().First();
+                int expected = shuttles.ShuttleCount(map);
+                choice.Choose(QuestPart_PMCRedeployChoice.Transport.Shuttles);
+                List<CompShuttle> comps = shuttles.Ships.Select(s => s.shipThing.TryGetComp<CompShuttle>()).ToList();
+                Check(shuttles.Ships.Count == expected && expected >= 1, $"choosing company shuttles sends them ({shuttles.Ships.Count} of {expected})");
+                Check(comps.Count > 0 && comps.All(c => c.permitShuttle && c.IsAllowed(follower) && c.IsAllowed(officer)),
+                    "followers may board the company shuttles as well as members");
+                Check(shuttled.State == QuestState.Ongoing && AreaOf(shuttled).Spawned, "the order stays open until the unit arrives");
+                redeployQuestId = shuttled.id;
+                redeployShips = shuttles.Ships.Count;
+            }
+
+            // ---- a shuttle landing where the unit already has a base ----
+            int ships = Find.TransportShipManager.AllTransportShips.Count;
+            var pod = new ActiveTransporterInfo();
+            Thing steel = ThingMaker.MakeThing(ThingDefOf.Steel);
+            steel.stackCount = 20;
+            pod.innerContainer.TryAdd(steel);
+            new TransportersArrivalAction_PMCRedeploy().Arrived(new List<ActiveTransporterInfo> { pod }, map.Tile);
+            Check(!TransportersArrivalAction_PMCRedeploy.CanSettle(map.Tile) && Find.TransportShipManager.AllTransportShips.Count == ships + 1,
+                "a shuttle reaching an existing base lands on it");
 
             Standing.Set(standing);
         }

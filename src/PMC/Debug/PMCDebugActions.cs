@@ -124,6 +124,13 @@ namespace PMC
         [DebugAction(Category, "Offer Deployment", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void OfferDeployment() => OfferSpecific(PMC_DefOf.PMC_Deployment);
 
+        [DebugAction(Category, "Issue redeployment order", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void IssueRedeployment()
+        {
+            if (Redeployment.Current?.Offer() == null)
+                Messages.Message("no redeployment order could be generated (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
+        }
+
         private static void OfferSpecific(QuestScriptDef script)
         {
             if (Contracts.Generate(script, sendLetter: true) == null)

@@ -50,3 +50,12 @@ public override string GetDescription(RewardsGeneratorParams parms) =>
 public override void Generate(Map map, GenStepParams parms)
 public override void InitFromValue(float rewardValue, RewardsGeneratorParams parms, out float valueActuallyUsed)
 Scribe_References.Look(ref mapParent, "mapParent");
+
+# Phase 5: redeployment. Override signatures dictated by the RimWorld API (ChoiceLetter, TransportersArrivalAction); the
+# Scribe line saves a field named after vanilla's own ShipJob_FlyAway field (destinationTile); the other two are single
+# vanilla API calls (give an item to a caravan, make a stack of steel in the self-test).
+public override bool CanDismissWithRightClick => false;
+public override void Arrived(List<ActiveTransporterInfo> transporters, PlanetTile tile)
+Scribe_Values.Look(ref destinationTile, "destinationTile");
+CaravanInventoryUtility.GiveThing(caravan, thing);
+Thing steel = ThingMaker.MakeThing(ThingDefOf.Steel);
