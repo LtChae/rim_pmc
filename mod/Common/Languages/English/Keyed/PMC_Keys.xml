@@ -53,7 +53,7 @@
   <PMC_SupplyDropText>HQ has topped up the unit's issued stock for {0} counted members:\n\n{1}</PMC_SupplyDropText>
 
   <!-- Scenario -->
-  <PMC_ScenPart_UnitSummary>The colonists start as a company unit: one officer, the rest enlisted, with the unit colors and a supply beacon.</PMC_ScenPart_UnitSummary>
+  <PMC_ScenPart_UnitSummary>The colonists start as a company unit under contract: one officer, the rest enlisted, in issued uniform, with the unit colors and a supply beacon.</PMC_ScenPart_UnitSummary>
 
   <!-- Issued items -->
   <PMC_IssuedLabel>{0} (issued)</PMC_IssuedLabel>
@@ -145,4 +145,17 @@
   <PMC_RedeploySettledText>The company shuttles have set down in the new area, and the unit has founded its base there.\n\nThe supply beacon stays behind at the old base. Build a new one here so HQ's supply drops can find the unit.</PMC_RedeploySettledText>
   <PMC_RedeployCaravanLabel>Shuttles could not settle</PMC_RedeployCaravanLabel>
   <PMC_RedeployCaravanText>The company shuttles reached the new area but could not found a base where they landed: {REASON}\n\nThe unit has formed a caravan there. Settle within the area before the deadline.</PMC_RedeployCaravanText>
+
+  <!-- Service contract -->
+  <PMC_SignContract>Sign a service contract</PMC_SignContract>
+  <PMC_SignContract_Terms>{NEGOTIATOR_nameDef} asks what a contract with {FACTION_name} would mean.\n\n"Simple. You become one of our field units. HQ flies in an officer to raise the unit, along with the unit colors and a supply beacon. Whoever enlists is kept in rations, uniforms and arms, and earns Performance and rank. Everyone else stays a camp follower, and the company doesn't care how they live.\n\nIn return the unit takes our contracts, goes where HQ sends it, and answers for its standing. Fail us, and supply runs thin."</PMC_SignContract_Terms>
+  <PMC_SignContract_Confirm>Sign the contract</PMC_SignContract_Confirm>
+  <PMC_CannotSign_NoCompany>the company isn't in this world</PMC_CannotSign_NoCompany>
+  <PMC_CannotSign_AlreadySigned>the colony is already under contract</PMC_CannotSign_AlreadySigned>
+  <PMC_CannotSign_Hostile>{FACTION_name} won't deal with an enemy</PMC_CannotSign_Hostile>
+  <PMC_CannotSign_NoHome>the colony needs a home base</PMC_CannotSign_NoHome>
+  <PMC_ContractSignedLabel>Service contract signed</PMC_ContractSignedLabel>
+  <PMC_ContractSignedText>The colony is now a field unit of {FACTION_name}. A company shuttle is bringing the unit's founding officer, with the unit colors and a supply drop beacon packed for installation. For now, every colonist is a camp follower.</PMC_ContractSignedText>
+  <PMC_WelcomeLabel>Unit standing orders</PMC_WelcomeLabel>
+  <PMC_WelcomeText>How the unit works:\n\n- Unit colors: officers hold enlistment ceremonies here to turn camp followers into soldiers, and promotion parades for those with enough Performance. Each officer can command only so many soldiers.\n- Supply beacon: HQ drop-pods rations, uniforms, rifles, armor and medicine to it every few days, enough for the soldiers and officers on the base. Keep it under open sky. Followers are never supplied, and selling issued kit is noticed.\n- Drill: soldiers lose their edge unless they train. Schedule Drill blocks and build a firing range, a sparring dummy and an obstacle course.\n- Operations table: officers draft plans there that strengthen the whole unit, then review them every few days.\n- Contracts: HQ offers missions every few days and pays in Performance, shared among the members who take part. Officers spend Performance on rank and on support permits.\n- Standing: failed contracts and ignored orders lower the unit's standing, and with it the supply HQ sends.</PMC_WelcomeText>
 </LanguageData>

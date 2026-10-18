@@ -64,6 +64,8 @@ namespace PMC
         public static QuestScriptDef PMC_ReplacementOfficer;
         public static QuestScriptDef PMC_Recruits;
         public static QuestScriptDef PMC_PromotionBoard;
+        public static QuestScriptDef PMC_FoundingOfficer;
+        public static QuestScriptDef PMC_ServiceOffer;
         public static PawnKindDef PMC_Veteran;
         public static PawnKindDef PMC_Officer;
         public static PawnKindDef PMC_Recruit;

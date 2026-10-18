@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **phases 1–5 implemented** (support, then redeployment orders) (2026-10-18). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–6 implemented** (the build order is complete; next is playtesting and tuning) (2026-10-18). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -231,8 +231,21 @@ Tuning lives in a `ContractTuning` mod extension on each quest script.
 
 ## Starting
 
-- **PMC scenario:** start as a unit with soldiers and an officer, a supply beacon and starting kit.
-- **Mid-game contract:** any colony can sign on with the PMC. Everyone starts as a camp follower, and HQ sends one officer to found the unit.
+A colony serves the company only once it has signed a **service contract**. Every HQ system asks one gate (`ServiceContract.Signed`). Until the colony signs, the company is an ordinary neutral faction: it pays no Performance, has no standing floor and isn't pinned as an ally. No supply, contracts, redeployment orders, replacement officers or follower policies.
+
+- **PMC scenario ("Company Field Unit"):** starts signed.
+  - **Pawns:** 4 uniformed contractors (`PMC_FieldContractor`: issued shirt, pants, flak vest, helmet and assault rifle, dyed and marked issued). The most sociable becomes the 2nd Lieutenant and the rest enlist at 50% Drill.
+  - **Base:** the unit colors and a supply beacon are placed near the landing site.
+  - **Research:** Smithing, Electricity, Machining and Gunsmithing.
+  - **Loose stores:** rations, medicine, silver, components, steel and wood.
+  - **Letter:** a "Unit standing orders" letter explains the systems.
+- **Mid-game contract:** any colony can sign, through either route:
+  - **Comms console:** a "Sign a service contract" option in the company's dialog. It needs a negotiator who can use Social and a company that isn't hostile.
+  - **HQ's offer:** a one-off offer quest 8–15 days into an unsigned game. Ignoring it costs nothing.
+
+  On signing, the company becomes an ally at 100 standing. Everyone starts as a camp follower. HQ flies in one 2nd Lieutenant with a minified unit colors and supply beacon. That delivery counts as the pending replacement, so the zero-officer guarantee doesn't send a second officer.
+- **Old saves** are migrated once. A save is signed if it has ranked members, the PMC scenario or a company quest under way. Otherwise it is unsigned, and the old pinned alliance is reset to neutral.
+- Leaving a contract is not supported.
 
 ## Build order
 
@@ -250,7 +263,7 @@ Tuning lives in a `ContractTuning` mod extension on each quest script.
 - [x] How to add a custom timetable assignment. A `TimeAssignmentDef` plus prefixes on `JobGiver_Work.GetPriority` and `JobGiver_GetRest.GetPriority` (both throw on unknown assignments); `allowJoy=false` makes the joy sorter return before its throw. The schedule tab picker is hard-coded, so a postfix on `TimeAssignmentSelector.DrawTimeAssignmentSelectorGrid` draws the extra cell. See `docs/kb/13-custom-timetable-blocks.md`.
 - [x] Ritual trigger options without Ideology. Every faction gets a hidden ideo even without Ideology, holding every `classic` precept. Hidden classic `Precept_Ritual`s with `alwaysStartAnytime` and an obligation target filter on our building get their gizmo from `Thing.GetGizmos` automatically. Use `RitualRoleColonist` subclasses, not `RitualRoleOrganizer`, which fails when started from a gizmo.
 - [x] The gravship relocation API in Odyssey. Not needed: the order checks for a player home in the area, which a landed gravship is (`Map.IsPlayerHome` covers gravship landings).
-- [x] The PMC faction setup. It has settlements (vanilla quest givers need a leader and usually settlements) and isn't hidden (hidden breaks the title UI). It's pinned as an ally by a `GoodwillSituationDef` (natural goodwill +100), goodwill set to 100 at start, and a prefix on `Faction.CanChangeGoodwillFor` that blocks drops. `allowRoyalFavorRewards` lives on the `Faction` instance and is set in code.
+- [x] The PMC faction setup. It has settlements (vanilla quest givers need a leader and usually settlements) and isn't hidden (hidden breaks the title UI). Under contract it's pinned as an ally by a `GoodwillSituationDef` (natural goodwill +100), goodwill set to 100 on signing, and a prefix on `Faction.TryAffectGoodwillWith` that stops drops at the standing floor. `allowRoyalFavorRewards` lives on the `Faction` instance and is set in code.
 - [x] The Empire's title `seniority` values. Freeholder 0, Yeoman 100, Acolyte 200, Knight 300. PMC ranks use 20–80 (enlisted) and 120–260 (officers).
 - [x] Where the conceit check lives. `RoyalTitle.conceited` is set once, when the faction entry is created. A postfix on `Pawn_RoyaltyTracker.OnPostTitleChanged` sets it to `IsOfficerRank && ShouldBecomeConceitedOnNewTitle`.
 - [x] How title removal sends its letter and thought. The letter comes from `OnPreTitleChanged` and is suppressed by `SetTitle(..., sendLetter: false)`. The thoughts come from the title's `awardThought`/`lostThought`, and PMC ranks have neither. Note the vanilla `ReduceTitle` bug: it checks `awardThought` but creates `lostThought`, so set both or neither.
@@ -315,4 +328,8 @@ Tuning lives in a `ContractTuning` mod extension on each quest script.
 | 2026-10-17 | Patrol and Deployment are C# quest roots, completing phase 4's contracts. Patrol records the members on each waypoint's map when it's swept and pays them. Deployment reuses vanilla's pickup subscript and lend part, tags its shuttle, and a postfix on `CompShuttle.IsAllowed` lets only members board. It pays the members who were deployed when they return |
 | 2026-10-17 | Operation orders bind to an accepted company contract at the table (one menu option per contract). A contract's ground is the sites it spawns, the maps it sends raids to, and the map its pay is tied to (not its look targets, which include the home map for reward drops). The plan saves its quest, and it ends when the quest is no longer ongoing |
 | 2026-10-18 | Redeployment doesn't tap the gravship API. The unit picks its transport after accepting: company shuttles or its own way. Only the deadline and the arrival (enough members on a home in the area) matter, so any DLC or mod transport works. Supersedes "gravship if Odyssey is active, PMC shuttles otherwise" |
+| 2026-10-18 | Service contracts: HQ systems are dormant until the colony signs (one `ServiceContract.Signed` gate). Before signing the company is neutral, pays no Performance and has no standing floor; signing pins it as an ally at 100. Supersedes "the company is allied in every game" |
+| 2026-10-18 | Colonies sign at the comms console (postfix on `FactionDialogMaker.FactionDialogFor`) or by accepting HQ's one-off offer quest (8–15 days in, no penalty for ignoring it). HQ then sends a founding 2nd Lieutenant with a minified unit colors and supply beacon. The delivery counts as the pending replacement officer. The scenario starts signed |
+| 2026-10-18 | Old saves are signed if they have ranked members, the PMC scenario or an ongoing company quest; otherwise unsigned, and the old pinned alliance is reset to neutral once |
+| 2026-10-18 | Scenario polish: starting pawns are a uniformed `PMC_FieldContractor` kind (via our own ScenPartDef for the kind-def pawn page, since vanilla's is Biotech-only), with starting research and a standing-orders letter. The loose rifles, vests and helmets are dropped from the starting kit, since the pawns wear them |
 | 2026-10-18 | Redeployment shuttles are permit-style quest shuttles with our own wait job (vanilla's send button would fly off with no destination and lose the contents). Their arrival action founds the base where they land, lands on an existing one, or forms a caravan when settling isn't allowed. Ignoring the order costs standing, polled like the replacement officer offer |

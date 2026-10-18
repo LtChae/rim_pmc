@@ -32,6 +32,13 @@
           <joinPlayer>True</joinPlayer>
           <makePrisoners>False</makePrisoners>
         </li>
+        <!-- A founding delivery (foundingKit set) also carries the unit colors and a supply beacon. -->
+        <li Class="QuestNode_IsSet">
+          <name>foundingKit</name>
+          <node Class="PMC.QuestNode_PMCFoundingKit">
+            <addToList>personnel</addToList>
+          </node>
+        </li>
         <li Class="QuestNode_SubScript">
           <def>Util_TransportShip_DropOff</def>
           <parms>
@@ -102,6 +109,52 @@
         </li>
       </nodes>
     </root>
+  </QuestScriptDef>
+
+  <!-- Sent when a colony signs on mid-game (ServiceContract.Sign). Accepted on signing. -->
+  <QuestScriptDef>
+    <defName>PMC_FoundingOfficer</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <autoAccept>true</autoAccept>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Founding officer</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->The colony has signed a service contract. HQ is flying in a second lieutenant to raise the unit, along with the unit colors and a supply drop beacon, packed for installation.</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="QuestNode_Sequence">
+      <nodes>
+        <li Class="QuestNode_Set">
+          <name>foundingKit</name>
+          <value>true</value>
+        </li>
+        <li Class="QuestNode_SubScript">
+          <def>PMC_Util_Delivery</def>
+        </li>
+      </nodes>
+    </root>
+  </QuestScriptDef>
+
+  <!-- HQ's one-off offer to an unsigned colony (ServiceContract.Update). Slate: asker, map. -->
+  <QuestScriptDef>
+    <defName>PMC_ServiceOffer</defName>
+    <isRootSpecial>true</isRootSpecial>
+    <expireDaysRange>5~5</expireDaysRange>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->A service contract</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->[asker_faction_name] wants the colony on its books. Its [asker_faction_leaderTitle], [asker_nameFull], is offering a service contract.\n\nSign, and the colony becomes a field unit of the company. HQ flies in an officer to raise the unit, with the unit colors and a supply drop beacon. Colonists who enlist are kept in rations, uniforms and arms. In return the unit takes the company's contracts, goes where HQ sends it, and answers for its standing. Everyone else stays a camp follower and lives as before.\n\nNothing is lost by letting this offer pass. The company can still be reached by comms console later.</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <root Class="PMC.QuestNode_Root_PMCServiceOffer" />
   </QuestScriptDef>
 
   <!-- Requested at the unit colors (Board.cs). Slate: map, points. -->

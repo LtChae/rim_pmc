@@ -6,8 +6,9 @@ using Verse;
 namespace PMC
 {
     /// <summary>
-    /// Starts the colony as a PMC unit: the most sociable colonist is commissioned, everyone else enlists,
-    /// the starting kit counts as issued, and the unit colors and a supply beacon are set up near the landing site.
+    /// Starts the colony as a PMC unit under contract: the most sociable colonist is commissioned, everyone else
+    /// enlists, the starting kit (worn, carried and loose) counts as issued, and the unit colors and a supply beacon
+    /// are set up near the landing site.
     /// </summary>
     public class ScenPart_PMCUnit : ScenPart
     {
@@ -25,6 +26,7 @@ namespace PMC
                 return;
             }
 
+            ServiceContract.Sign(map, sendFoundingOfficer: false);
             List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned.Where(p => p.royalty != null).ToList();
             Pawn officer = colonists
                 .Where(p => Membership.CanEnlist(p).Accepted)
@@ -44,6 +46,10 @@ namespace PMC
             IntVec3 center = colonists.Count > 0 ? colonists[0].Position : map.Center;
             SpawnNear(PMC_DefOf.PMC_Flagpole, center, map);
             SpawnNear(PMC_DefOf.PMC_SupplyBeacon, center, map);
+
+            // Sent after the start dialog, so it sits in the letter stack as the unit's standing orders.
+            Find.LetterStack.ReceiveLetter("PMC_WelcomeLabel".Translate(), "PMC_WelcomeText".Translate(),
+                LetterDefOf.NeutralEvent, officer);
         }
 
         private static void MarkStartingKitIssued(Map map, List<Pawn> colonists)
@@ -61,7 +67,12 @@ namespace PMC
             {
                 if (!Membership.IsMember(pawn))
                     continue;
-                pawn.apparel?.WornApparel.ForEach(a => CompIssued.MarkIssued(a));
+                pawn.apparel?.WornApparel.ForEach(a =>
+                {
+                    CompIssued.MarkIssued(a);
+                    if (supplied.Contains(a.def))
+                        SupplyDrops.DyeUniform(a);
+                });
                 pawn.equipment?.AllEquipmentListForReading.ForEach(e => CompIssued.MarkIssued(e));
             }
         }

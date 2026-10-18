@@ -37,6 +37,9 @@
     <boardCooldownDays>10</boardCooldownDays>
     <boardArrivalDelayDays>0.5~1</boardArrivalDelayDays>
     <boardEscortCount>3</boardEscortCount>
+
+    <contractOfferDays>8~15</contractOfferDays>
+    <contractOfferRetryDays>1</contractOfferRetryDays>
   </PMC.CommandDef>
 
 </Defs>

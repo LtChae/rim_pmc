@@ -162,6 +162,27 @@ namespace PMC
                 Messages.Message("could not generate the offer (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
         }
 
+        [DebugAction(Category, "Sign service contract now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void SignContract()
+        {
+            if (!ServiceContract.Sign(Find.CurrentMap, sendFoundingOfficer: true))
+                Messages.Message("could not sign: " + ServiceContract.CanSign().Reason, MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Offer service contract now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void OfferServiceContract()
+        {
+            if (ServiceContract.Current?.Offer() == null)
+                Messages.Message("could not generate the offer (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Log contract state", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void LogContract()
+        {
+            Faction pmc = PMCFaction.Faction;
+            Log.Message($"[PMC] {ServiceContract.Current}; company {pmc?.RelationKindWith(Faction.OfPlayer)} at {pmc?.GoodwillWith(Faction.OfPlayer)}");
+        }
+
         [DebugAction(Category, "Send 2 recruits now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void SendRecruits()
         {

@@ -88,6 +88,7 @@ namespace PMC
         private static void CheckAfterLoad()
         {
             Faction pmc = PMCFaction.Faction;
+            Check(ServiceContract.Signed && pmc?.allowRoyalFavorRewards == true, "after load: the service contract persisted");
             Check(pmc != null && Standing.Value == SavedStanding && pmc.RelationKindWith(Faction.OfPlayer) == FactionRelationKind.Ally,
                 $"after load: standing kept and company still allied ({Standing.Value})");
             Pawn officer = FindPawn(officerId);
@@ -133,7 +134,11 @@ namespace PMC
             Check(officers == 1, $"scenario start: exactly one officer ({officers})");
             Check(enlistable >= 2, $"scenario start: the rest enlisted ({enlistable - officers} soldiers)");
             Check(map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_Flagpole).Count == flagpoles + 1, "scenario start: unit colors placed");
+            Check(ServiceContract.Signed, "scenario start: under contract");
+            Check(Find.LetterStack.LettersListForReading.Any(l => l.Label == "PMC_WelcomeLabel".Translate()), "scenario start: standing orders letter sent");
         }
+
+        private static string OptionText(DiaOption option) => HarmonyLib.Traverse.Create(option).Field("text").GetValue<string>();
 
         private static void Check(bool condition, string what)
         {
@@ -161,7 +166,8 @@ namespace PMC
             if (pmc == null)
                 return;
             Faction player = Faction.OfPlayer;
-            Check(pmc.GoodwillWith(player) == 100 && pmc.RelationKindWith(player) == FactionRelationKind.Ally, "company starts allied at 100");
+            RunServiceContract(pmc);
+            Check(pmc.GoodwillWith(player) == 100 && pmc.RelationKindWith(player) == FactionRelationKind.Ally, "signed company is allied at 100");
             // ---- standing (goodwill) ----
             CommandDef tuning = PMC_DefOf.PMC_Command;
             Check(UnityEngine.Mathf.Approximately(Standing.SupplyFactor, 1f), "full standing gives full supply");
@@ -330,6 +336,78 @@ namespace PMC
             officerId = officer.ThingID;
             dischargedId = follower.ThingID;
             Standing.Set(SavedStanding);
+        }
+
+        /// <summary>
+        /// Expects a fresh unsigned game (quicktest runs a non-PMC scenario). Checks HQ stays dormant, then signs
+        /// through HQ's offer quest. Leaves the colony signed, standing at 100, with the founding delivery cancelled
+        /// so its officer doesn't skew the capacity checks that follow.
+        /// </summary>
+        private static void RunServiceContract(Faction pmc)
+        {
+            Faction player = Faction.OfPlayer;
+            PMCGameComponent comp = PMCGameComponent.Instance;
+            ServiceContract contract = comp.Contract;
+            CommandState command = comp.Command;
+            Map map = Find.AnyPlayerHomeMap;
+
+            // ---- dormant before signing ----
+            Check(!ServiceContract.Signed && contract.Determined, "a non-PMC game starts unsigned");
+            Check(pmc.RelationKindWith(player) == FactionRelationKind.Neutral && !pmc.allowRoyalFavorRewards,
+                $"unsigned company is neutral and pays no Performance ({pmc.RelationKindWith(player)}, {pmc.GoodwillWith(player)})");
+            Pawn negotiator = map.mapPawns.FreeColonistsSpawned.FirstOrDefault(p => !(p.skills?.GetSkill(SkillDefOf.Social)?.TotallyDisabled ?? true));
+            HarmonyLib.AccessTools.Method(typeof(PMCGameComponent), "Sweep").Invoke(comp, null);
+            Check(command.ReplacementDueTick == CommandState.NotScheduled && command.PendingReplacement == null,
+                "unsigned: HQ schedules no replacement officer");
+            Check(map.mapPawns.FreeColonistsSpawned.All(p => p.foodRestriction == null || p.foodRestriction.CurrentFoodPolicy != comp.FollowerFoodPolicy()),
+                "unsigned: colonists keep their food policies");
+            int goodwillBefore = pmc.BaseGoodwillWith(player);
+            Standing.Penalize(5, null);
+            Check(pmc.BaseGoodwillWith(player) == goodwillBefore, "unsigned: HQ penalties do nothing");
+
+            // ---- comms console ----
+            if (negotiator != null)
+            {
+                DiaNode root = FactionDialogMaker.FactionDialogFor(negotiator, pmc);
+                DiaOption sign = root.options.FirstOrDefault(o => OptionText(o) == "PMC_SignContract".Translate());
+                Check(sign != null && !sign.disabled && root.options.IndexOf(sign) == root.options.Count - 2,
+                    "comms console offers to sign, before Disconnect");
+            }
+            FactionRelation there = pmc.RelationWith(player), back = player.RelationWith(pmc);
+            there.kind = back.kind = FactionRelationKind.Hostile;
+            Check(!ServiceContract.CanSign().Accepted, "a hostile company won't sign");
+            there.kind = back.kind = FactionRelationKind.Neutral;
+
+            // ---- HQ's offer ----
+            contract.Update(Find.TickManager.TicksGame);
+            Check(contract.OfferDueTick != ServiceContract.NotScheduled, "unsigned: HQ schedules its offer");
+            Quest offer = contract.Offer();
+            Check(offer != null && offer.State == QuestState.NotYetAccepted, $"HQ offers a service contract ({offer?.State})");
+            if (offer == null || negotiator == null)
+                return;
+            offer.Accept(negotiator);
+            Check(ServiceContract.Signed && offer.State == QuestState.EndedSuccess, $"accepting the offer signs the contract ({offer.State})");
+            Check(pmc.RelationKindWith(player) == FactionRelationKind.Ally && pmc.GoodwillWith(player) == 100 && pmc.allowRoyalFavorRewards,
+                "signing pins the company as an ally at 100");
+            DiaNode after = FactionDialogMaker.FactionDialogFor(negotiator, pmc);
+            Check(!after.options.Any(o => OptionText(o) == "PMC_SignContract".Translate()), "signed: comms console no longer offers to sign");
+
+            // ---- the founding delivery ----
+            Quest founding = command.PendingReplacement;
+            Pawn founder = founding?.PartsListForReading.OfType<QuestPart_JoinPlayer>().FirstOrDefault()?.pawns.FirstOrDefault();
+            // Once the quest starts, the setup part moves its pawns and items into the shuttle.
+            List<Thing> cargo = founding?.PartsListForReading.OfType<RimWorld.QuestGen.QuestPart_SetupTransportShip>().FirstOrDefault()
+                ?.transportShip?.TransporterComp?.innerContainer.ToList();
+            Check(founding?.root == PMC_DefOf.PMC_FoundingOfficer && founding.State == QuestState.Ongoing, $"signing sends the founding officer ({founding?.root?.defName}, {founding?.State})");
+            Check(founder != null && Membership.RankOf(founder) == PMC_DefOf.PMC_SecondLieutenant, "the founding officer is a second lieutenant");
+            Check(cargo != null && cargo.Any(t => t.GetInnerIfMinified().def == PMC_DefOf.PMC_Flagpole) && cargo.Any(t => t.GetInnerIfMinified().def == PMC_DefOf.PMC_SupplyBeacon),
+                $"the founding shuttle carries the colors and a beacon ({cargo?.Count ?? 0} cargo items)");
+            Check(founder != null && founder.Faction == player && cargo != null && cargo.Contains(founder), "the founding officer joins and rides the shuttle");
+
+            founding?.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+            if (founder != null && !founder.Destroyed)
+                founder.Destroy();
+            Standing.Set(100);
         }
 
         /// <summary>

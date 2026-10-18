@@ -75,6 +75,28 @@
     <initialResistanceRange>6~10</initialResistanceRange>
   </PawnKindDef>
 
+  <!-- Starting colonists of the Company Field Unit scenario: issued uniform and rifle, nothing else. -->
+  <PawnKindDef ParentName="BasePlayerPawnKind">
+    <defName>PMC_FieldContractor</defName>
+    <label>field contractor</label>
+    <defaultFactionDef>PlayerColony</defaultFactionDef>
+    <chemicalAddictionChance>0.03</chemicalAddictionChance>
+    <backstoryCryptosleepCommonality>0</backstoryCryptosleepCommonality>
+    <apparelMoney>0~0</apparelMoney>
+    <apparelAllowHeadgearChance>1</apparelAllowHeadgearChance>
+    <apparelRequired>
+      <li>Apparel_CollarShirt</li>
+      <li>Apparel_Pants</li>
+      <li>Apparel_FlakVest</li>
+      <li>Apparel_SimpleHelmet</li>
+    </apparelRequired>
+    <weaponMoney>9999~9999</weaponMoney>
+    <weaponTags>
+      <li>AssaultRifle</li>
+    </weaponTags>
+    <initialResistanceRange>13~21</initialResistanceRange>
+  </PawnKindDef>
+
   <PawnKindDef ParentName="MercenaryEliteBase">
     <defName>PMC_Officer</defName>
     <label>company officer</label>

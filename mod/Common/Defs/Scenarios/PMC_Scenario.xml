@@ -10,6 +10,17 @@
     <maxUses>1</maxUses>
   </ScenPartDef>
 
+  <!-- Starting people by pawn kind. Biotech ships an equivalent part def, but the mod only requires Royalty. -->
+  <ScenPartDef>
+    <defName>PMC_ConfigureFieldUnit</defName>
+    <label>starting unit</label>
+    <scenPartClass>ScenPart_ConfigPage_ConfigureStartingPawns_KindDefs</scenPartClass>
+    <pageClass>Page_ConfigureStartingPawns</pageClass>
+    <category>Fixed</category>
+    <selectionWeight>0</selectionWeight>
+    <summaryPriority>500</summaryPriority>
+  </ScenPartDef>
+
   <ScenarioDef ParentName="ScenarioBase">
     <defName>PMC_FieldUnit</defName>
     <label>Company Field Unit</label>
@@ -17,10 +28,16 @@
     <scenario>
       <summary>A small PMC unit, supplied by HQ.</summary>
       <parts>
-        <li Class="ScenPart_ConfigPage_ConfigureStartingPawns">
-          <def>ConfigPage_ConfigureStartingPawns</def>
-          <pawnCount>4</pawnCount>
+        <li Class="ScenPart_ConfigPage_ConfigureStartingPawns_KindDefs">
+          <def>PMC_ConfigureFieldUnit</def>
           <pawnChoiceCount>8</pawnChoiceCount>
+          <leftBehindPawnKind>PMC_FieldContractor</leftBehindPawnKind>
+          <kindCounts>
+            <li>
+              <kindDef>PMC_FieldContractor</kindDef>
+              <count>4</count>
+            </li>
+          </kindCounts>
         </li>
         <li Class="ScenPart_PlayerPawnsArriveMethod">
           <def>PlayerPawnsArriveMethod</def>
@@ -51,21 +68,22 @@
           <thingDef>ComponentIndustrial</thingDef>
           <count>15</count>
         </li>
-        <li Class="ScenPart_StartingThing_Defined">
-          <def>StartingThing_Defined</def>
-          <thingDef>Gun_AssaultRifle</thingDef>
-          <count>4</count>
+
+        <li Class="ScenPart_StartingResearch">
+          <def>StartingResearch</def>
+          <project>Smithing</project>
         </li>
-        <li Class="ScenPart_StartingThing_Defined">
-          <def>StartingThing_Defined</def>
-          <thingDef>Apparel_FlakVest</thingDef>
-          <count>4</count>
+        <li Class="ScenPart_StartingResearch">
+          <def>StartingResearch</def>
+          <project>Electricity</project>
         </li>
-        <li Class="ScenPart_StartingThing_Defined">
-          <def>StartingThing_Defined</def>
-          <thingDef>Apparel_SimpleHelmet</thingDef>
-          <stuff>Steel</stuff>
-          <count>4</count>
+        <li Class="ScenPart_StartingResearch">
+          <def>StartingResearch</def>
+          <project>Machining</project>
+        </li>
+        <li Class="ScenPart_StartingResearch">
+          <def>StartingResearch</def>
+          <project>Gunsmithing</project>
         </li>
 
         <li Class="ScenPart_ScatterThingsNearPlayerStart">
@@ -81,7 +99,7 @@
 
         <li Class="ScenPart_GameStartDialog">
           <def>GameStartDialog</def>
-          <text>The drop pods hit hard, but the kit survived. HQ's orders are simple: establish a base, hold the area, and keep your Performance up.\n\nBuild the unit colors to enlist camp followers and hold promotion parades. Keep the supply beacon under open sky; HQ tops up the unit's issued stock every few days.</text>
+          <text>The drop pods hit hard, but the unit and its kit came through. HQ's orders are simple: establish a base, hold the area, and keep your Performance up.\n\nThe unit's standing orders are in your letters.</text>
           <closeSound>GameStartSting</closeSound>
         </li>
       </parts>

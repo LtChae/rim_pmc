@@ -21,6 +21,7 @@ namespace PMC
         private PlanManager plans = new PlanManager();
         private CommandState command = new CommandState();
         private Redeployment redeploy = new Redeployment();
+        private ServiceContract contract = new ServiceContract();
 
         // Scribe working lists
         private List<Pawn> tmpRecordPawns;
@@ -40,9 +41,12 @@ namespace PMC
 
         public Redeployment Redeploy => redeploy;
 
+        public ServiceContract Contract => contract;
+
         public override void StartedNewGame()
         {
             PMCFaction.ClearCache();
+            contract.Notify_StartedNewGame();
             EnsureFaction(resetStanding: true);
             if (PMCSelfTest.RequestedByEnvironment)
                 LongEventHandler.ExecuteWhenFinished(() => PMCSelfTest.Run(saveAndReload: true));
@@ -51,7 +55,8 @@ namespace PMC
         public override void LoadedGame()
         {
             PMCFaction.ClearCache();
-            EnsureFaction(resetStanding: false);
+            bool migratedUnsigned = contract.Notify_LoadedGame();
+            EnsureFaction(resetStanding: false, unpin: migratedUnsigned);
             if (PMCSelfTest.AwaitingLoadCheck)
                 LongEventHandler.ExecuteWhenFinished(PMCSelfTest.RunAfterLoad);
         }
@@ -64,6 +69,11 @@ namespace PMC
             if (now % SweepInterval != 0)
                 return;
             Sweep();
+            if (!ServiceContract.Signed)
+            {
+                contract.Update(now);
+                return;
+            }
             if (nextSupplyTick <= 0)
                 nextSupplyTick = now + SupplyIntervalTicks;
             else if (now >= nextSupplyTick)
@@ -143,6 +153,7 @@ namespace PMC
         {
             if (PMCFaction.Faction == null)
                 return;
+            bool signed = ServiceContract.Signed;
             List<Pawn> pawns = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction;
             List<Pawn> newlyEligible = null;
             for (int i = 0; i < pawns.Count; i++)
@@ -151,6 +162,9 @@ namespace PMC
                 if (!pawn.RaceProps.Humanlike)
                     continue;
                 StatusRules.Enforce(pawn);
+                // Before signing there is no unit, so nobody is a follower of it.
+                if (!signed)
+                    continue;
                 RefreshPolicies(pawn);
 
                 bool eligible = Membership.IsMember(pawn) && MembershipActions.CanBePromoted(pawn);
@@ -161,7 +175,8 @@ namespace PMC
             }
             if (newlyEligible != null)
                 SendPromotionLetter(newlyEligible);
-            command.Update();
+            if (signed)
+                command.Update();
         }
 
         // ---------------- promotions ----------------
@@ -188,10 +203,11 @@ namespace PMC
         }
 
         /// <summary>
-        /// Creates the company in saves that predate the mod, and pins it as an ally. Standing (goodwill) starts at
-        /// 100 in a new game or when the company is first added; on load it keeps whatever the unit has earned.
+        /// Creates the company in saves that predate the mod. Under contract it is pinned as an ally: standing
+        /// (goodwill) starts at 100 in a new game or when the company is first added, and on load it keeps whatever
+        /// the unit has earned. Before signing it is an ordinary neutral faction that pays no Performance.
         /// </summary>
-        private static void EnsureFaction(bool resetStanding)
+        private static void EnsureFaction(bool resetStanding, bool unpin = false)
         {
             Faction pmc = PMCFaction.Faction;
             if (pmc == null)
@@ -208,10 +224,37 @@ namespace PMC
                 Log.Message("[PMC] added the company faction to this save");
             }
 
+            if (ServiceContract.Signed)
+            {
+                PinAlliance(pmc, resetStanding);
+                return;
+            }
+            pmc.allowRoyalFavorRewards = false;
+            // Saves from before service contracts pinned the company to every colony; unpin it once.
+            Faction player = Faction.OfPlayer;
+            FactionRelation relation = pmc.RelationWith(player, allowNull: true);
+            if (unpin && relation != null && relation.kind == FactionRelationKind.Ally)
+            {
+                relation.baseGoodwill = 0;
+                relation.kind = FactionRelationKind.Neutral;
+                FactionRelation back = player.RelationWith(pmc, allowNull: true);
+                if (back != null)
+                {
+                    back.baseGoodwill = 0;
+                    back.kind = FactionRelationKind.Neutral;
+                }
+            }
+        }
+
+        /// <summary>The company under contract: an ally that pays Performance, standing reset to 100 if asked.</summary>
+        public static void PinAlliance(Faction pmc, bool resetStanding)
+        {
             pmc.allowRoyalFavorRewards = true;
             Faction player = Faction.OfPlayer;
             SetAllied(pmc.RelationWith(player, allowNull: true), resetStanding);
             SetAllied(player.RelationWith(pmc, allowNull: true), resetStanding);
+            // Natural goodwill is cached; without this, hits keep being scaled against the pre-contract level.
+            Find.GoodwillSituationManager?.RecalculateAll(canSendHostilityChangedLetter: false);
         }
 
         private static void SetAllied(FactionRelation relation, bool resetStanding)
@@ -252,9 +295,12 @@ namespace PMC
             Scribe_Deep.Look(ref plans, "plans");
             Scribe_Deep.Look(ref command, "command");
             Scribe_Deep.Look(ref redeploy, "redeploy");
+            Scribe_Deep.Look(ref contract, "contract");
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
+                if (contract == null)
+                    contract = new ServiceContract();
                 if (plans == null)
                     plans = new PlanManager();
                 if (command == null)

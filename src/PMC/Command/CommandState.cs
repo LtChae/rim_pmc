@@ -211,6 +211,16 @@ namespace PMC
         /// <summary>Clears the board cooldown (tests, debug).</summary>
         public void ResetBoardCooldown() => lastBoardRequestTick = NotScheduled;
 
+        /// <summary>
+        /// Counts an officer delivery started elsewhere (the founding officer) as the pending replacement, so the
+        /// zero-officer guarantee waits for it instead of offering a second officer.
+        /// </summary>
+        public void SetPendingReplacement(Quest quest)
+        {
+            pendingReplacement = quest;
+            replacementDueTick = NotScheduled;
+        }
+
         /// <summary>Makes the guaranteed replacement offer due now (tests, debug).</summary>
         public void ForceReplacementDue() => replacementDueTick = Find.TickManager.TicksGame;
 

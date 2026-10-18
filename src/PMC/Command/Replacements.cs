@@ -26,6 +26,12 @@ namespace PMC
             return quest;
         }
 
+        /// <summary>The officer HQ sends to found a newly signed unit, with the unit colors and a supply beacon.</summary>
+        public static Quest SendFoundingOfficer(Map map)
+        {
+            return Generate(PMC_DefOf.PMC_FoundingOfficer, PMC_DefOf.PMC_Officer, 1, PMC_DefOf.PMC_SecondLieutenant, -1, map);
+        }
+
         public static Quest SendRecruits(int count)
         {
             if (count <= 0)
@@ -33,10 +39,10 @@ namespace PMC
             return Generate(PMC_DefOf.PMC_Recruits, PMC_DefOf.PMC_Recruit, count, PMC_DefOf.PMC_Private, Tuning.recruitMaxCombatSkill);
         }
 
-        private static Quest Generate(QuestScriptDef script, PawnKindDef kind, int count, RoyalTitleDef rank, int maxCombatSkill)
+        private static Quest Generate(QuestScriptDef script, PawnKindDef kind, int count, RoyalTitleDef rank, int maxCombatSkill, Map map = null)
         {
             Faction pmc = PMCFaction.Faction;
-            Map map = DeliveryMap();
+            map = map != null && map.IsPlayerHome ? map : DeliveryMap();
             if (pmc == null || map == null)
                 return null;
             var slate = new Slate();

@@ -59,6 +59,13 @@ namespace PMC
         public FloatRange boardArrivalDelayDays = new FloatRange(0.5f, 1f);
         public int boardEscortCount = 3;
 
+        // ---- service contract ----
+        /// <summary>How long into an unsigned game HQ sends its one-off offer to sign on.</summary>
+        public FloatRange contractOfferDays = new FloatRange(8f, 15f);
+
+        /// <summary>When the offer can't be sent (the company is hostile, say), how long until HQ looks again.</summary>
+        public float contractOfferRetryDays = 1f;
+
         public override IEnumerable<string> ConfigErrors()
         {
             foreach (string error in base.ConfigErrors())
