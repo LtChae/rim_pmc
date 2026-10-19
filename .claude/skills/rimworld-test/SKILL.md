@@ -30,7 +30,7 @@ Background: `docs/kb/10-testing-debugging.md` (error-message table).
 ## Done criteria
 
 - `validate.ps1` has 0 errors.
-- `check-log.ps1 -Mine` shows 0 error entries after a full load **and** after loading a save.
+- `check-log.ps1 -Mine -Warnings` shows 0 error **and** 0 warning entries after a full load **and** after loading a save. Some game warnings name only one of our types, which `-Mine` matches.
 - The feature behaves as intended in the user's in-game check.
 
 Report remaining warnings honestly. Don't claim "works in game" unless the user confirmed it or the log plus behaviour prove it.

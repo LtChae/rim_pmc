@@ -33,6 +33,7 @@ Common errors and what they mean:
 | `Could not resolve cross-reference to Verse.ThingDef named X` | Misspelled defName, or the def is in a DLC/mod that isn't loaded (use `MayRequire`) |
 | `Could not find parent node named X` | `ParentName` typo or the parent's mod isn't loaded |
 | `[ModName] Patch operation Verse.PatchOperationAdd(...) failed` | XPath matched nothing. Check the defName and path, or make the patch conditional |
+| `Type X probably needs a StaticConstructorOnStartup attribute, because it has a field Y of type Z` | A static field holds a Unity object (Texture2D, Material, MaterialPropertyBlock, Graphic). Add `[StaticConstructorOnStartup]` to the class so it is built on the main thread. A warning, not an error, and it names only the type, so `check-log.ps1 -Mine -Warnings` matches it by our type names |
 | `Could not load Texture2D at 'PMC/...'` / pink squares | Path wrong, file missing, or a missing `_south`/body-type variant |
 | `Config error in X: ...` | `ConfigErrors()` validation; the message usually says exactly what's wrong |
 | `Duplicate def X` / `Adding duplicate ThingDef name` | defName collision with vanilla or another mod. Rename with prefix |

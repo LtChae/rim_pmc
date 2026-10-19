@@ -33,7 +33,8 @@ $noise = @(
     '^Memory Statistics:'
 )
 $errRx  = '(?i)(exception|error|failed|could not|couldn''t|cannot|can''t|not found|invalid|duplicate|missing|doesn''t correspond|null ?reference)'
-$warnRx = '(?i)(warning|deprecated|obsolete|is not a multiple|unused)'
+# "probably needs a StaticConstructorOnStartup attribute" is RimWorld's startup check for static Unity fields (no "warning" in it)
+$warnRx = '(?i)(warning|deprecated|obsolete|is not a multiple|unused|probably needs)'
 
 # group into entries
 $entries = New-Object System.Collections.Generic.List[object]
@@ -63,6 +64,19 @@ if ($Mine) {
     foreach ($k in @('Prefix', 'PackageId', 'Namespace', 'DevLinkName', 'ModName')) { if ($Project[$k]) { $needles += $Project[$k] } }
     if ($needles.Count -eq 0) { throw 'No project identity in tools\project.psd1; use -Filter instead.' }
 }
+# Some game messages name only a type ("Type CompUnitColors probably needs ..."), so with -Mine also match the types
+# declared in src/ as whole words. Short names (under 8 chars) are left out: too likely to be ordinary words.
+$typeRx = $null
+if ($Mine) {
+    $srcDir = Join-Path $RepoRoot 'src'
+    if (Test-Path $srcDir) {
+        $types = Get-ChildItem $srcDir -Recurse -Filter *.cs | Where-Object { $_.FullName -notmatch '\\(obj|bin)\\' } |
+            Select-String -Pattern '\b(?:class|struct|interface|enum)\s+(\w+)' -AllMatches |
+            ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } |
+            Where-Object { $_.Length -ge 8 } | Sort-Object -Unique
+        if ($types) { $typeRx = '\b(' + (($types | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\b' }
+    }
+}
 
 $shown = 0; $errCount = 0; $warnCount = 0
 $seen = @{}
@@ -79,6 +93,7 @@ foreach ($e in $entries) {
     if ($needles.Count -gt 0) {
         $hit = $false
         foreach ($n in $needles) { if ($text.IndexOf($n, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $hit = $true; break } }
+        if (-not $hit -and $typeRx -and $text -cmatch $typeRx) { $hit = $true }
         if (-not $hit) { continue }
     }
     $sig = $e.Head

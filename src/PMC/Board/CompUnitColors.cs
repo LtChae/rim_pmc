@@ -37,6 +37,7 @@ namespace PMC
     }
 
     /// <summary>The unit colors: where the unit asks HQ for a promotion board. Its lights glow in the company's color.</summary>
+    [StaticConstructorOnStartup]   // GlowPropertyBlock is a Unity object, so it must be created on the main thread
     public class CompUnitColors : ThingComp
     {
         private static readonly MaterialPropertyBlock GlowPropertyBlock = new MaterialPropertyBlock();
