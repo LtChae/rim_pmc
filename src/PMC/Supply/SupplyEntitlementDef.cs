@@ -20,7 +20,7 @@ namespace PMC
         /// <summary>With Combat Extended: rounds of ammo authorized per issued CE weapon.</summary>
         public int ceRoundsPerWeapon = 150;
 
-        /// <summary>Issued apparel is dyed this color so the unit is in uniform.</summary>
+        /// <summary>Issued apparel is dyed the employer's color; this is the fallback when there is none.</summary>
         public UnityEngine.Color uniformColor = new UnityEngine.Color(0.36f, 0.40f, 0.26f);
 
         public override IEnumerable<string> ConfigErrors()

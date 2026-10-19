@@ -27,6 +27,9 @@ namespace PMC
         private static string tableId;
         private static int redeployQuestId = -1;
         private static int redeployShips;
+        private static int employerId = -1;
+        private static int rivalId = -1;
+        private static int qmRestockTick = -1;
         private const float SavedTarget = 0.42f;
         private const float SavedLevel = 0.33f;
         private const int SavedStanding = 80;
@@ -34,6 +37,50 @@ namespace PMC
         public static bool RequestedByEnvironment => Environment.GetEnvironmentVariable("PMC_SELFTEST") == "1";
 
         public static bool AwaitingLoadCheck => awaitingLoadCheck;
+
+        // ---- old-save migration: PMC_SELFTEST_LOAD=<save name> loads that save at startup and checks it ----
+
+        private static bool awaitingMigrationCheck;
+
+        public static bool AwaitingMigrationCheck => awaitingMigrationCheck;
+
+        /// <summary>Called from the mod constructor: queues the load once the game has finished starting up.</summary>
+        public static void ScheduleMigrationLoad()
+        {
+            string save = Environment.GetEnvironmentVariable("PMC_SELFTEST_LOAD");
+            if (save.NullOrEmpty())
+                return;
+            awaitingMigrationCheck = true;
+            LongEventHandler.ExecuteWhenFinished(() => GameDataSaveLoader.LoadGame(save));
+        }
+
+        /// <summary>A save from before rival companies keeps its single company as the employer, with a color.</summary>
+        public static void RunMigrationCheck()
+        {
+            awaitingMigrationCheck = false;
+            passed = 0;
+            failed = 0;
+            Log.Message("[PMC selftest] migration check starting");
+            try
+            {
+                Faction employer = ServiceContract.Current?.Employer;
+                List<Faction> companies = PMCFaction.All.ToList();
+                Check(ServiceContract.Signed && employer != null && companies.Count == 1 && companies[0] == employer,
+                    $"migration: the single company became the employer ({companies.Count} companies, employer {employer?.Name})");
+                Check(employer?.color != null && CompanyColors.Palette.Any(c => c.IndistinguishableFrom(employer.color.Value)), "migration: the employer got a palette color");
+                Check(employer != null && employer.RelationKindWith(Faction.OfPlayer) == FactionRelationKind.Ally && employer.allowRoyalFavorRewards,
+                    "migration: the employer is still allied and pays Performance");
+                Check(PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.Any(Membership.IsMember), "migration: members kept their ranks");
+                Check(SupplyDrops.UniformColor.IndistinguishableFrom(employer?.Color ?? UnityEngine.Color.clear), "migration: issued uniforms take the employer's color");
+                Quartermaster.EnsureAll();
+                Check(Find.Maps.Where(m => m.IsPlayerHome).All(m => Quartermaster.ShipOver(m)?.Faction == employer), "migration: the quartermaster arrives over every home map");
+            }
+            catch (Exception e)
+            {
+                Fail("migration exception: " + e);
+            }
+            Finish();
+        }
 
         /// <param name="saveAndReload">Also save to "PMC_SelfTest", reload it and check the PMC state survived.</param>
         public static void Run(bool saveAndReload)
@@ -91,6 +138,10 @@ namespace PMC
             Check(ServiceContract.Signed && pmc?.allowRoyalFavorRewards == true, "after load: the service contract persisted");
             Check(pmc != null && Standing.Value == SavedStanding && pmc.RelationKindWith(Faction.OfPlayer) == FactionRelationKind.Ally,
                 $"after load: standing kept and company still allied ({Standing.Value})");
+            Faction rival = Find.FactionManager.AllFactionsListForReading.FirstOrDefault(f => f.loadID == rivalId);
+            Check(pmc != null && pmc.loadID == employerId && rival != null && PMCFaction.IsRival(rival), "after load: employer and rival persisted");
+            Check(rival != null && rival.HostileTo(Faction.OfPlayer) && rival.HostileTo(pmc) && rival.color != null
+                && !rival.Color.IndistinguishableFrom(pmc.Color), "after load: the rival is still hostile and keeps its own color");
             Pawn officer = FindPawn(officerId);
             Check(officer != null && Membership.RankOf(officer) == PMC_DefOf.PMC_SecondLieutenant, "after load: officer rank persisted");
             Check(officer?.royalty?.HasPermit(PMC_DefOf.PMC_EmergencySupplies, pmc) == true, "after load: company permit persisted");
@@ -119,6 +170,9 @@ namespace PMC
             Check(order != null && order.State == QuestState.Ongoing && QuestPart_PMCRedeployChoice.Of(order)?.chosen == QuestPart_PMCRedeployChoice.Transport.Shuttles
                 && shuttles?.Ships.Count == redeployShips && shuttles.area != null && shuttles.area.Spawned,
                 $"after load: redeployment order, its transport choice and shuttles persisted ({shuttles?.Ships.Count} of {redeployShips})");
+            QuartermasterShip ship = Quartermaster.ShipOver(Find.AnyPlayerHomeMap);
+            Check(ship != null && ship.Faction == pmc && ship.CanTradeNow && ship.NextRestockTick == qmRestockTick && Scrip.CountIn(ship.Goods) > 0,
+                "after load: the quartermaster is still in orbit with its stock");
         }
 
         private static void CheckScenarioStart()
@@ -167,6 +221,7 @@ namespace PMC
                 return;
             Faction player = Faction.OfPlayer;
             RunServiceContract(pmc);
+            RunRivals(pmc);
             Check(pmc.GoodwillWith(player) == 100 && pmc.RelationKindWith(player) == FactionRelationKind.Ally, "signed company is allied at 100");
             // ---- standing (goodwill) ----
             CommandDef tuning = PMC_DefOf.PMC_Command;
@@ -293,7 +348,7 @@ namespace PMC
             }
 
             Thing issuedShirt = map.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("Apparel_CollarShirt")).FirstOrDefault(CompIssued.IsIssued);
-            Check(issuedShirt != null && issuedShirt.DrawColor.IndistinguishableFrom(Entitlement.Def.uniformColor), "issued uniform is dyed the unit color");
+            Check(issuedShirt != null && issuedShirt.DrawColor.IndistinguishableFrom(CompanyColors.Of(PMCFaction.Faction)), "issued uniform is dyed the employer's color");
             bool ceLoaded = HarmonyLib.AccessTools.TypeByName("CombatExtended.CompProperties_AmmoUser") != null;
             Check(Entitlement.CombatExtendedActive == ceLoaded, $"CE detection matches CE's assembly being loaded ({ceLoaded})");
             if (Entitlement.CombatExtendedActive)
@@ -322,6 +377,7 @@ namespace PMC
             RunPermits(officer, soldier, follower);
             RunTraining(officer, soldier, follower, flagpole, map);
             RunContracts(officer, soldier, follower, map);
+            RunScrip(officer, map);
             RunRedeployment(officer, follower, map);
 
             // ---- automatic discharges ----
@@ -361,6 +417,9 @@ namespace PMC
                 "unsigned: HQ schedules no replacement officer");
             Check(map.mapPawns.FreeColonistsSpawned.All(p => p.foodRestriction == null || p.foodRestriction.CurrentFoodPolicy != comp.FollowerFoodPolicy()),
                 "unsigned: colonists keep their food policies");
+            List<Faction> companies = PMCFaction.All.ToList();
+            Check(companies.Count >= 2 && companies.All(c => c != pmc ? c.HostileTo(pmc) : true) && companies.All(c => !c.HostileTo(player)),
+                $"unsigned: {companies.Count} companies, hostile to each other, none hostile to the colony");
             int goodwillBefore = pmc.BaseGoodwillWith(player);
             Standing.Penalize(5, null);
             Check(pmc.BaseGoodwillWith(player) == goodwillBefore, "unsigned: HQ penalties do nothing");
@@ -375,13 +434,13 @@ namespace PMC
             }
             FactionRelation there = pmc.RelationWith(player), back = player.RelationWith(pmc);
             there.kind = back.kind = FactionRelationKind.Hostile;
-            Check(!ServiceContract.CanSign().Accepted, "a hostile company won't sign");
+            Check(!ServiceContract.CanSign(pmc).Accepted, "a hostile company won't sign");
             there.kind = back.kind = FactionRelationKind.Neutral;
 
             // ---- HQ's offer ----
             contract.Update(Find.TickManager.TicksGame);
             Check(contract.OfferDueTick != ServiceContract.NotScheduled, "unsigned: HQ schedules its offer");
-            Quest offer = contract.Offer();
+            Quest offer = contract.Offer(pmc);
             Check(offer != null && offer.State == QuestState.NotYetAccepted, $"HQ offers a service contract ({offer?.State})");
             if (offer == null || negotiator == null)
                 return;
@@ -408,6 +467,184 @@ namespace PMC
             if (founder != null && !founder.Destroyed)
                 founder.Destroy();
             Standing.Set(100);
+        }
+
+        /// <summary>
+        /// Rival companies: colors, mutual hostility, the inherited enemies, the lock on rival goodwill, contracts
+        /// aimed at rivals, and company uniforms. Expects the colony freshly signed with <paramref name="employer"/>.
+        /// </summary>
+        private static void RunRivals(Faction employer)
+        {
+            Faction player = Faction.OfPlayer;
+            List<Faction> companies = PMCFaction.All.ToList();
+            Faction rival = companies.FirstOrDefault(f => f != employer);
+            Check(rival != null, $"the planet has a rival company ({companies.Count} companies)");
+            if (rival == null)
+                return;
+            employerId = employer.loadID;
+            rivalId = rival.loadID;
+            Check(ServiceContract.Current.Employer == employer && PMCFaction.Faction == employer && PMCFaction.IsEmployer(employer)
+                && PMCFaction.IsRival(rival) && !PMCFaction.IsRival(employer), "the signed company is the employer; the other is a rival");
+
+            // ---- colors ----
+            List<UnityEngine.Color> palette = CompanyColors.Palette;
+            Check(palette?.Count == 5 && companies.All(c => c.color != null && palette.Any(p => p.IndistinguishableFrom(c.color.Value))),
+                "every company has a palette color");
+            bool distinct = true;
+            for (int i = 0; i < companies.Count; i++)
+                for (int j = i + 1; j < companies.Count; j++)
+                    distinct &= !companies[i].Color.IndistinguishableFrom(companies[j].Color);
+            Check(distinct, "every company's color is different");
+            Check(SupplyDrops.UniformColor.IndistinguishableFrom(employer.Color), "issued uniforms take the employer's color");
+            Pawn trooper = PawnGenerator.GeneratePawn(new PawnGenerationRequest(DefDatabase<PawnKindDef>.GetNamed("PMC_Contractor"), rival));
+            List<Apparel> dyeable = trooper.apparel.WornApparel.Where(a => a.TryGetComp<CompColorable>() != null).ToList();
+            Check(dyeable.Count > 0 && dyeable.All(a => a.DrawColor.IndistinguishableFrom(rival.Color)),
+                $"a rival contractor wears the rival's color ({dyeable.Count} dyeable items)");
+            Find.WorldPawns.PassToWorld(trooper, PawnDiscardDecideMode.Discard);
+
+            // ---- relations ----
+            bool mutual = true;
+            for (int i = 0; i < companies.Count; i++)
+                for (int j = i + 1; j < companies.Count; j++)
+                    mutual &= companies[i].HostileTo(companies[j]);
+            Check(mutual, "companies are hostile to each other");
+            Check(rival.HostileTo(player) && rival.GoodwillWith(player) == RivalRelations.RivalGoodwill && !rival.allowRoyalFavorRewards,
+                $"signing made the rival the colony's enemy ({rival.RelationKindWith(player)} at {rival.GoodwillWith(player)})");
+            rival.TryAffectGoodwillWith(player, 50, canSendMessage: false, canSendHostilityLetter: false);
+            Check(rival.HostileTo(player) && rival.GoodwillWith(player) == RivalRelations.RivalGoodwill,
+                $"goodwill with a rival stays capped while under contract ({rival.GoodwillWith(player)})");
+            FactionRelation there = rival.RelationWith(player), back = player.RelationWith(rival);
+            there.kind = back.kind = FactionRelationKind.Neutral;
+            there.baseGoodwill = back.baseGoodwill = 0;
+            RivalRelations.EnforceLocked();
+            Check(rival.HostileTo(player) && rival.BaseGoodwillWith(player) == RivalRelations.RivalGoodwill, "the sweep restores a rival's hostility");
+
+            // ---- contracts aimed at rivals ----
+            using (ContractTarget.Force(rival))
+            {
+                Check(ContractGen.TryFindEnemy(out Faction enemy) && enemy == rival, "a rival-targeted contract fights the rival");
+                List<SitePartDef> camp = SiteMakerHelper.SitePartDefsWithTag("BanditCamp").Take(1).ToList();
+                Check(SiteMakerHelper.TryFindRandomFactionFor(camp, out Faction campOwner) && campOwner == rival, $"a rival-targeted camp belongs to the rival ({campOwner?.Name})");
+            }
+            Check(ContractTarget.Rival == null, "the rival target is cleared after generation");
+            Quest fob = Contracts.Generate(PMC_DefOf.PMC_DefendFOB, rival: rival);
+            // The waves sit in delayed incident parts, which Quest.InvolvedFactions doesn't list.
+            List<Faction> raiders = fob?.PartsListForReading.OfType<QuestPart_Incident>()
+                .Select(p => HarmonyLib.Traverse.Create(p).Field("incidentParms").GetValue<IncidentParms>()?.faction).ToList();
+            Check(raiders != null && raiders.Count > 0 && raiders.All(f => f == rival), $"a rival-targeted Defend the FOB sends the rival ({raiders?.Count ?? 0} waves)");
+            fob?.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+            int rolls = 0, aimed = 0;
+            for (; rolls < 400; rolls++)
+            {
+                using (ContractTarget.Roll())
+                    aimed += ContractTarget.Rival != null ? 1 : 0;
+            }
+            float share = aimed / (float)rolls;
+            Check(share > 0.65f && share < 0.85f, $"about 3 in 4 contracts are aimed at a rival ({share:P0})");
+        }
+
+        /// <summary>
+        /// Company scrip and the quartermaster ship. Expects the colony signed. Briefly unsigns to see the ship
+        /// recalled, then re-signs with the same employer; leaves standing as it found it and the ship in orbit.
+        /// </summary>
+        private static void RunScrip(Pawn negotiator, Map map)
+        {
+            Faction pmc = PMCFaction.Faction;
+            ThingDef scrip = Scrip.Def;
+
+            // ---- the item ----
+            Check(scrip.stackLimit >= 10000 && UnityEngine.Mathf.Approximately(scrip.BaseMarketValue, 1f),
+                $"scrip stacks to {scrip.stackLimit} and is worth 1 silver ({scrip.BaseMarketValue})");
+            Check(PMC_DefOf.PMC_Quartermaster.WillTrade(scrip) && !DefDatabase<TraderKindDef>.GetNamed("Orbital_CombatSupplier").WillTrade(scrip)
+                && !PMCFaction.Faction.def.caravanTraderKinds.Any(k => k.WillTrade(scrip)),
+                "only the quartermaster takes scrip outside a scrip trade");
+
+            // ---- rewards ----
+            var items = new Reward_Items();
+            items.items.Add(ThingMaker.MakeThing(ThingDefOf.ComponentIndustrial));
+            Thing steel = ThingMaker.MakeThing(ThingDefOf.Steel);
+            steel.stackCount = 75;
+            items.items.Add(steel);
+            float value = items.TotalMarketValue;
+            var goodwill = new Reward_Goodwill { faction = pmc, amount = 5 };
+            var rewards = new List<Reward> { items, goodwill };
+            int paid = Scrip.Convert(rewards);
+            List<Thing> scripItems = rewards.OfType<Reward_Items>().SelectMany(r => r.items).ToList();
+            Check(rewards.Contains(goodwill) && rewards.OfType<Reward_Items>().Count() == 1 && scripItems.All(t => t.def == scrip)
+                && UnityEngine.Mathf.Abs(Scrip.CountIn(scripItems) - value) <= 1f && paid == Scrip.CountIn(scripItems),
+                $"item rewards become scrip of the same value ({paid} scrip for {value:0} silver), goodwill kept");
+            Check(Scrip.MakeStacks(25000).Count == 3 && Scrip.CountIn(Scrip.MakeStacks(25000)) == 25000, "large scrip payouts split into full stacks");
+            Quest fob = Contracts.Generate(PMC_DefOf.PMC_DefendFOB);
+            List<Thing> fobItems = fob?.PartsListForReading.OfType<QuestPart_Choice>().SelectMany(c => c.choices)
+                .SelectMany(o => o.rewards.OfType<Reward_Items>()).SelectMany(r => r.items).ToList();
+            Check(fobItems != null && fobItems.Count > 0 && fobItems.All(t => t.def == scrip),
+                $"a contract pays scrip, not items ({fobItems?.Select(t => t.def.defName).Distinct().ToCommaList() ?? "no quest"})");
+            fob?.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+
+            // ---- the ship ----
+            Quartermaster.EnsureAll();
+            Quartermaster.EnsureAll();
+            List<QuartermasterShip> ships = map.passingShipManager.passingShips.OfType<QuartermasterShip>().ToList();
+            QuartermasterShip ship = ships.FirstOrDefault();
+            Check(ships.Count == 1 && ship.Faction == pmc && ship.CanTradeNow, $"one quartermaster in orbit, from the employer ({ships.Count})");
+            if (ship == null)
+                return;
+            List<Thing> stock = ship.Goods.ToList();
+            List<ThingDef> wares = stock.Where(t => t.def != scrip).Select(t => t.GetInnerIfMinified().def).ToList();
+            Check(Scrip.CountIn(stock) >= 4000 && !stock.Any(t => t.def == ThingDefOf.Silver), $"the quartermaster holds a scrip float and no silver ({Scrip.CountIn(stock)})");
+            Check(wares.Count > 0 && wares.All(d => StockGenerator_TechBand.EffectiveTechLevel(d) >= TechLevel.Industrial && StockGenerator_TechBand.EffectiveTechLevel(d) <= TechLevel.Spacer),
+                $"its wares are all industrial to spacer ({wares.Count} lines)");
+            Check(wares.Any(d => d.IsRangedWeapon) && wares.Any(d => d.IsApparel), "it stocks guns and armor");
+            List<Thing> turrets = stock.Where(t => t.GetInnerIfMinified().def.building?.IsTurret == true).ToList();
+            Check(turrets.All(t => t is MinifiedThing), $"its turrets come packed ({turrets.Count})");
+            Check(PMC_DefOf.PMC_Quartermaster.WillTrade(DefDatabase<ThingDef>.GetNamed("Gun_AssaultRifle")) && !PMC_DefOf.PMC_Quartermaster.WillTrade(ThingDefOf.Steel),
+                "it buys rifles but not steel");
+            if (Entitlement.CombatExtendedActive)
+                Check(DefDatabase<ThingDef>.AllDefs.Any(d => d.tradeTags?.Contains("CE_Ammo") == true && d.tradeability.TraderCanSell() && PMC_DefOf.PMC_Quartermaster.WillTrade(d)),
+                    "CE: the quartermaster deals in ammo");
+
+            ship.Depart();
+            Check(Quartermaster.ShipOver(map) == ship, "the quartermaster ignores calls to depart");
+            int ticks = Find.TickManager.TicksGame;
+            Check(ship.NextRestockTick > ticks && ship.NextRestockTick <= ticks + QuartermasterShip.RestockIntervalTicks, "the quartermaster schedules a restock");
+
+            // ---- trading ----
+            if (negotiator != null)
+            {
+                TradeSession.SetupWith(ship, negotiator, giftMode: false);
+                try
+                {
+                    TradeDeal deal = TradeSession.deal;
+                    Check(ScripTrade.Active && deal.CurrencyTradeable?.ThingDef == scrip && deal.CurrencyTradeable.CountHeldBy(Transactor.Trader) == Scrip.CountIn(ship.Goods),
+                        "trading with the quartermaster uses scrip as the currency");
+                    Check(!deal.AllTradeables.Any(t => t.HasAnyThing && t.ThingDef == ThingDefOf.Silver) && deal.AllTradeables.Count(t => t.IsCurrency) == 1,
+                        "silver is no money there");
+                }
+                finally
+                {
+                    TradeSession.Close();
+                }
+                Check(!ScripTrade.Active, "closing the trade ends the scrip session");
+            }
+            Thing coins = ThingMaker.MakeThing(ThingDefOf.Silver);
+            coins.stackCount = 300;
+            int before = Scrip.CountIn(ship.Goods);
+            ship.GetDirectlyHeldThings().TryAdd(coins, canMergeWithExistingStacks: false);
+            int converted = ScripTrade.ConvertTraderSilver(ship);
+            Check(converted == 300 && !ship.Goods.Any(t => t.def == ThingDefOf.Silver) && Scrip.CountIn(ship.Goods) == before + 300,
+                "an employer trader's silver becomes scrip as a trade opens");
+
+            // ---- contract ends ----
+            int standing = Standing.Value;
+            ServiceContract.Current.ResetForTest();
+            Quartermaster.EnsureAll();
+            Check(Quartermaster.ShipOver(map) == null, "unsigned: the quartermaster leaves");
+            Check(!ScripTrade.UsesScrip(ship), "unsigned: the company trades in silver again");
+            ServiceContract.Sign(map, pmc, sendFoundingOfficer: false);
+            Standing.Set(standing);
+            Quartermaster.EnsureAll();
+            Check(ServiceContract.Signed && Quartermaster.ShipOver(map)?.Faction == pmc, "re-signed: a new quartermaster arrives");
+            qmRestockTick = Quartermaster.ShipOver(map)?.NextRestockTick ?? -1;
         }
 
         /// <summary>

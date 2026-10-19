@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    The company's quartermaster ship. It never arrives through the orbital trader incident (not orbital, not
+    requestable): HQ keeps one in orbit over every home map while the colony is under contract (PMC.Quartermaster).
+    It trades in company scrip, holds a scrip float to buy with, and deals only in industrial to spacer kit: it buys
+    the same kinds of goods it sells. The CE compat folder adds ammunition.
+  -->
+  <TraderKindDef>
+    <defName>PMC_Quartermaster</defName>
+    <label>company quartermaster</label>
+    <orbital>false</orbital>
+    <requestable>false</requestable>
+    <commonality>0</commonality>
+    <hideThingsNotWillingToTrade>true</hideThingsNotWillingToTrade>
+    <stockGenerators>
+      <li Class="StockGenerator_SingleDef">
+        <thingDef>PMC_Scrip</thingDef>
+        <countRange>4000~7000</countRange>
+      </li>
+      <li Class="PMC.StockGenerator_TechBand">
+        <tradeTag>WeaponRanged</tradeTag>
+        <minTechLevel>Industrial</minTechLevel>
+        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
+        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <thingDefCountRange>9~13</thingDefCountRange>
+        <countRange>1~2</countRange>
+      </li>
+      <li Class="PMC.StockGenerator_TechBand">
+        <categoryDef>WeaponsMelee</categoryDef>
+        <minTechLevel>Industrial</minTechLevel>
+        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
+        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <thingDefCountRange>2~4</thingDefCountRange>
+        <countRange>1~1</countRange>
+      </li>
+      <li Class="PMC.StockGenerator_TechBand">
+        <tradeTag>Armor</tradeTag>
+        <minTechLevel>Industrial</minTechLevel>
+        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
+        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <thingDefCountRange>7~11</thingDefCountRange>
+        <countRange>1~3</countRange>
+      </li>
+      <li Class="PMC.StockGenerator_TechBand">
+        <categoryDef>BuildingsSecurity</categoryDef>
+        <turretsOnly>true</turretsOnly>
+        <minTechLevel>Industrial</minTechLevel>
+        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
+        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <thingDefCountRange>2~4</thingDefCountRange>
+        <countRange>1~2</countRange>
+      </li>
+    </stockGenerators>
+  </TraderKindDef>
+
+</Defs>

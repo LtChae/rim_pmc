@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **phases 1–6 implemented** (the build order is complete; next is playtesting and tuning) (2026-10-18). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–7 implemented, plus rival companies** (next is playtesting and tuning) (2026-10-18). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -208,14 +208,26 @@ The PMC is the quest giver. HQ offers a contract from the pool (`PMC_Contracts.x
 - **Hold Position:** new (`PMC_HoldPosition`). A contested position appears 2–8 tiles away, owned by a hostile faction. A detachment must reach it within 6 days and hold it for 1.5–2.5 days after arriving. The enemy raids it every 10–16 hours, starting 2–4 hours after arrival. The site map has a ring of sandbags at the center. Leaving early or never arriving fails the contract.
 - **Defend the FOB:** new (`PMC_DefendFOB`). HQ warns of an attack on the home base. After 1–2.5 days, 1–3 waves from a hostile faction arrive a few hours apart. Defeating every wave wins. Losing the base fails the contract.
 - **Deployment:** new (`PMC_Deployment`), replacing vanilla PawnLend in the pool. HQ asks for 25–50% of the healthy adult members on the base (at least 1, never all) for 5–12 days. A company shuttle waits up to a day, and only members may board it. The detachment comes back by drop pod. The shuttle being destroyed or leaving without them fails the contract. If the whole detachment dies, the contract ends with no pay and no penalty.
-- **Rewards:** Performance, replacement troops, gear.
+- **Rewards:** Performance, replacement troops, company scrip (see [Scrip and the Quartermaster](#scrip-and-the-quartermaster)).
 
 Our own contracts pay the same way:
 - **Performance pool.** The pool is vanilla's favor for the quest's reward value times a factor (2 for the FOB and Deployment, 2.5 for Patrol, 3 for Hold Position), clamped to 2–40. On success, it's split evenly (rounded up, at least 1 each) among the members who took part: those on the home base (FOB), at the position (Hold Position), on any waypoint when it was swept (Patrol), or deployed (Deployment). Followers get nothing. The pool is listed in every reward option.
-- **Reward choice.** The player also picks a vanilla item or goodwill (standing) reward. Favor is never offered as a reward to a single accepter.
+- **Reward choice.** The player also picks scrip or goodwill (standing). Scrip replaces vanilla's item reward. Goodwill is only offered while standing is 92 or less. Favor is never offered as a reward to a single accepter.
 - **Failure** after acceptance costs standing (6 for Deployment, 8 for the FOB and Patrol, 10 for Hold Position). Ignoring an offer costs nothing.
 
 Tuning lives in a `ContractTuning` mod extension on each quest script.
+
+**Rival targets.** While a rival company exists, 75% of contracts (`rivalTargetChance` on `PMC_Contracts`) are aimed at one. Defend the FOB and Hold Position fight the rival, Patrol's faction-owned threats and vanilla camps and stashes belong to it, and faction-less threats (manhunters, mechanoids) stay as they are. The rest go to any hostile faction, rival companies included.
+
+## Rival companies
+
+A planet holds several companies: 2 by default on the world-creation page, at most 5 (quicktest worlds get 2). They are instances of one `FactionDef`, so they share the rank ladder, permits and Performance label. The colony serves at most one of them, the **employer**. Every HQ system asks for the employer (`PMCFaction.Faction`); the rank patches apply to any company.
+
+- **Every company is hostile to every other**, from the moment it's generated.
+- **Colors.** Each company takes a palette color no other company uses: drab green, desert khaki, urban gray, faded blue and faded red (`CompanyColorsExtension` on the def). The color is the faction's color (world map, faction icons, permit menus). Company personnel wear it, so rival troops can be told apart in a fight. Issued uniforms take the employer's color.
+- **Inherited enemies.** On signing, every faction hostile to the employer becomes hostile to the colony. Rival companies drop to −100. Other factions drop to −75 or stay lower if they already were.
+- **Locked rivals.** While under contract, the colony's goodwill with a rival company is capped at −100 (goodwill situation "rival of your employer"), so gifts and quests can't buy peace. The sweep also repairs the hostility. Other inherited enemies follow vanilla diplomacy after signing.
+- **Before signing**, every company is neutral to the colony and pays no Performance. Any company's comms console entry offers the contract, and the terms name the enemies the colony would take on. HQ's offer comes from a random company the colony could sign with.
 
 ## Redeployment
 
@@ -226,14 +238,26 @@ Tuning lives in a `ContractTuning` mod extension on each quest script.
   - **Company shuttles:** one shuttle per 8 colonists on the base, plus one for cargo (at most 4). They land at the base and take any of the player's pawns and goods, followers, prisoners and animals included. "Lift off" sends every loaded shuttle to the area; empty ones return to HQ. After 3 days they leave with whatever is aboard. On arrival they found the new base and land on it. If the tile can't be settled, or the player is at their settlement limit, everyone forms a caravan there instead. Later shuttles land on a base already founded. The shuttles always return to HQ.
   - **Our own way:** HQ only checks the arrival.
 - **Followers** come along or stay behind as the player chooses. The old base is not HQ's concern: keep it as a separate colony (within the settlement limit) or abandon it.
-- **Pay:** a Performance pool (vanilla's favor for a reward value of 2500–5000, times 3, clamped to 10–60) split among the members on the new base, plus the usual item or goodwill choice.
+- **Pay:** a Performance pool (vanilla's favor for a reward value of 2500–5000, times 3, clamped to 10–60) split among the members on the new base, plus the usual scrip or goodwill choice.
 - The supply beacon stays at the old base; the unit builds a new one.
+
+## Scrip and the Quartermaster
+
+- **Pay in scrip.** While signed, every quest from the employer pays scrip in place of reward items. That covers our contracts and the vanilla quests the employer gives. Each option's items become scrip of the same market value: one `PMC_Scrip` is worth 1 silver, and it stacks to 10,000. Troop, goodwill and Performance rewards stay as they are. The swap is a postfix on `QuestGen_Rewards.TryGenerateNonRepeatingRewards`. It runs after vanilla's repeat checks and before the reward text and drop pods are made, so a second scrip-only option counts as a repeat and is dropped.
+- **Only the employer takes scrip.** While signed, the employer's traders use scrip as their currency instead of silver: the Quartermaster, the employer's caravans and its settlements. Silver drops out of those deals, and the trader's own silver turns into scrip when a trade opens, so it can pay. Every other trader won't take scrip, so it's worthless outside the company. That includes the employer before signing, rival companies and modded catch-all traders. Vanilla hard-codes silver in three places (`Tradeable.IsCurrency`, `TradeDeal.CurrencyTradeable`, `TradeDeal.AddAllTradeables`), plus `TraderKindDef.WillTrade`. Each is patched only for a scrip trader (`ScripTrade.Active`).
+- **The Quartermaster** (`PMC_Quartermaster`, `QuartermasterShip`) is a trade ship that stays in orbit over every home map while the colony is signed. Like any trade ship, it's called from a comms console and needs an orbital trade beacon to trade.
+  - **Stock:** industrial to spacer ranged and melee weapons, armor, and packed turrets, plus a scrip float to buy with (`StockGenerator_TechBand`). Vanilla generators only cap the top tech level. A def without a tech level, such as a vanilla turret, takes the highest tech level of its research prerequisites.
+  - **Buying:** it buys the same kinds of goods it sells.
+  - **Restocks** every 15 days.
+  - **With CE:** it also stocks ammo, by CE's ammo tags, and buys any ammo back.
+  - **Staying in orbit:** it ignores its departure timer and the "request a trader" call that sends other ships away. It leaves when the contract ends. It uses one of the five passing-ship slots.
+- Scrip counts toward colony wealth like silver.
 
 ## Starting
 
 A colony serves the company only once it has signed a **service contract**. Every HQ system asks one gate (`ServiceContract.Signed`). Until the colony signs, the company is an ordinary neutral faction: it pays no Performance, has no standing floor and isn't pinned as an ally. No supply, contracts, redeployment orders, replacement officers or follower policies.
 
-- **PMC scenario ("Company Field Unit"):** starts signed.
+- **PMC scenario ("Company Field Unit"):** starts signed with a random company on the planet. The standing-orders letter names it and its rivals.
   - **Pawns:** 4 uniformed contractors (`PMC_FieldContractor`: issued shirt, pants, flak vest, helmet and assault rifle, dyed and marked issued). The most sociable becomes the 2nd Lieutenant and the rest enlist at 50% Drill.
   - **Base:** the unit colors and a supply beacon are placed near the landing site.
   - **Research:** Smithing, Electricity, Machining and Gunsmithing.
@@ -244,7 +268,7 @@ A colony serves the company only once it has signed a **service contract**. Ever
   - **HQ's offer:** a one-off offer quest 8–15 days into an unsigned game. Ignoring it costs nothing.
 
   On signing, the company becomes an ally at 100 standing. Everyone starts as a camp follower. HQ flies in one 2nd Lieutenant with a minified unit colors and supply beacon. That delivery counts as the pending replacement, so the zero-officer guarantee doesn't send a second officer.
-- **Old saves** are migrated once. A save is signed if it has ranked members, the PMC scenario or a company quest under way. Otherwise it is unsigned, and the old pinned alliance is reset to neutral.
+- **Old saves** are migrated once. A save is signed if it has ranked members, the PMC scenario or a company quest under way. Otherwise it is unsigned, and the old pinned alliance is reset to neutral. Saves from before rival companies keep their single company, which becomes the employer and gets a palette color. No rivals are added to them (the "Add rival company" debug action can add one).
 - Leaving a contract is not supported.
 
 ## Build order
@@ -255,6 +279,7 @@ A colony serves the company only once it has signed a **service contract**. Ever
 4. **Support:** permits, the custom contracts, and the deployment quest. In sub-phases: 4a permits; 4b Defend the FOB and Hold Position; 4c Patrol and Deployment; 4d the Operation Order plan.
 5. **Redeployment:** the order, the transport choice (company shuttles or the unit's own), and the arrival check.
 6. **Starts:** scenario polish and the mid-game contract flow. A basic scenario exists from phase 1 for testing.
+7. **Scrip:** company scrip as pay and as the employer's trade currency, and the Quartermaster ship.
 
 ## To verify before implementing
 
@@ -333,3 +358,8 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-10-18 | Old saves are signed if they have ranked members, the PMC scenario or an ongoing company quest; otherwise unsigned, and the old pinned alliance is reset to neutral once |
 | 2026-10-18 | Scenario polish: starting pawns are a uniformed `PMC_FieldContractor` kind (via our own ScenPartDef for the kind-def pawn page, since vanilla's is Biotech-only), with starting research and a standing-orders letter. The loose rifles, vests and helmets are dropped from the starting kit, since the pawns wear them |
 | 2026-10-18 | Redeployment shuttles are permit-style quest shuttles with our own wait job (vanilla's send button would fly off with no destination and lose the contents). Their arrival action founds the base where they land, lands on an existing one, or forms a caravan when settling isn't allowed. Ignoring the order costs standing, polled like the replacement officer offer |
+| 2026-10-18 | Several rival companies per planet: one `FactionDef`, 2 by default and at most 5, each with its own palette color (drab green, desert khaki, urban gray, faded blue, faded red) stored in `Faction.color`. Companies are hostile to each other from generation. The colony signs with one (the employer, saved on `ServiceContract`) and inherits its enemies. Rival goodwill is capped at −100 while under contract; other inherited enemies only start hostile. Company personnel wear their company's color and issued uniforms the employer's. The scenario picks the employer at random. Supersedes "one company per game" |
+| 2026-10-18 | 75% of contracts target a rival company when one exists. A `ContractTarget` scope is set only while HQ generates a contract. Our roots read it through `ContractGen.TryFindEnemy`, and a postfix on `SiteMakerHelper.TryFindRandomFactionFor` hands vanilla camp, stash and Patrol threat sites to the rival when it may own them |
+| 2026-10-18 | The employer pays in company scrip instead of reward items, on every quest it gives while the colony is signed (our contracts and vanilla quests). Goodwill, Performance and troop rewards are unchanged. Supersedes "the player picks a vanilla item or goodwill reward" |
+| 2026-10-18 | Scrip is the currency of all the employer's traders while signed (the Quartermaster, caravans, settlements). Other companies and every trader before signing use silver and refuse scrip. With a scrip trader, silver is no money and isn't traded |
+| 2026-10-18 | The Quartermaster is a permanent orbital trade ship over every home map while signed. It sells and buys industrial to spacer weapons, armor and turrets (plus ammo with CE), holds a scrip float, restocks every 15 days, and leaves when the contract ends |

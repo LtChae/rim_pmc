@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -5,7 +7,7 @@ using Verse;
 namespace PMC
 {
     /// <summary>
-    /// Adds "Sign a service contract" to the company's comms console dialog while the colony is unsigned.
+    /// Adds "Sign a service contract" to every company's comms console dialog while the colony is unsigned.
     /// The option goes before vanilla's closing "(Disconnect)" and, like vanilla's own requests, needs a negotiator
     /// who can use Social.
     /// </summary>
@@ -26,7 +28,7 @@ namespace PMC
         public static DiaOption SignOption(Pawn negotiator, Faction faction, Map map)
         {
             var option = new DiaOption("PMC_SignContract".Translate());
-            AcceptanceReport report = ServiceContract.CanSign();
+            AcceptanceReport report = ServiceContract.CanSign(faction);
             if (!report.Accepted)
             {
                 option.Disable(report.Reason);
@@ -38,10 +40,15 @@ namespace PMC
                 return option;
             }
 
-            var terms = new DiaNode("PMC_SignContract_Terms".Translate(faction.Named("FACTION"), negotiator.Named("NEGOTIATOR")));
+            string text = "PMC_SignContract_Terms".Translate(faction.Named("FACTION"), negotiator.Named("NEGOTIATOR"));
+            // Name the enemies the colony doesn't have yet; pirates and the like go without saying.
+            List<Faction> newEnemies = RivalRelations.EnemiesOf(faction).Where(f => !f.HostileTo(Faction.OfPlayer)).ToList();
+            if (newEnemies.Count > 0)
+                text += "\n\n" + "PMC_SignContract_Enemies".Translate(faction.Named("FACTION"), newEnemies.Select(f => "  - " + f.Name).ToLineList().Named("LIST"));
+            var terms = new DiaNode(text);
             terms.options.Add(new DiaOption("PMC_SignContract_Confirm".Translate())
             {
-                action = () => ServiceContract.Sign(map, sendFoundingOfficer: true),
+                action = () => ServiceContract.Sign(map, faction, sendFoundingOfficer: true),
                 resolveTree = true
             });
             terms.options.Add(new DiaOption("GoBack".Translate())

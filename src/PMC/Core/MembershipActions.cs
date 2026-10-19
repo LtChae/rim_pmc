@@ -43,10 +43,13 @@ namespace PMC
             PMCMod.Debug($"enlisted {pawn} as {target.defName}{(record != null ? " (reinstated)" : "")}");
         }
 
-        /// <summary>Directly sets a rank (scenario start, commissions). Pays out nothing for skipped ranks.</summary>
-        public static void SetRank(Pawn pawn, RoyalTitleDef rank)
+        /// <summary>
+        /// Directly sets a rank (scenario start, commissions) in the employer, or in <paramref name="company"/> (a
+        /// company leader). Pays out nothing for skipped ranks.
+        /// </summary>
+        public static void SetRank(Pawn pawn, RoyalTitleDef rank, Faction company = null)
         {
-            Faction pmc = PMCFaction.Faction;
+            Faction pmc = company ?? PMCFaction.Faction;
             if (pmc == null || pawn?.royalty == null)
                 return;
             Guarded(() => pawn.royalty.SetTitle(pmc, rank, grantRewards: false, rewardsOnlyForNewestTitle: false, sendLetter: false));

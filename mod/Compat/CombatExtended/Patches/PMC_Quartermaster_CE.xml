@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+  <!--
+    Combat Extended only (loaded via LoadFolders IfModActive). The quartermaster also stocks ammunition. CE only
+    makes ammo tradeable when a loaded gun fires it, so the tag lines never offer dead calibres. The category line
+    stocks nothing; it lets the quartermaster buy any tradeable ammo back.
+  -->
+
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/TraderKindDef[defName="PMC_Quartermaster"]/stockGenerators</xpath>
+    <value>
+      <li Class="PMC.StockGenerator_TechBand">
+        <tradeTag>CE_Ammo</tradeTag>
+        <minTechLevel>Industrial</minTechLevel>
+        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
+        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <thingDefCountRange>6~10</thingDefCountRange>
+        <countRange>250~700</countRange>
+      </li>
+      <li Class="PMC.StockGenerator_TechBand">
+        <tradeTag>CE_MediumAmmo</tradeTag>
+        <minTechLevel>Industrial</minTechLevel>
+        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
+        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <thingDefCountRange>2~5</thingDefCountRange>
+        <countRange>60~180</countRange>
+      </li>
+      <li Class="PMC.StockGenerator_TechBand">
+        <tradeTag>CE_HeavyAmmo</tradeTag>
+        <minTechLevel>Industrial</minTechLevel>
+        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
+        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <thingDefCountRange>1~3</thingDefCountRange>
+        <countRange>15~45</countRange>
+      </li>
+      <li Class="PMC.StockGenerator_TechBand">
+        <categoryDef>Ammo</categoryDef>
+        <minTechLevel>Industrial</minTechLevel>
+        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
+        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <thingDefCountRange>0~0</thingDefCountRange>
+      </li>
+    </value>
+  </Operation>
+
+</Patch>

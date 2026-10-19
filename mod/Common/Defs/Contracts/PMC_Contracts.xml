@@ -10,6 +10,8 @@
     <defName>PMC_Contracts</defName>
     <intervalDays>4~7</intervalDays>
     <firstOfferDays>1.5</firstOfferDays>
+    <!-- With a rival company on the planet, most contracts go after it. -->
+    <rivalTargetChance>0.75</rivalTargetChance>
     <contracts>
       <!-- Assault: destroy a hostile camp -->
       <li>

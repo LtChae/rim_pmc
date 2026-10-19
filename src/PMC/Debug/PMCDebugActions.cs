@@ -1,3 +1,4 @@
+using System.Linq;
 using LudeonTK;
 using RimWorld;
 using Verse;
@@ -124,6 +125,43 @@ namespace PMC
         [DebugAction(Category, "Offer Deployment", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void OfferDeployment() => OfferSpecific(PMC_DefOf.PMC_Deployment);
 
+        [DebugAction(Category, "Offer contract against a rival", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void OfferRivalContract()
+        {
+            Faction rival = PMCFaction.All.FirstOrDefault(ContractTarget.IsTargetable);
+            if (rival == null)
+            {
+                Messages.Message("no rival company hostile to the colony", MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            foreach (QuestScriptDef script in new[] { PMC_DefOf.PMC_DefendFOB, PMC_DefOf.PMC_HoldPosition, PMC_DefOf.PMC_Patrol })
+            {
+                if (Contracts.Generate(script, sendLetter: true, rival: rival) != null)
+                    return;
+            }
+            Messages.Message("no rival contract can run right now", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Add rival company", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void AddRivalCompany()
+        {
+            FactionGenerator.CreateFactionAndAddToManager(PMC_DefOf.PMC_Company);
+            RivalRelations.EnforceLocked();
+            Find.GoodwillSituationManager?.RecalculateAll(canSendHostilityChangedLetter: false);
+            LogCompanies();
+        }
+
+        [DebugAction(Category, "Log companies", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void LogCompanies()
+        {
+            Faction player = Faction.OfPlayer;
+            foreach (Faction company in PMCFaction.All)
+            {
+                string role = PMCFaction.IsEmployer(company) ? "employer" : PMCFaction.IsRival(company) ? "rival" : "company";
+                Log.Message($"[PMC] {company.Name} ({role}): color {company.Color}, {company.RelationKindWith(player)} at {company.GoodwillWith(player)}");
+            }
+        }
+
         [DebugAction(Category, "Issue redeployment order", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void IssueRedeployment()
         {
@@ -145,6 +183,24 @@ namespace PMC
                 Messages.Message("no shortfall, no beacon, or no members", MessageTypeDefOf.RejectInput, false);
         }
 
+        [DebugAction(Category, "Give 1000 scrip", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void GiveScrip()
+        {
+            foreach (Thing stack in Scrip.MakeStacks(1000))
+                GenPlace.TryPlaceThing(stack, UI.MouseCell(), Find.CurrentMap, ThingPlaceMode.Near);
+        }
+
+        [DebugAction(Category, "Quartermaster: ensure in orbit", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void EnsureQuartermaster()
+        {
+            Quartermaster.EnsureAll();
+            if (Quartermaster.ShipOver(Find.CurrentMap) == null)
+                Messages.Message("no quartermaster: not under contract, or not a home map", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Quartermaster: restock now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void RestockQuartermaster() => Quartermaster.ShipOver(Find.CurrentMap)?.Restock();
+
         [DebugAction(Category, "Log capacity", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void LogCapacity()
         {
@@ -165,8 +221,9 @@ namespace PMC
         [DebugAction(Category, "Sign service contract now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void SignContract()
         {
-            if (!ServiceContract.Sign(Find.CurrentMap, sendFoundingOfficer: true))
-                Messages.Message("could not sign: " + ServiceContract.CanSign().Reason, MessageTypeDefOf.RejectInput, false);
+            Faction company = PMCFaction.Faction;
+            if (!ServiceContract.Sign(Find.CurrentMap, company, sendFoundingOfficer: true))
+                Messages.Message("could not sign: " + ServiceContract.CanSign(company).Reason, MessageTypeDefOf.RejectInput, false);
         }
 
         [DebugAction(Category, "Offer service contract now", allowedGameStates = AllowedGameStates.PlayingOnMap)]

@@ -10,8 +10,11 @@
     <categoryTag>Outlander</categoryTag>
     <listOrderPriority>35</listOrderPriority>
     <settlementGenerationWeight>0.5</settlementGenerationWeight>
-    <requiredCountAtGameStart>1</requiredCountAtGameStart>
-    <maxConfigurableAtWorldCreation>1</maxConfigurableAtWorldCreation>
+    <!-- Several rival companies share a planet, one per palette color. requiredCountAtGameStart only applies to
+         worlds made without the world page (quicktest); the page starts at startingCountAtWorldCreation. -->
+    <requiredCountAtGameStart>2</requiredCountAtGameStart>
+    <startingCountAtWorldCreation>2</startingCountAtWorldCreation>
+    <maxConfigurableAtWorldCreation>5</maxConfigurableAtWorldCreation>
     <configurationListOrderPriority>75</configurationListOrderPriority>
     <canSiege>false</canSiege>
     <canStageAttacks>false</canStageAttacks>
@@ -46,9 +49,10 @@
         <commonality>0.2</commonality>
       </li>
     </backstoryFilters>
+    <!-- Shown for the def in lists; each company's own color comes from the palette below. -->
     <colorSpectrum>
-      <li>(0.42, 0.45, 0.30)</li>
-      <li>(0.55, 0.52, 0.36)</li>
+      <li>(0.36, 0.40, 0.26)</li>
+      <li>(0.62, 0.55, 0.38)</li>
     </colorSpectrum>
     <allowedArrivalTemperatureRange>-40~45</allowedArrivalTemperatureRange>
     <fixedLeaderKinds>
@@ -107,6 +111,17 @@
         </options>
       </li>
     </pawnGroupMakers>
+    <modExtensions>
+      <li Class="PMC.CompanyColorsExtension">
+        <colors>
+          <li>(0.36, 0.40, 0.26)</li> <!-- drab green -->
+          <li>(0.62, 0.55, 0.38)</li> <!-- desert khaki -->
+          <li>(0.45, 0.46, 0.47)</li> <!-- urban gray -->
+          <li>(0.34, 0.42, 0.52)</li> <!-- faded blue -->
+          <li>(0.55, 0.31, 0.28)</li> <!-- faded red -->
+        </colors>
+      </li>
+    </modExtensions>
     <disallowedRaidAgeRestrictions>
       <li MayRequire="Ludeon.RimWorld.Biotech">Children</li>
     </disallowedRaidAgeRestrictions>

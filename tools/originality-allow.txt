@@ -13,6 +13,7 @@ public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selecte
 
 # Standard iteration idioms over vanilla collections; no other way to write them.
 foreach (ThingDef def in DefDatabase<ThingDef>.AllDefsListForReading)
+foreach (Faction faction in Find.FactionManager.AllFactionsListForReading)
 foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned)
 
 # Comes from this repo's own scaffold template (rimworld-new-mod), matching a common settings field name.

@@ -113,11 +113,23 @@ namespace PMC
             }
         }
 
-        /// <summary>Gives issued apparel the unit's uniform color, where the apparel can be colored at all.</summary>
+        /// <summary>
+        /// Gives issued apparel the employer's color (or the entitlement's fallback uniform color), where the apparel
+        /// can be colored at all.
+        /// </summary>
         public static void DyeUniform(Thing thing)
         {
             if (thing is Apparel && thing.TryGetComp<CompColorable>() != null)
-                thing.SetColor(Entitlement.Def.uniformColor, reportFailure: false);
+                thing.SetColor(UniformColor, reportFailure: false);
+        }
+
+        public static UnityEngine.Color UniformColor
+        {
+            get
+            {
+                Faction employer = ServiceContract.Current?.Employer;
+                return employer != null ? CompanyColors.Of(employer) : Entitlement.Def.uniformColor;
+            }
         }
 
         /// <summary>Issued items already held by the unit on this map: on the ground, worn, equipped and carried.</summary>

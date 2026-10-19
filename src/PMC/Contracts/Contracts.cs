@@ -15,14 +15,14 @@ namespace PMC
         /// The company's leader carries the top rank. Quest scripts pick askers either as faction leaders or as
         /// title holders in a seniority range; the rank makes the leader qualify for both.
         /// </summary>
-        public static Pawn Asker()
+        public static Pawn Asker(Faction company = null)
         {
-            Faction pmc = PMCFaction.Faction;
+            Faction pmc = company ?? PMCFaction.Faction;
             Pawn leader = pmc?.leader;
             if (leader == null || leader.Dead || leader.royalty == null)
                 return null;
-            if (Membership.RankOf(leader) != PMC_DefOf.PMC_Colonel)
-                MembershipActions.SetRank(leader, PMC_DefOf.PMC_Colonel);
+            if (leader.royalty.GetCurrentTitle(pmc) != PMC_DefOf.PMC_Colonel)
+                MembershipActions.SetRank(leader, PMC_DefOf.PMC_Colonel, pmc);
             return leader;
         }
 
@@ -44,10 +44,13 @@ namespace PMC
             {
                 ContractEntry entry = candidates.RandomElementByWeight(c => c.weight);
                 candidates.Remove(entry);
-                Slate slate = MakeSlate(asker, points);
-                if (!entry.quest.CanRun(slate, map))
-                    continue;
-                Quest quest = QuestUtility.GenerateQuestAndMakeAvailable(entry.quest, MakeSlate(asker, points));
+                Quest quest;
+                using (ContractTarget.Roll())
+                {
+                    if (!entry.quest.CanRun(MakeSlate(asker, points), map))
+                        continue;
+                    quest = QuestUtility.GenerateQuestAndMakeAvailable(entry.quest, MakeSlate(asker, points));
+                }
                 if (quest == null)
                     continue;
                 if (!quest.InvolvedFactions.Contains(PMCFaction.Faction))
@@ -59,24 +62,32 @@ namespace PMC
                 }
                 if (sendLetter)
                     QuestUtility.SendLetterQuestAvailable(quest);
-                PMCMod.Debug($"offered contract {entry.quest.defName} ({points:F0} points)");
+                PMCMod.Debug($"offered contract {entry.quest.defName} ({points:F0} points, enemies {string.Join(", ", quest.InvolvedFactions.Where(f => f.HostileTo(Faction.OfPlayer)).Select(f => f.Name))})");
                 return quest;
             }
             PMCMod.Debug("no contract could run right now");
             return null;
         }
 
-        /// <summary>Generates one specific contract now (debug actions, self-test). Null if it can't run.</summary>
-        public static Quest Generate(QuestScriptDef script, bool sendLetter = false)
+        /// <summary>
+        /// Generates one specific contract now (debug actions, self-test, offers). The asker is the leader of
+        /// <paramref name="company"/>, the employer by default. <paramref name="rival"/> forces the contract against
+        /// that rival company; otherwise the usual roll decides. Null if it can't run.
+        /// </summary>
+        public static Quest Generate(QuestScriptDef script, bool sendLetter = false, Faction company = null, Faction rival = null)
         {
             Map map = Find.AnyPlayerHomeMap;
-            Pawn asker = Asker();
+            Pawn asker = Asker(company);
             if (map == null || asker == null)
                 return null;
             float points = StorytellerUtility.DefaultThreatPointsNow(map);
-            if (!script.CanRun(MakeSlate(asker, points), map))
-                return null;
-            Quest quest = QuestUtility.GenerateQuestAndMakeAvailable(script, MakeSlate(asker, points));
+            Quest quest;
+            using (rival != null ? ContractTarget.Force(rival) : ContractTarget.Roll())
+            {
+                if (!script.CanRun(MakeSlate(asker, points), map))
+                    return null;
+                quest = QuestUtility.GenerateQuestAndMakeAvailable(script, MakeSlate(asker, points));
+            }
             if (quest != null && sendLetter)
                 QuestUtility.SendLetterQuestAvailable(quest);
             return quest;

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    Company scrip: what the employer pays its contractors in. It's worth a silver apiece, but only the employer's
+    traders take it (they use it as their currency); every other trader refuses it. Its own category keeps it out of
+    vanilla traders' category stock. Placeholder graphic references a vanilla texPath until original art exists.
+  -->
+  <ThingCategoryDef>
+    <defName>PMC_Currency</defName>
+    <label>company scrip</label>
+    <parent>Items</parent>
+    <resourceReadoutRoot>true</resourceReadoutRoot>
+  </ThingCategoryDef>
+
+  <ThingDef ParentName="ResourceBase">
+    <defName>PMC_Scrip</defName>
+    <label>company scrip</label>
+    <description>Printed vouchers the company pays its contractors with. Each one is good for a silver's worth of goods, but only at the company's own counters: the orbital quartermaster, and the company's caravans and outposts. Any other trader treats it as scrap paper.</description>
+    <graphicData>
+      <texPath>Things/Item/Resource/Silver</texPath>
+      <graphicClass>Graphic_StackCount</graphicClass>
+      <color>(0.62, 0.78, 0.55)</color>
+    </graphicData>
+    <resourceReadoutPriority>First</resourceReadoutPriority>
+    <resourceReadoutAlwaysShow>true</resourceReadoutAlwaysShow>
+    <useHitPoints>false</useHitPoints>
+    <healthAffectsPrice>false</healthAffectsPrice>
+    <genericMarketSellable>false</genericMarketSellable>
+    <burnableByRecipe>false</burnableByRecipe>
+    <statBases>
+      <MarketValue>1</MarketValue>
+      <Mass>0.002</Mass>
+    </statBases>
+    <thingCategories>
+      <li>PMC_Currency</li>
+    </thingCategories>
+    <stackLimit>10000</stackLimit>
+    <smallVolume>true</smallVolume>
+  </ThingDef>
+
+</Defs>

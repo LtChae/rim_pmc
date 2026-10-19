@@ -7,4 +7,10 @@
     <workerClass>PMC.GoodwillSituationWorker_UnderContract</workerClass>
   </GoodwillSituationDef>
 
+  <GoodwillSituationDef>
+    <defName>PMC_RivalCompany</defName>
+    <label>rival of your employer</label>
+    <workerClass>PMC.GoodwillSituationWorker_RivalCompany</workerClass>
+  </GoodwillSituationDef>
+
 </Defs>

@@ -45,20 +45,20 @@ namespace PMC
 
         public override void StartedNewGame()
         {
-            PMCFaction.ClearCache();
             contract.Notify_StartedNewGame();
-            EnsureFaction(resetStanding: true);
+            EnsureFactions(resetStanding: true);
             if (PMCSelfTest.RequestedByEnvironment)
                 LongEventHandler.ExecuteWhenFinished(() => PMCSelfTest.Run(saveAndReload: true));
         }
 
         public override void LoadedGame()
         {
-            PMCFaction.ClearCache();
             bool migratedUnsigned = contract.Notify_LoadedGame();
-            EnsureFaction(resetStanding: false, unpin: migratedUnsigned);
+            EnsureFactions(resetStanding: false, unpin: migratedUnsigned);
             if (PMCSelfTest.AwaitingLoadCheck)
                 LongEventHandler.ExecuteWhenFinished(PMCSelfTest.RunAfterLoad);
+            if (PMCSelfTest.AwaitingMigrationCheck)
+                LongEventHandler.ExecuteWhenFinished(PMCSelfTest.RunMigrationCheck);
         }
 
         public override void GameComponentTick()
@@ -69,6 +69,7 @@ namespace PMC
             if (now % SweepInterval != 0)
                 return;
             Sweep();
+            Quartermaster.EnsureAll();
             if (!ServiceContract.Signed)
             {
                 contract.Update(now);
@@ -176,7 +177,10 @@ namespace PMC
             if (newlyEligible != null)
                 SendPromotionLetter(newlyEligible);
             if (signed)
+            {
                 command.Update();
+                RivalRelations.EnforceLocked();
+            }
         }
 
         // ---------------- promotions ----------------
@@ -203,47 +207,53 @@ namespace PMC
         }
 
         /// <summary>
-        /// Creates the company in saves that predate the mod. Under contract it is pinned as an ally: standing
-        /// (goodwill) starts at 100 in a new game or when the company is first added, and on load it keeps whatever
-        /// the unit has earned. Before signing it is an ordinary neutral faction that pays no Performance.
+        /// Creates a company in saves that predate the mod, gives every company its color and keeps them hostile to
+        /// each other. The employer is pinned as an ally: standing (goodwill) starts at 100 in a new game or when the
+        /// company is first added, and on load it keeps whatever the unit has earned. Every other company, and every
+        /// company before signing, is an ordinary faction that pays no Performance.
         /// </summary>
-        private static void EnsureFaction(bool resetStanding, bool unpin = false)
+        private void EnsureFactions(bool resetStanding, bool unpin = false)
         {
-            Faction pmc = PMCFaction.Faction;
-            if (pmc == null)
+            if (PMCFaction.All.Count == 0)
             {
                 resetStanding = true;
                 FactionGenerator.CreateFactionAndAddToManager(PMC_DefOf.PMC_Company);
-                PMCFaction.ClearCache();
-                pmc = PMCFaction.Faction;
-                if (pmc == null)
+                if (PMCFaction.All.Count == 0)
                 {
                     Log.Error("[PMC] could not create the company faction");
                     return;
                 }
                 Log.Message("[PMC] added the company faction to this save");
             }
+            contract.EnsureEmployer();
+            CompanyColors.AssignMissing();
+            RivalRelations.EnforceBetweenCompanies();
 
-            if (ServiceContract.Signed)
-            {
-                PinAlliance(pmc, resetStanding);
-                return;
-            }
-            pmc.allowRoyalFavorRewards = false;
-            // Saves from before service contracts pinned the company to every colony; unpin it once.
+            Faction employer = contract.Employer;
             Faction player = Faction.OfPlayer;
-            FactionRelation relation = pmc.RelationWith(player, allowNull: true);
-            if (unpin && relation != null && relation.kind == FactionRelationKind.Ally)
+            foreach (Faction pmc in PMCFaction.All.ToList())
             {
-                relation.baseGoodwill = 0;
-                relation.kind = FactionRelationKind.Neutral;
-                FactionRelation back = player.RelationWith(pmc, allowNull: true);
-                if (back != null)
+                if (pmc == employer)
                 {
-                    back.baseGoodwill = 0;
-                    back.kind = FactionRelationKind.Neutral;
+                    PinAlliance(pmc, resetStanding);
+                    continue;
+                }
+                pmc.allowRoyalFavorRewards = false;
+                // Saves from before service contracts pinned the company to every colony; unpin it once.
+                FactionRelation relation = pmc.RelationWith(player, allowNull: true);
+                if (unpin && relation != null && relation.kind == FactionRelationKind.Ally)
+                {
+                    relation.baseGoodwill = 0;
+                    relation.kind = FactionRelationKind.Neutral;
+                    FactionRelation back = player.RelationWith(pmc, allowNull: true);
+                    if (back != null)
+                    {
+                        back.baseGoodwill = 0;
+                        back.kind = FactionRelationKind.Neutral;
+                    }
                 }
             }
+            RivalRelations.EnforceLocked();
         }
 
         /// <summary>The company under contract: an ally that pays Performance, standing reset to 100 if asked.</summary>

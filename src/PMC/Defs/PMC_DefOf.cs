@@ -35,6 +35,8 @@ namespace PMC
         public static RoyalTitlePermitDef PMC_FireMission;
 
         public static ThingDef PMC_Ration;
+        public static ThingDef PMC_Scrip;
+        public static TraderKindDef PMC_Quartermaster;
         public static ThingDef PMC_Flagpole;
         public static ThingDef PMC_SupplyBeacon;
         public static ThingDef PMC_OperationsTable;

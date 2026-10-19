@@ -10,7 +10,7 @@ namespace PMC
     {
         public static void Prefix(ref RewardsGeneratorParams parms)
         {
-            if (PMCFaction.IsPMC(parms.giverFaction) && !Capacity.HasFreeSlot())
+            if (PMCFaction.IsEmployer(parms.giverFaction) && !Capacity.HasFreeSlot())
                 parms.thingRewardItemsOnly = true;
         }
     }
@@ -25,7 +25,7 @@ namespace PMC
         public static void Prefix(Reward_Pawn __instance, RewardsGeneratorParams parms)
         {
             Pawn pawn = __instance.pawn;
-            if (!PMCFaction.IsPMC(parms.giverFaction) || pawn?.royalty == null || !Capacity.HasFreeSlot())
+            if (!PMCFaction.IsEmployer(parms.giverFaction) || pawn?.royalty == null || !Capacity.HasFreeSlot())
                 return;
             if (!pawn.DevelopmentalStage.Adult() || pawn.WorkTagIsDisabled(WorkTags.Violent))
                 return;

@@ -6,9 +6,9 @@ using Verse;
 namespace PMC
 {
     /// <summary>
-    /// Starts the colony as a PMC unit under contract: the most sociable colonist is commissioned, everyone else
-    /// enlists, the starting kit (worn, carried and loose) counts as issued, and the unit colors and a supply beacon
-    /// are set up near the landing site.
+    /// Starts the colony as a PMC unit under contract with a random company on the planet: the most sociable
+    /// colonist is commissioned, everyone else enlists, the starting kit (worn, carried and loose) counts as issued,
+    /// and the unit colors and a supply beacon are set up near the landing site.
     /// </summary>
     public class ScenPart_PMCUnit : ScenPart
     {
@@ -26,7 +26,16 @@ namespace PMC
                 return;
             }
 
-            ServiceContract.Sign(map, sendFoundingOfficer: false);
+            // The unit serves a random company on the planet; the others become its enemies. A colony already under
+            // contract (the self-test calls this again) keeps its employer.
+            List<Faction> enemies = null;
+            if (!ServiceContract.Signed)
+            {
+                Faction employer = PMCFaction.All.RandomElement();
+                ServiceContract.Sign(map, employer, sendFoundingOfficer: false);
+                enemies = RivalRelations.EnemiesOf(employer).Where(PMCFaction.IsPMC).ToList();
+            }
+            Faction company = PMCFaction.Faction;
             List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned.Where(p => p.royalty != null).ToList();
             Pawn officer = colonists
                 .Where(p => Membership.CanEnlist(p).Accepted)
@@ -48,8 +57,10 @@ namespace PMC
             SpawnNear(PMC_DefOf.PMC_SupplyBeacon, center, map);
 
             // Sent after the start dialog, so it sits in the letter stack as the unit's standing orders.
-            Find.LetterStack.ReceiveLetter("PMC_WelcomeLabel".Translate(), "PMC_WelcomeText".Translate(),
-                LetterDefOf.NeutralEvent, officer);
+            string text = "PMC_ScenarioEmployerText".Translate(company.Named("FACTION")) + "\n\n" + "PMC_WelcomeText".Translate();
+            if (!enemies.NullOrEmpty())
+                text += "\n\n" + RivalRelations.EnemiesText(company, enemies);
+            Find.LetterStack.ReceiveLetter("PMC_WelcomeLabel".Translate(), text, LetterDefOf.NeutralEvent, officer, company);
         }
 
         private static void MarkStartingKitIssued(Map map, List<Pawn> colonists)

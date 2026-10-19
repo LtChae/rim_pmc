@@ -11,11 +11,17 @@ namespace PMC
     /// <summary>Quest generation pieces shared by our contract roots.</summary>
     public static class ContractGen
     {
-        /// <summary>A hostile humanlike faction that can field a combat group.</summary>
+        /// <summary>
+        /// The contract's enemy: the targeted rival company if HQ aimed this contract at one (ContractTarget),
+        /// otherwise any hostile humanlike faction that can field a combat group, rival companies included.
+        /// </summary>
         public static bool TryFindEnemy(out Faction enemy)
         {
+            enemy = ContractTarget.Rival;
+            if (enemy != null)
+                return true;
             return Find.FactionManager.AllFactionsListForReading
-                .Where(f => !f.IsPlayer && !f.defeated && !f.Hidden && !f.temporary && !PMCFaction.IsPMC(f)
+                .Where(f => !f.IsPlayer && !f.defeated && !f.Hidden && !f.temporary && !PMCFaction.IsEmployer(f)
                     && f.def.humanlikeFaction && f.HostileTo(Faction.OfPlayer)
                     && f.def.pawnGroupMakers != null && f.def.pawnGroupMakers.Any(m => m.kindDef == PawnGroupKindDefOf.Combat))
                 .TryRandomElement(out enemy);
