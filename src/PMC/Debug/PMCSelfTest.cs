@@ -1416,6 +1416,11 @@ namespace PMC
 
             // ---- activities ----
             Check(JobGiver_Drill.CanUse(soldier, (Building)flagpole, flagpole.def.GetModExtension<DrillActivityExtension>(), out _), "members can form up at the unit colors");
+            foreach (string shelved in new[] { "PMC_ObstacleCourse", "PMC_SupplyBeacon" })
+            {
+                ThingDef def = DefDatabase<ThingDef>.GetNamed(shelved);
+                Check(def.designationCategory == null && def.tradeability == Tradeability.None, $"{shelved} is shelved: not buildable or tradeable");
+            }
             Thing range = SpawnBuilding(PMC_DefOf.PMC_FiringRange, soldier.Position, map);
             DrillActivityExtension rangeExt = PMC_DefOf.PMC_FiringRange.GetModExtension<DrillActivityExtension>();
             soldier.equipment?.DestroyAllEquipment();

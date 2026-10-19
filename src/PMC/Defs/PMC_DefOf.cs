@@ -41,7 +41,6 @@ namespace PMC
         public static ThingDef PMC_OperationsTable;
         public static ThingDef PMC_FiringRange;
         public static ThingDef PMC_SparringDummy;
-        public static ThingDef PMC_ObstacleCourse;
 
         public static NeedDef PMC_DrillNeed;
         public static HediffDef PMC_Drilled;

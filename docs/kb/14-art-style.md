@@ -93,7 +93,7 @@ These defs still use vanilla textures as placeholders (as of 2026-10-19):
 | ~~`PMC_Flagpole`~~ (unit colors) | Done 2026-10-19: `PMC/Buildings/UnitColors` (+ `_Glow` tinted the company color, + `_GlowCore` = glow with `-AlphaPower 3`, untinted; both drawn by `CompUnitColors` with `MoteGlow`) | `Graphic_Single`, (1,2), drawOffset (0,0,0.5) | 128×256 |
 | `PMC_FiringRange` | `Things/Building/Joy/HorseshoesPin` | `Graphic_Single`, (1,1.3) | 128×168 |
 | `PMC_SparringDummy` | `Things/Building/Joy/HorseshoesPin` | `Graphic_Single`, (1.2,1.6) | 152×204 |
-| `PMC_ObstacleCourse` | `Things/Building/Joy/HoopstoneRing` | `Graphic_Single`, (3,1.2) | 384×152 |
+| ~~`PMC_ObstacleCourse`~~ | Shelved for the first release (not buildable); art only if it returns | `Graphic_Single`, (3,1.2) | 384×152 |
 | `PMC_OperationsTable` | `Things/Building/Production/ResearchBenchSimple` | `Graphic_Multi` + `CutoutComplex`, (5,4) | 640×512 per rotation, plus `_northm`-style masks |
 | `PMC_Ration` | `Things/Item/Meal/SurvivalPack` | `Graphic_MealVariants` | 128×128, 1–3 files per food kind |
 | `PMC_Scrip` | `Things/Item/Resource/Silver` | `Graphic_StackCount` | 128×128, three files |

@@ -6,7 +6,7 @@
     <defName>PMC_DrillNeed</defName>
     <needClass>PMC.Need_Drill</needClass>
     <label>drill</label>
-    <description>How sharp this member's soldiering is. Drill slips away on its own, faster the sharper the member is, and is restored by drilling at the firing range, sparring dummy, obstacle course or the unit colors. Members drill in Drill hours, and in free time while below their target.</description>
+    <description>How sharp this member's soldiering is. Drill slips away on its own, faster the sharper the member is, and is restored by drilling at the firing range, the sparring dummy or the unit colors. Members drill in Drill hours, and in free time while below their target.</description>
     <minIntelligence>Humanlike</minIntelligence>
     <colonistsOnly>true</colonistsOnly>
     <developmentalStageFilter>Adult</developmentalStageFilter>

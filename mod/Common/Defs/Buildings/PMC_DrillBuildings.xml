@@ -95,8 +95,15 @@
     </modExtensions>
   </ThingDef>
 
+  <!--
+    Shelved for the first release (art cost): not buildable or tradeable, so it never appears in play. Drill works
+    without it. Kept, with its values, so saves that hold one still load and it can come back. To restore it, delete
+    the designationCategory and tradeability lines below and add it back to the Drill need and welcome text.
+  -->
   <ThingDef ParentName="PMC_DrillBuildingBase">
     <defName>PMC_ObstacleCourse</defName>
+    <designationCategory IsNull="True" />
+    <tradeability>None</tradeability>
     <label>obstacle course</label>
     <description>Walls, beams and crawl nets for fitness drill. The quickest way to restore Drill, but it leaves members tired.</description>
     <graphicData>

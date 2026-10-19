@@ -9,6 +9,7 @@
   <ThingDef ParentName="BuildingBase">
     <defName>PMC_SupplyBeacon</defName>
     <label>old supply drop beacon</label>
+    <tradeability>None</tradeability>
     <description>A retired homing beacon for company supply drops. HQ no longer uses it: drops now come down at a powered orbital trade beacon or ship landing beacon, or at the unit colors. Deconstruct it to recover its materials.</description>
     <thingClass>Building</thingClass>
     <graphicData>

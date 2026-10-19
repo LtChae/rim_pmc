@@ -179,7 +179,7 @@ These are built on the vanilla permit workers and are almost entirely XML (`PMC_
 - **Scheduled with a Drill timetable block**, like Royalty's Meditate block.
 - **Activities:**
   - **Firing range:** Shooting XP.
-  - **Obstacle course:** fitness.
+  - **Obstacle course:** fitness. *Shelved for the first release* (art cost); the def stays, unbuildable.
   - **Sparring ring:** Melee XP.
   - **Parade-ground zone:** discipline.
 
@@ -378,3 +378,4 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-10-18 | Fortunes of war: storyteller incidents can lose the next supply drop (the whole drop; the following one makes up the shortfall) or call the Quartermaster away for 3–8 days, and 20% of FOB, Hold Position and Patrol contracts have bad intel (enemy 1.4–1.8x the briefing, no extra pay). Each setback sends a letter with an in-world reason |
 | 2026-10-19 | No company supply beacon. Drops come down at a powered orbital trade beacon, else a powered ship landing beacon (Royalty), else the unit colors (`SupplyDrops.DropPoint`). The founding kit and the scenario bring only the colors. `PMC_SupplyBeacon` stays as an unbuildable legacy def so existing saves load; it can be deleted before the first release |
 | 2026-10-19 | The unit colors are a ground emitter, not a flagpole. They glow in a vivid version of the company color (an additive overlay plus an untinted white-hot core layer), pulse slowly, and light the ground within 6 cells in the same hue |
+| 2026-10-19 | The obstacle course is shelved for the first release: it would be the costliest asset, and drill works without it (firing range, sparring dummy, formation at the colors). Its def stays, unbuildable and untradeable, so it can return and saves load |
