@@ -38,6 +38,8 @@ namespace PMC
 
             int count = tuning.waypoints.RandomInRange;
             int forcedThreat = Rand.Range(0, count);
+            // Bad intel: the guaranteed threat is heavier than briefed, and the letter comes when the patrol gets there.
+            bool badIntel = ContractGen.RollBadIntel(tuning, out float factor);
             int patrolTicks = (int)(tuning.patrolDays * GenDate.TicksPerDay);
             string late = QuestGenUtility.HardcodedSignalWithQuestID("patrolTimeout");
             var swept = new List<string>();
@@ -51,9 +53,12 @@ namespace PMC
                 bool threat = i == forcedThreat || Rand.Chance(tuning.threatChance);
                 if (threat && SiteMakerHelper.TryFindSiteParams_SingleSitePart(tuning.threatTag, out SitePartDef threatPart, out owner))
                     parts.Add(threatPart);
-                SiteMakerHelper.GenerateDefaultParams(points, tile, owner, parts, out List<SitePartDefWithParams> withParams);
+                bool worse = badIntel && i == forcedThreat && parts.Count > 1;
+                SiteMakerHelper.GenerateDefaultParams(worse ? points * factor : points, tile, owner, parts, out List<SitePartDefWithParams> withParams);
                 Site site = QuestGen_Sites.GenerateSite(withParams, tile, owner);
                 string name = "waypoint" + i;
+                if (worse)
+                    ContractGen.AddBadIntelLetter(quest, "PMC_BadIntelPatrol", name + ".MapGenerated", new object[] { site });
                 slate.Set(name, site);
                 quest.SpawnWorldObject(site);
                 // All waypoints vanish together when the time runs out; the first one also fails the contract.

@@ -55,6 +55,18 @@ namespace PMC
             int firstRaid = (int)(tuning.firstRaidHours.RandomInRange * GenDate.TicksPerHour);
             quest.StartRecurringRaids(site, tuning.raidIntervalHours, firstRaid, arrived);
 
+            // Bad intel: the site's recurring raids are sized by the game, not by us, so the surprise is an extra
+            // force HQ never reported, hitting the position soon after the unit arrives.
+            if (ContractGen.RollBadIntel(tuning, out float factor))
+            {
+                int surprise = (int)(tuning.badIntelDelayHours.RandomInRange * GenDate.TicksPerHour);
+                quest.Delay(surprise, () =>
+                {
+                    quest.Raid(site, points * factor, enemy);
+                    ContractGen.AddBadIntelLetter(quest, "PMC_BadIntelHold", lookTargets: new object[] { site });
+                }, inSignalEnable: arrived, inSignalDisable: left);
+            }
+
             int holdTicks = (int)(tuning.holdDays.RandomInRange * GenDate.TicksPerDay);
             quest.Delay(holdTicks, null, inSignalEnable: arrived, inSignalDisable: left, outSignalComplete: held,
                 expiryInfoPart: "PMC_HoldTimeLeft".Translate(), expiryInfoPartTip: "PMC_HoldTimeLeftTip".Translate());

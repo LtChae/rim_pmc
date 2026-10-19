@@ -173,6 +173,7 @@ namespace PMC
             QuartermasterShip ship = Quartermaster.ShipOver(Find.AnyPlayerHomeMap);
             Check(ship != null && ship.Faction == pmc && ship.CanTradeNow && ship.NextRestockTick == qmRestockTick && Scrip.CountIn(ship.Goods) > 0,
                 "after load: the quartermaster is still in orbit with its stock");
+            Check(comp.NextDropLost && !comp.QuartermasterAway, "after load: a pending lost drop persisted");
         }
 
         private static void CheckScenarioStart()
@@ -220,6 +221,8 @@ namespace PMC
             if (pmc == null)
                 return;
             Faction player = Faction.OfPlayer;
+            // Contract checks expect the briefed enemy; RunFortunes forces bad intel on its own contracts.
+            ContractGen.ForceBadIntel = false;
             RunServiceContract(pmc);
             RunRivals(pmc);
             Check(pmc.GoodwillWith(player) == 100 && pmc.RelationKindWith(player) == FactionRelationKind.Ally, "signed company is allied at 100");
@@ -378,6 +381,7 @@ namespace PMC
             RunTraining(officer, soldier, follower, flagpole, map);
             RunContracts(officer, soldier, follower, map);
             RunScrip(officer, map);
+            RunFortunes(officer, map);
             RunRedeployment(officer, follower, map);
 
             // ---- automatic discharges ----
@@ -392,7 +396,106 @@ namespace PMC
             officerId = officer.ThingID;
             dischargedId = follower.ThingID;
             Standing.Set(SavedStanding);
+            comp.MarkNextDropLost("PMC_SupplyLossReason_ShotDown");
+            ContractGen.ForceBadIntel = null;
         }
+
+        /// <summary>
+        /// Fortunes of war: a lost supply drop, the Quartermaster called away, and contracts with bad intel. Expects a
+        /// signed colony with a beacon and the Quartermaster in orbit; leaves the Quartermaster in orbit.
+        /// </summary>
+        private static void RunFortunes(Pawn officer, Map map)
+        {
+            PMCGameComponent comp = PMCGameComponent.Instance;
+
+            // ---- lost supply drop ----
+            IncidentDef lostDef = PMC_DefOf.PMC_SupplyDropLost;
+            IncidentParms parms = StorytellerUtility.DefaultParmsNow(lostDef.category, map);
+            Check(!comp.NextDropLost && CanFireFresh(lostDef, parms), "a supply drop can be lost while signed with a beacon");
+            Check(lostDef.Worker.TryExecute(parms) && comp.NextDropLost, "the lost-drop incident marks the next drop lost");
+            Check(!CanFireFresh(lostDef, StorytellerUtility.DefaultParmsNow(lostDef.category, map)), "only one drop is lost at a time");
+            // Make a shortfall so a real drop would deliver something.
+            Thing ration = map.listerThings.ThingsOfDef(PMC_DefOf.PMC_Ration).FirstOrDefault(CompIssued.IsIssued);
+            ration?.Destroy();
+            int skipped = comp.RunScheduledDrop(instant: true);
+            Check(skipped == 0 && !comp.NextDropLost && comp.TicksUntilSupply > 0, "the lost drop is skipped and the next one scheduled");
+            int madeUp = comp.RunScheduledDrop(instant: true);
+            Check(ration == null || madeUp > 0, $"the drop after makes up the shortfall ({madeUp} items)");
+
+            // ---- quartermaster called away ----
+            IncidentDef awayDef = PMC_DefOf.PMC_QuartermasterAway;
+            parms = StorytellerUtility.DefaultParmsNow(awayDef.category, map);
+            Check(Quartermaster.ShipOver(map) != null && CanFireFresh(awayDef, parms), "the quartermaster can be called away while in orbit");
+            Check(awayDef.Worker.TryExecute(parms) && comp.QuartermasterAway && Quartermaster.ShipOver(map) == null, "calling it away clears it from orbit");
+            Quartermaster.EnsureAll();
+            Check(Quartermaster.ShipOver(map) == null, "it stays away while the absence lasts");
+            comp.EndQuartermasterAbsenceForTest();
+            Quartermaster.EnsureAll();
+            QuartermasterShip back = Quartermaster.ShipOver(map);
+            Check(back != null && Scrip.CountIn(back.Goods) > 0 && !comp.TakeQuartermasterReturn(), "it comes back restocked when the absence ends");
+            qmRestockTick = back?.NextRestockTick ?? -1;
+
+            // ---- bad intel ----
+            float basePoints = StorytellerUtility.DefaultThreatPointsNow(map);
+            ContractGen.ForceBadIntel = true;
+            try
+            {
+                Quest fob = Contracts.Generate(PMC_DefOf.PMC_DefendFOB);
+                if (fob != null)
+                {
+                    float predicted = basePoints * ContractTuning.For(PMC_DefOf.PMC_DefendFOB).pointsFactor.max;
+                    List<float> waves = fob.PartsListForReading.OfType<QuestPart_Incident>().Select(IncidentPoints).ToList();
+                    Check(HasBadIntelLetter(fob) && waves.Count > 0 && waves.All(p => p > predicted),
+                        $"bad intel: every FOB wave outweighs the briefing ({waves.Select(p => p.ToString("0")).ToCommaList()} vs {predicted:0})");
+                    fob.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+                }
+                Quest hold = Contracts.Generate(PMC_DefOf.PMC_HoldPosition);
+                if (hold != null)
+                {
+                    float predicted = basePoints * ContractTuning.For(PMC_DefOf.PMC_HoldPosition).pointsFactor.max;
+                    List<float> extra = hold.PartsListForReading.OfType<QuestPart_Incident>().Select(IncidentPoints).ToList();
+                    Check(HasBadIntelLetter(hold) && extra.Count == 1 && extra[0] > predicted,
+                        $"bad intel: an unreported force hits the position ({extra.FirstOrDefault():0} vs {predicted:0})");
+                    hold.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+                }
+                Quest patrol = Contracts.Generate(PMC_DefOf.PMC_Patrol);
+                if (patrol != null)
+                {
+                    float predicted = basePoints * ContractTuning.For(PMC_DefOf.PMC_Patrol).pointsFactor.max;
+                    List<Site> threats = patrol.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject).OfType<Site>()
+                        .Where(s => s.parts.Count > 1).ToList();
+                    Check(HasBadIntelLetter(patrol) && threats.Any(s => s.parts.Any(p => p.parms.threatPoints >= predicted)),
+                        $"bad intel: one patrol threat is heavier than briefed (max {threats.SelectMany(s => s.parts).Select(p => p.parms.threatPoints).DefaultIfEmpty().Max():0} vs {predicted:0})");
+                    patrol.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+                }
+            }
+            finally
+            {
+                ContractGen.ForceBadIntel = false;
+            }
+            Quest briefed = Contracts.Generate(PMC_DefOf.PMC_DefendFOB);
+            if (briefed != null)
+            {
+                Check(!HasBadIntelLetter(briefed), "good intel: no intel-failure letter");
+                briefed.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+            }
+        }
+
+        /// <summary>
+        /// CanFireNow caches its answer per tick, and the whole test runs in one tick (the storyteller may already
+        /// have asked, before the colony was set up), so clear the cache first.
+        /// </summary>
+        private static bool CanFireFresh(IncidentDef def, IncidentParms parms)
+        {
+            HarmonyLib.AccessTools.FieldRefAccess<IncidentWorker, int>("lastCheckCanRunTick")(def.Worker) = -1;
+            return def.Worker.CanFireNow(parms);
+        }
+
+        private static float IncidentPoints(QuestPart_Incident part) =>
+            HarmonyLib.AccessTools.FieldRefAccess<QuestPart_Incident, IncidentParms>("incidentParms")(part)?.points ?? 0f;
+
+        private static bool HasBadIntelLetter(Quest quest) =>
+            quest.PartsListForReading.OfType<QuestPart_Letter>().Any(l => l.letter != null && l.letter.Label.ToString() == "PMC_BadIntelLabel".Translate().ToString());
 
         /// <summary>
         /// Expects a fresh unsigned game (quicktest runs a non-PMC scenario). Checks HQ stays dormant, then signs

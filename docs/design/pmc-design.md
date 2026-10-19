@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **phases 1–7 implemented, plus rival companies** (next is playtesting and tuning) (2026-10-18). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–7 implemented, plus rival companies and fortunes of war** (next is playtesting and tuning) (2026-10-18). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -253,6 +253,18 @@ A planet holds several companies: 2 by default on the world-creation page, at mo
   - **Staying in orbit:** it ignores its departure timer and the "request a trader" call that sends other ships away. It leaves when the contract ends. It uses one of the five passing-ship slots.
 - Scrip counts toward colony wealth like silver.
 
+## Fortunes of war
+
+HQ isn't perfectly reliable. Every setback is announced with an in-world reason, so the player can tell it's the story and not a bug. All chances are placeholders.
+
+- **Supply drop lost** (`PMC_SupplyDropLost`, a Misc incident the storyteller fires; base chance 0.5, at most once every 15 days). The next scheduled drop won't come. A letter says why (shot down, diverted to a unit in contact, a launch fault, lost paperwork) and when it was due. On the due date a message stands in for the drop. Nothing is lost for good: drops top up to entitlement, so the drop after makes up the shortfall.
+- **Quartermaster called away** (`PMC_QuartermasterAway`, Misc; base chance 0.4, at most once every 20 days). The ship leaves orbit for 3–8 days (restocking at the depot, escorting a convoy, repairs after a skirmish). A letter gives the reason and the return time. It comes back restocked.
+- **Bad intel.** Each Defend the FOB, Hold Position and Patrol contract has a 20% chance (`badIntelChance` in `ContractTuning`) that the enemy is 1.4–1.8 times stronger than briefed (`badIntelFactor`). The briefing and reward stay at the predicted strength, and there's no hazard pay. An "Intel failure" letter arrives with the enemy:
+  - **FOB:** every wave is heavier. The letter comes with the first wave.
+  - **Hold Position:** the site's own raids are sized by the game, so bad intel adds an extra, unreported force 1–3 hours after arrival.
+  - **Patrol:** the guaranteed threat waypoint is heavier. The letter comes when the patrol reaches it.
+  - Deployment has no enemy, and vanilla assault sites aren't affected.
+
 ## Starting
 
 A colony serves the company only once it has signed a **service contract**. Every HQ system asks one gate (`ServiceContract.Signed`). Until the colony signs, the company is an ordinary neutral faction: it pays no Performance, has no standing floor and isn't pinned as an ally. No supply, contracts, redeployment orders, replacement officers or follower policies.
@@ -363,3 +375,4 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-10-18 | The employer pays in company scrip instead of reward items, on every quest it gives while the colony is signed (our contracts and vanilla quests). Goodwill, Performance and troop rewards are unchanged. Supersedes "the player picks a vanilla item or goodwill reward" |
 | 2026-10-18 | Scrip is the currency of all the employer's traders while signed (the Quartermaster, caravans, settlements). Other companies and every trader before signing use silver and refuse scrip. With a scrip trader, silver is no money and isn't traded |
 | 2026-10-18 | The Quartermaster is a permanent orbital trade ship over every home map while signed. It sells and buys industrial to spacer weapons, armor and turrets (plus ammo with CE), holds a scrip float, restocks every 15 days, and leaves when the contract ends |
+| 2026-10-18 | Fortunes of war: storyteller incidents can lose the next supply drop (the whole drop; the following one makes up the shortfall) or call the Quartermaster away for 3–8 days, and 20% of FOB, Hold Position and Patrol contracts have bad intel (enemy 1.4–1.8x the briefing, no extra pay). Each setback sends a letter with an in-world reason |

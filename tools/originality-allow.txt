@@ -60,3 +60,7 @@ public override void Arrived(List<ActiveTransporterInfo> transporters, PlanetTil
 Scribe_Values.Look(ref destinationTile, "destinationTile");
 CaravanInventoryUtility.GiveThing(caravan, thing);
 Thing steel = ThingMaker.MakeThing(ThingDefOf.Steel);
+
+# IncidentWorker override signatures dictated by the RimWorld API; every mod with an incident has them verbatim.
+protected override bool CanFireNowSub(IncidentParms parms)
+protected override bool TryExecuteWorker(IncidentParms parms)

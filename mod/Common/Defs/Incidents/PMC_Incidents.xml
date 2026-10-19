@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Fortunes of war: setbacks the storyteller can fire while the colony is under contract. Chances are placeholders. -->
+
+  <IncidentDef>
+    <defName>PMC_SupplyDropLost</defName>
+    <label>supply drop lost</label>
+    <targetTags>
+      <li>Map_PlayerHome</li>
+    </targetTags>
+    <workerClass>PMC.IncidentWorker_PMCSupplyDropLost</workerClass>
+    <category>Misc</category>
+    <baseChance>0.5</baseChance>
+    <minRefireDays>15</minRefireDays>
+    <letterLabel>Supply drop lost</letterLabel>
+    <letterText>HQ reports that the unit's next supply drop, due in {DUE}, will not arrive. {REASON}\n\nThis is the fortune of war, not a clerical slip. Drops top the unit up to its entitlement, so the drop after this one will make up the shortfall.</letterText>
+    <letterDef>NegativeEvent</letterDef>
+  </IncidentDef>
+
+  <IncidentDef>
+    <defName>PMC_QuartermasterAway</defName>
+    <label>quartermaster called away</label>
+    <targetTags>
+      <li>Map_PlayerHome</li>
+    </targetTags>
+    <workerClass>PMC.IncidentWorker_PMCQuartermasterAway</workerClass>
+    <category>Misc</category>
+    <baseChance>0.4</baseChance>
+    <minRefireDays>20</minRefireDays>
+    <letterLabel>Quartermaster called away</letterLabel>
+    <letterText>The company's quartermaster ship has left orbit on HQ's orders. {REASON}\n\nIt is expected back in about {DURATION}, with fresh stock. Until then there is no one to trade scrip with.</letterText>
+    <letterDef>NegativeEvent</letterDef>
+  </IncidentDef>
+
+</Defs>

@@ -183,6 +183,14 @@ namespace PMC
                 Messages.Message("no shortfall, no beacon, or no members", MessageTypeDefOf.RejectInput, false);
         }
 
+        [DebugAction(Category, "Toggle forced bad intel", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void ToggleBadIntel()
+        {
+            ContractGen.ForceBadIntel = ContractGen.ForceBadIntel == true ? (bool?)null : true;
+            Messages.Message(ContractGen.ForceBadIntel == true ? "every new contract now has bad intel" : "bad intel is random again",
+                MessageTypeDefOf.NeutralEvent, false);
+        }
+
         [DebugAction(Category, "Give 1000 scrip", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void GiveScrip()
         {

@@ -29,6 +29,10 @@ namespace PMC
             ContractGen.TryFindEnemy(out Faction enemy);
             slate.Set("enemyFaction", enemy);
 
+            // Bad intel: every wave is heavier than briefed, and the first one tells the player so.
+            bool badIntel = ContractGen.RollBadIntel(tuning, out float factor);
+            float wavePoints = points * factor;
+
             int waves = tuning.waves.RandomInRange;
             int firstDelay = (int)(tuning.warningDays.RandomInRange * GenDate.TicksPerDay);
             int gap = (int)(tuning.waveGapHours * GenDate.TicksPerHour);
@@ -37,7 +41,12 @@ namespace PMC
             {
                 string tag = "wave" + i;
                 bool first = i == 0;
-                quest.Delay(firstDelay + i * gap, () => quest.Raid(map.Parent, points, enemy, tag: tag),
+                quest.Delay(firstDelay + i * gap, () =>
+                    {
+                        quest.Raid(map.Parent, wavePoints, enemy, tag: tag);
+                        if (first && badIntel)
+                            ContractGen.AddBadIntelLetter(quest, "PMC_BadIntelFOB", lookTargets: new object[] { map.Parent });
+                    },
                     expiryInfoPart: first ? "PMC_FOBAttackIn".Translate().ToString() : null,
                     expiryInfoPartTip: first ? "PMC_FOBAttackOn".Translate().ToString() : null);
                 // The raid's lord carries this tag and sends AllEnemiesDefeated under it.

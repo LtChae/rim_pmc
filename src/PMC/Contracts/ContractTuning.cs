@@ -22,6 +22,10 @@ namespace PMC
         /// <summary>Raid points = threat points x this.</summary>
         public FloatRange pointsFactor = new FloatRange(1f, 1f);
 
+        // Bad intel: the enemy turns out stronger than the briefing. The briefing and reward use the predicted points.
+        public float badIntelChance = 0.2f;
+        public FloatRange badIntelFactor = new FloatRange(1.4f, 1.8f);
+
         // Defend the FOB
         public FloatRange warningDays = new FloatRange(1f, 2.5f);
         public IntRange waves = new IntRange(1, 3);
@@ -33,6 +37,8 @@ namespace PMC
         public FloatRange holdDays = new FloatRange(1.5f, 2.5f);
         public FloatRange firstRaidHours = new FloatRange(2f, 4f);
         public FloatRange raidIntervalHours = new FloatRange(10f, 16f);
+        /// <summary>Bad intel: hours after arrival before the unreported force hits the position.</summary>
+        public FloatRange badIntelDelayHours = new FloatRange(1f, 3f);
 
         // Patrol
         public IntRange waypoints = new IntRange(2, 3);

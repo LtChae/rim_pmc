@@ -58,6 +58,8 @@ namespace PMC
         public static PlanDef PMC_OperationOrder;
 
         public static SupplyEntitlementDef PMC_StandardEntitlement;
+        public static IncidentDef PMC_SupplyDropLost;
+        public static IncidentDef PMC_QuartermasterAway;
 
         public static CommandDef PMC_Command;
         public static HediffDef PMC_ActingCommander;

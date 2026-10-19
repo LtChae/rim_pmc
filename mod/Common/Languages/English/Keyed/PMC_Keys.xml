@@ -166,4 +166,19 @@
   <PMC_QuartermasterName>{FACTION_name} quartermaster</PMC_QuartermasterName>
   <PMC_QuartermasterArrived>{0} is in orbit. It trades in company scrip; call it from a comms console.</PMC_QuartermasterArrived>
   <PMC_QuartermasterLeft>{0} has left orbit now that the colony is no longer under contract.</PMC_QuartermasterLeft>
+  <PMC_QuartermasterReturned>{0} is back in orbit with fresh stock.</PMC_QuartermasterReturned>
+
+  <!-- Fortunes of war -->
+  <PMC_SupplyDropLostDue>No supply drop today: {0} The next drop will make up the shortfall.</PMC_SupplyDropLostDue>
+  <PMC_SupplyLossReason_ShotDown>Raiders shot down the drop pods on approach.</PMC_SupplyLossReason_ShotDown>
+  <PMC_SupplyLossReason_Diverted>The shipment was diverted to a unit in heavy contact.</PMC_SupplyLossReason_Diverted>
+  <PMC_SupplyLossReason_LaunchFault>A launch fault at the depot grounded the whole shipment.</PMC_SupplyLossReason_LaunchFault>
+  <PMC_SupplyLossReason_Paperwork>The manifest was lost between offices, and the shipment never left the depot.</PMC_SupplyLossReason_Paperwork>
+  <PMC_QuartermasterAwayReason_Depot>It has gone to restock at the fleet depot.</PMC_QuartermasterAwayReason_Depot>
+  <PMC_QuartermasterAwayReason_Convoy>It has been ordered to escort a company convoy.</PMC_QuartermasterAwayReason_Convoy>
+  <PMC_QuartermasterAwayReason_Repairs>It took damage in a skirmish and needs repairs.</PMC_QuartermasterAwayReason_Repairs>
+  <PMC_BadIntelLabel>Intel failure</PMC_BadIntelLabel>
+  <PMC_BadIntelFOB>The attackers are far stronger than HQ's intel predicted. The briefing was wrong; the fight is real. Hold the base.</PMC_BadIntelFOB>
+  <PMC_BadIntelHold>A second enemy force that HQ never reported is moving on the position. The briefing was wrong; the fight is real. Hold until relieved.</PMC_BadIntelHold>
+  <PMC_BadIntelPatrol>The threat at this waypoint is much heavier than HQ's intel reported. The briefing was wrong; the fight is real.</PMC_BadIntelPatrol>
 </LanguageData>

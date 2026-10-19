@@ -49,19 +49,23 @@ namespace PMC
         }
 
         /// <summary>Only a recall sends the quartermaster away.</summary>
-        public override void Depart()
+        public override void Depart() => Depart(silent: false);
+
+        private void Depart(bool silent)
         {
             if (!recalled)
                 return;
-            Messages.Message("PMC_QuartermasterLeft".Translate(name), MessageTypeDefOf.NeutralEvent, historical: false);
+            if (!silent)
+                Messages.Message("PMC_QuartermasterLeft".Translate(name), MessageTypeDefOf.NeutralEvent, historical: false);
             passingShipManager.RemoveShip(this);
             GetDirectlyHeldThings().ClearAndDestroyContentsOrPassToWorld();
         }
 
-        public void Recall()
+        /// <param name="silent">Leave without the "left orbit" message, when the caller explains the departure itself.</param>
+        public void Recall(bool silent = false)
         {
             recalled = true;
-            Depart();
+            Depart(silent);
         }
 
         public override void ExposeData()

@@ -16,6 +16,9 @@ namespace PMC
         private HashSet<Pawn> announcedEligible = new HashSet<Pawn>();
         private int nextSupplyTick;
         private int nextContractTick;
+        private string lostDropReason;
+        private int quartermasterAwayUntil = -1;
+        private bool quartermasterReturning;
         private FoodPolicy followerFoodPolicy;
         private ApparelPolicy followerApparelPolicy;
         private PlanManager plans = new PlanManager();
@@ -78,10 +81,7 @@ namespace PMC
             if (nextSupplyTick <= 0)
                 nextSupplyTick = now + SupplyIntervalTicks;
             else if (now >= nextSupplyTick)
-            {
-                nextSupplyTick = now + SupplyIntervalTicks;
-                SupplyDrops.DeliverAll();
-            }
+                RunScheduledDrop();
 
             if (nextContractTick <= 0)
                 nextContractTick = now + (int)(Contracts.Pool.firstOfferDays * GenDate.TicksPerDay);
@@ -101,6 +101,49 @@ namespace PMC
 
         /// <summary>Ticks until the next scheduled supply drop.</summary>
         public int TicksUntilSupply => nextSupplyTick - Find.TickManager.TicksGame;
+
+        // ---------------- fortunes of war ----------------
+
+        /// <summary>Whether the next scheduled drop will be lost (see IncidentWorker_PMCSupplyDropLost).</summary>
+        public bool NextDropLost => lostDropReason != null;
+
+        public void MarkNextDropLost(string reasonKey) => lostDropReason = reasonKey;
+
+        /// <summary>
+        /// The drop that is due: delivered, or skipped with a reminder if it was lost. Either way the next one is
+        /// scheduled, and since drops top up to entitlement, it makes up the shortfall. Returns the items dropped.
+        /// </summary>
+        public int RunScheduledDrop(bool instant = false)
+        {
+            nextSupplyTick = Find.TickManager.TicksGame + SupplyIntervalTicks;
+            if (lostDropReason == null)
+                return SupplyDrops.DeliverAll(instant: instant);
+            Messages.Message("PMC_SupplyDropLostDue".Translate(lostDropReason.Translate()), MessageTypeDefOf.NegativeEvent);
+            lostDropReason = null;
+            return 0;
+        }
+
+        /// <summary>While set and in the future, the Quartermaster is called away and stays out of orbit.</summary>
+        public bool QuartermasterAway => quartermasterAwayUntil > Find.TickManager.TicksGame;
+
+        public int QuartermasterAwayUntil => quartermasterAwayUntil;
+
+        public void SendQuartermasterAway(int ticks)
+        {
+            quartermasterAwayUntil = Find.TickManager.TicksGame + ticks;
+            quartermasterReturning = true;
+        }
+
+        /// <summary>True once, when the Quartermaster comes back after being called away.</summary>
+        public bool TakeQuartermasterReturn()
+        {
+            bool returning = quartermasterReturning;
+            quartermasterReturning = false;
+            return returning;
+        }
+
+        /// <summary>Self-test: ends the absence now.</summary>
+        public void EndQuartermasterAbsenceForTest() => quartermasterAwayUntil = -1;
 
         // ---------------- discharge records ----------------
 
@@ -300,6 +343,9 @@ namespace PMC
             Scribe_Collections.Look(ref announcedEligible, "announcedEligible", LookMode.Reference);
             Scribe_Values.Look(ref nextSupplyTick, "nextSupplyTick");
             Scribe_Values.Look(ref nextContractTick, "nextContractTick");
+            Scribe_Values.Look(ref lostDropReason, "lostDropReason");
+            Scribe_Values.Look(ref quartermasterAwayUntil, "quartermasterAwayUntil", -1);
+            Scribe_Values.Look(ref quartermasterReturning, "quartermasterReturning");
             Scribe_References.Look(ref followerFoodPolicy, "followerFoodPolicy");
             Scribe_References.Look(ref followerApparelPolicy, "followerApparelPolicy");
             Scribe_Deep.Look(ref plans, "plans");

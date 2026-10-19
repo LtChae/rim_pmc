@@ -73,6 +73,29 @@ namespace PMC
             return split;
         }
 
+        /// <summary>Debug and self-test override for <see cref="RollBadIntel"/>: true or false forces the outcome, null rolls.</summary>
+        public static bool? ForceBadIntel;
+
+        /// <summary>Whether HQ's intel on this contract is wrong, and by how much the real enemy outweighs the briefing.</summary>
+        public static bool RollBadIntel(ContractTuning tuning, out float factor)
+        {
+            factor = 1f;
+            if (!(ForceBadIntel ?? Rand.Chance(tuning.badIntelChance)))
+                return false;
+            factor = tuning.badIntelFactor.RandomInRange;
+            return true;
+        }
+
+        /// <summary>
+        /// A letter, sent when the enemy shows up, that tells the player the briefing was wrong. With no
+        /// <paramref name="inSignal"/> it fires on the slate's current inSignal (inside a Delay's inner action).
+        /// </summary>
+        public static QuestPart_Letter AddBadIntelLetter(Quest quest, string textKey, string inSignal = null, IEnumerable<object> lookTargets = null)
+        {
+            return quest.Letter(LetterDefOf.ThreatBig, inSignal, lookTargets: lookTargets,
+                label: "PMC_BadIntelLabel".Translate(), text: textKey.Translate());
+        }
+
         /// <summary>A failure signal costs standing and ends the quest as failed.</summary>
         public static void FailOn(Quest quest, string signal, ContractTuning tuning)
         {
