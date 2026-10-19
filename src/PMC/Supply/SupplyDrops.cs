@@ -7,35 +7,35 @@ namespace PMC
 {
     /// <summary>
     /// Entitlement, not shipments: HQ computes the authorized stock from headcount and drop-pods only the
-    /// shortfall to a supply beacon. Followers are never counted.
+    /// shortfall to the unit's drop point (see DropPoint). Followers are never counted.
     /// </summary>
     public static class SupplyDrops
     {
         /// <summary>Scales every shortfall by the unit's standing with HQ.</summary>
         public static float StandingFactor => Standing.SupplyFactor;
 
-        /// <summary>Delivers to every player home map that has a beacon. Returns the number of items dropped.</summary>
+        /// <summary>Delivers to every player home map that has a drop point. Returns the number of items dropped.</summary>
         public static int DeliverAll(bool sendLetter = true, bool instant = false)
         {
-            List<Map> beaconMaps = Find.Maps.Where(m => m.IsPlayerHome && Beacon(m) != null).ToList();
-            if (beaconMaps.Count == 0)
+            List<Map> dropMaps = Find.Maps.Where(m => m.IsPlayerHome && DropPoint(m) != null).ToList();
+            if (dropMaps.Count == 0)
                 return 0;
 
-            Dictionary<Map, int> headcount = Headcount(beaconMaps);
+            Dictionary<Map, int> headcount = Headcount(dropMaps);
             int total = 0;
-            foreach (Map map in beaconMaps)
+            foreach (Map map in dropMaps)
                 total += Deliver(map, headcount[map], sendLetter, instant);
             return total;
         }
 
         /// <summary>
-        /// Members HQ supplies, per beacon map. Members are counted where they are; anyone off-map (caravans,
-        /// deployments) counts for the first beacon map. An understrength command gets no coverage for soldiers beyond its capacity.
+        /// Members HQ supplies, per drop map. Members are counted where they are; anyone off-map (caravans,
+        /// deployments) counts for the first drop map. An understrength command gets no coverage for soldiers beyond its capacity.
         /// </summary>
-        public static Dictionary<Map, int> Headcount(List<Map> beaconMaps)
+        public static Dictionary<Map, int> Headcount(List<Map> dropMaps)
         {
             var headcount = new Dictionary<Map, int>();
-            foreach (Map map in beaconMaps)
+            foreach (Map map in dropMaps)
                 headcount[map] = 0;
             int soldierAllowance = CommandState.Current?.Understrength == true ? Capacity.Total() : int.MaxValue;
             // Snapshot: PawnsFinder refills one shared list on every access, and the checks below read it again.
@@ -47,16 +47,28 @@ namespace PMC
                     continue;
                 Map map = pawn.MapHeld;
                 if (map == null || !headcount.ContainsKey(map))
-                    map = beaconMaps[0];
+                    map = dropMaps[0];
                 headcount[map]++;
             }
             return headcount;
         }
 
-        public static Building Beacon(Map map)
+        /// <summary>
+        /// Where HQ drops supplies on a map: a powered orbital trade beacon, else a powered ship landing beacon
+        /// (Royalty), else the unit colors. Null if the map has none of them.
+        /// </summary>
+        public static Building DropPoint(Map map)
         {
-            List<Building> beacons = map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_SupplyBeacon);
-            return beacons.Count > 0 ? beacons[0] : null;
+            return PoweredBeacon(map, ThingDefOf.OrbitalTradeBeacon)
+                ?? PoweredBeacon(map, ThingDefOf.ShipLandingBeacon)
+                ?? map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_Flagpole).FirstOrDefault();
+        }
+
+        private static Building PoweredBeacon(Map map, ThingDef def)
+        {
+            if (def == null)
+                return null;
+            return map.listerBuildings.AllBuildingsColonistOfDef(def).FirstOrDefault(b => b.TryGetComp<CompPowerTrader>()?.PowerOn ?? true);
         }
 
         /// <param name="instant">Place items directly instead of by drop pod (self-test).</param>
@@ -77,8 +89,8 @@ namespace PMC
             if (things.Count == 0)
                 return 0;
 
-            Building beacon = Beacon(map);
-            if (!DropCellFinder.TryFindDropSpotNear(beacon.Position, map, out IntVec3 cell, allowFogged: false, canRoofPunch: false))
+            Building dropPoint = DropPoint(map);
+            if (!DropCellFinder.TryFindDropSpotNear(dropPoint.Position, map, out IntVec3 cell, allowFogged: false, canRoofPunch: false))
                 cell = DropCellFinder.TradeDropSpot(map);
             int count = things.Sum(t => t.stackCount);
             if (instant)

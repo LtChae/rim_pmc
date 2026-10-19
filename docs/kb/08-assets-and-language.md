@@ -17,7 +17,7 @@
 | `Graphic_StackCount` | folder `X/` with files sorted by name: low to high stack count |
 | `Graphic_Appearances` | stuff-dependent appearances (e.g. `X_Planks`, `X_Bricks`) |
 
-**Masks**: for `shaderType` `CutoutComplex`, add `X_m.png` (or `X_north_m.png` etc.) whose red channel marks regions tinted by `color` or stuff color, and green by `colorTwo`.
+**Masks**: for `shaderType` `CutoutComplex`, add `X_m.png` (for `Graphic_Multi`: `X_northm.png` etc., no underscore before `m`; see [14](14-art-style.md)) whose red channel marks regions tinted by `color` or stuff color, and green by `colorTwo`.
 
 ### Worn apparel
 

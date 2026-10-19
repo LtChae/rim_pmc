@@ -1,21 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
-  <!-- Placeholder graphics reference vanilla texPaths until original art exists. -->
-
   <ThingDef ParentName="BuildingBase">
     <defName>PMC_Flagpole</defName>
     <label>unit colors</label>
-    <description>A flagpole flying the company's colors. Officers hold enlistment ceremonies and promotion parades here.</description>
+    <description>A ground-mounted emitter that sends a column of lights into the sky, shining in the company's colors. Officers hold enlistment ceremonies and promotion parades here, and HQ's supply drops come down here unless the base has a powered orbital trade beacon or ship landing beacon.</description>
     <thingClass>Building</thingClass>
+    <!-- Realtime too, so CompUnitColors can draw the colored glow over the static base. -->
+    <drawerType>MapMeshAndRealTime</drawerType>
+    <!-- Rare ticks let the light follow a change of company color. -->
+    <tickerType>Rare</tickerType>
     <graphicData>
-      <texPath>Things/Building/Ruins/AncientLamppost</texPath>
-      <graphicClass>Graphic_Random</graphicClass>
+      <texPath>PMC/Buildings/UnitColors</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
       <drawSize>(1,2)</drawSize>
-      <color>(150,155,110)</color>
+      <!-- The base fills the texture's lower half, so shift up half a cell to sit it in its own cell. -->
+      <drawOffset>(0,0,0.5)</drawOffset>
+      <!-- Under the low, wide base: about 0.75 wide, z -0.30..0.13 of the cell (drawOffset doesn't move shadows). -->
       <shadowData>
-        <volume>(0.3,0.3,0.15)</volume>
-        <offset>(0,0,-0.39)</offset>
+        <volume>(0.7,0.3,0.4)</volume>
+        <offset>(0,0,-0.09)</offset>
       </shadowData>
     </graphicData>
     <altitudeLayer>Building</altitudeLayer>
@@ -46,7 +50,15 @@
     <uiOrder>2200</uiOrder>
     <constructEffect>ConstructMetal</constructEffect>
     <comps>
-      <li Class="PMC.CompProperties_UnitColors" />
+      <li Class="PMC.CompProperties_UnitColors">
+        <glowTexPath>PMC/Buildings/UnitColors_Glow</glowTexPath>
+        <!-- The glow art with alpha cubed (tools/scale-texture.ps1 -AlphaPower 3): white-hot star cores. -->
+        <glowCoreTexPath>PMC/Buildings/UnitColors_GlowCore</glowCoreTexPath>
+      </li>
+      <!-- Lights the parade ground in the company color. -->
+      <li Class="PMC.CompProperties_PMCColorsGlower">
+        <glowRadius>6</glowRadius>
+      </li>
     </comps>
     <!-- The parade ground: up to 8 members form up around the colors for discipline drill. -->
     <modExtensions>

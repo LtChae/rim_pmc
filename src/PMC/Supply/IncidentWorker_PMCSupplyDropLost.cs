@@ -22,7 +22,7 @@ namespace PMC
         {
             PMCGameComponent comp = PMCGameComponent.Instance;
             return ServiceContract.Signed && comp != null && !comp.NextDropLost
-                && Find.Maps.Any(m => m.IsPlayerHome && SupplyDrops.Beacon(m) != null);
+                && Find.Maps.Any(m => m.IsPlayerHome && SupplyDrops.DropPoint(m) != null);
         }
 
         protected override bool TryExecuteWorker(IncidentParms parms)
@@ -33,8 +33,8 @@ namespace PMC
             string reason = Reasons.RandomElement();
             comp.MarkNextDropLost(reason);
             Map map = parms.target as Map;
-            Building beacon = map != null ? SupplyDrops.Beacon(map) : null;
-            SendStandardLetter(parms, beacon != null ? new LookTargets(beacon) : LookTargets.Invalid,
+            Building dropPoint = map != null ? SupplyDrops.DropPoint(map) : null;
+            SendStandardLetter(parms, dropPoint != null ? new LookTargets(dropPoint) : LookTargets.Invalid,
                 reason.Translate().Named("REASON"), System.Math.Max(0, comp.TicksUntilSupply).ToStringTicksToPeriod().Named("DUE"));
             return true;
         }

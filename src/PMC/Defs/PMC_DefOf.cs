@@ -38,7 +38,6 @@ namespace PMC
         public static ThingDef PMC_Scrip;
         public static TraderKindDef PMC_Quartermaster;
         public static ThingDef PMC_Flagpole;
-        public static ThingDef PMC_SupplyBeacon;
         public static ThingDef PMC_OperationsTable;
         public static ThingDef PMC_FiringRange;
         public static ThingDef PMC_SparringDummy;

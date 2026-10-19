@@ -31,6 +31,7 @@ tools/             PowerShell helpers (validate, find-def, deploy, check-log, or
 .claude/skills/    project skills (rimworld-*)
 mod/               the mod itself (created by the rimworld-new-mod skill); junctioned into the game's Mods folder
 src/               C# project(s); build output goes to mod/1.6/Assemblies
+art/               full-size source art (not shipped); scale into mod/ with tools/scale-texture.ps1 (docs/kb/14-art-style.md)
 .reference/        decompiled game code. Gitignored, never commit or redistribute
 ```
 

@@ -54,7 +54,6 @@ namespace PMC
             MarkStartingKitIssued(map, colonists);
             IntVec3 center = colonists.Count > 0 ? colonists[0].Position : map.Center;
             SpawnNear(PMC_DefOf.PMC_Flagpole, center, map);
-            SpawnNear(PMC_DefOf.PMC_SupplyBeacon, center, map);
 
             // Sent after the start dialog, so it sits in the letter stack as the unit's standing orders.
             string text = "PMC_ScenarioEmployerText".Translate(company.Named("FACTION")) + "\n\n" + "PMC_WelcomeText".Translate();

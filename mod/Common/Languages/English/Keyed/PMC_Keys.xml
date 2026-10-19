@@ -53,7 +53,7 @@
   <PMC_SupplyDropText>HQ has topped up the unit's issued stock for {0} counted members:\n\n{1}</PMC_SupplyDropText>
 
   <!-- Scenario -->
-  <PMC_ScenPart_UnitSummary>The colonists start as a company unit under contract: one officer, the rest enlisted, in issued uniform, with the unit colors and a supply beacon.</PMC_ScenPart_UnitSummary>
+  <PMC_ScenPart_UnitSummary>The colonists start as a company unit under contract: one officer, the rest enlisted, in issued uniform, with the unit colors, where HQ's supply drops come down.</PMC_ScenPart_UnitSummary>
 
   <!-- Issued items -->
   <PMC_IssuedLabel>{0} (issued)</PMC_IssuedLabel>
@@ -142,25 +142,25 @@
   <PMC_RedeployLiftOffEmpty>Nothing has been loaded yet.</PMC_RedeployLiftOffEmpty>
   <PMC_RedeployShuttleDeparts>Lifts off for the new area in {TIME}.</PMC_RedeployShuttleDeparts>
   <PMC_RedeploySettledLabel>New base founded</PMC_RedeploySettledLabel>
-  <PMC_RedeploySettledText>The company shuttles have set down in the new area, and the unit has founded its base there.\n\nThe supply beacon stays behind at the old base. Build a new one here so HQ's supply drops can find the unit.</PMC_RedeploySettledText>
+  <PMC_RedeploySettledText>The company shuttles have set down in the new area, and the unit has founded its base there.\n\nHQ's supply drops come down at a powered orbital trade beacon or ship landing beacon, or else at the unit colors. If none of them came along, install one here so the drops can find the unit.</PMC_RedeploySettledText>
   <PMC_RedeployCaravanLabel>Shuttles could not settle</PMC_RedeployCaravanLabel>
   <PMC_RedeployCaravanText>The company shuttles reached the new area but could not found a base where they landed: {REASON}\n\nThe unit has formed a caravan there. Settle within the area before the deadline.</PMC_RedeployCaravanText>
 
   <!-- Service contract -->
   <PMC_SignContract>Sign a service contract</PMC_SignContract>
-  <PMC_SignContract_Terms>{NEGOTIATOR_nameDef} asks what a contract with {FACTION_name} would mean.\n\n"Simple. You become one of our field units. HQ flies in an officer to raise the unit, along with the unit colors and a supply beacon. Whoever enlists is kept in rations, uniforms and arms, and earns Performance and rank. Everyone else stays a camp follower, and the company doesn't care how they live.\n\nIn return the unit takes our contracts, goes where HQ sends it, and answers for its standing. Fail us, and supply runs thin."</PMC_SignContract_Terms>
+  <PMC_SignContract_Terms>{NEGOTIATOR_nameDef} asks what a contract with {FACTION_name} would mean.\n\n"Simple. You become one of our field units. HQ flies in an officer to raise the unit, along with the unit colors. Whoever enlists is kept in rations, uniforms and arms, and earns Performance and rank. Everyone else stays a camp follower, and the company doesn't care how they live.\n\nIn return the unit takes our contracts, goes where HQ sends it, and answers for its standing. Fail us, and supply runs thin."</PMC_SignContract_Terms>
   <PMC_SignContract_Confirm>Sign the contract</PMC_SignContract_Confirm>
   <PMC_CannotSign_NoCompany>the company isn't in this world</PMC_CannotSign_NoCompany>
   <PMC_CannotSign_AlreadySigned>the colony is already under contract</PMC_CannotSign_AlreadySigned>
   <PMC_CannotSign_Hostile>{FACTION_name} won't deal with an enemy</PMC_CannotSign_Hostile>
   <PMC_CannotSign_NoHome>the colony needs a home base</PMC_CannotSign_NoHome>
   <PMC_ContractSignedLabel>Service contract signed</PMC_ContractSignedLabel>
-  <PMC_ContractSignedText>The colony is now a field unit of {FACTION_name}. A company shuttle is bringing the unit's founding officer, with the unit colors and a supply drop beacon packed for installation. For now, every colonist is a camp follower.</PMC_ContractSignedText>
+  <PMC_ContractSignedText>The colony is now a field unit of {FACTION_name}. A company shuttle is bringing the unit's founding officer, with the unit colors packed for installation. For now, every colonist is a camp follower.</PMC_ContractSignedText>
   <PMC_SignContract_Enemies>"One more thing. Our enemies become yours:\n\n{LIST}\n\nNo rival company makes peace with a unit of {FACTION_name}, not for as long as you serve."</PMC_SignContract_Enemies>
   <PMC_InheritedEnemiesText>The colony has taken on the enemies of {FACTION_name}:\n\n{LIST}\n\nRival companies stay hostile for as long as the contract lasts, and most contracts will be aimed at them.</PMC_InheritedEnemiesText>
   <PMC_ScenarioEmployerText>The unit serves {FACTION_name}. Its people wear the company's colors.</PMC_ScenarioEmployerText>
   <PMC_WelcomeLabel>Unit standing orders</PMC_WelcomeLabel>
-  <PMC_WelcomeText>How the unit works:\n\n- Unit colors: officers hold enlistment ceremonies here to turn camp followers into soldiers, and promotion parades for those with enough Performance. Each officer can command only so many soldiers.\n- Supply beacon: HQ drop-pods rations, uniforms, rifles, armor and medicine to it every few days, enough for the soldiers and officers on the base. Keep it under open sky. Followers are never supplied, and selling issued kit is noticed.\n- Drill: soldiers lose their edge unless they train. Schedule Drill blocks and build a firing range, a sparring dummy and an obstacle course.\n- Operations table: officers draft plans there that strengthen the whole unit, then review them every few days.\n- Contracts: HQ offers missions every few days. They pay in Performance, shared among the members who take part, and in company scrip. Officers spend Performance on rank and on support permits.\n- Quartermaster: the company keeps a supply ship in orbit that sells weapons, armor and turrets for scrip, and buys them too. Call it from a comms console; trading needs an orbital trade beacon.\n- Standing: failed contracts and ignored orders lower the unit's standing, and with it the supply HQ sends.</PMC_WelcomeText>
+  <PMC_WelcomeText>How the unit works:\n\n- Unit colors: officers hold enlistment ceremonies here to turn camp followers into soldiers, and promotion parades for those with enough Performance. Each officer can command only so many soldiers.\n- Supply drops: every few days HQ drop-pods rations, uniforms, rifles, armor and medicine, enough for the soldiers and officers on the base. They come down at a powered orbital trade beacon or ship landing beacon if the base has one, otherwise at the unit colors, so keep open sky nearby. Followers are never supplied, and selling issued kit is noticed.\n- Drill: soldiers lose their edge unless they train. Schedule Drill blocks and build a firing range, a sparring dummy and an obstacle course.\n- Operations table: officers draft plans there that strengthen the whole unit, then review them every few days.\n- Contracts: HQ offers missions every few days. They pay in Performance, shared among the members who take part, and in company scrip. Officers spend Performance on rank and on support permits.\n- Quartermaster: the company keeps a supply ship in orbit that sells weapons, armor and turrets for scrip, and buys them too. Call it from a comms console; trading needs an orbital trade beacon.\n- Standing: failed contracts and ignored orders lower the unit's standing, and with it the supply HQ sends.</PMC_WelcomeText>
 
   <!-- Quartermaster -->
   <PMC_QuartermasterName>{FACTION_name} quartermaster</PMC_QuartermasterName>

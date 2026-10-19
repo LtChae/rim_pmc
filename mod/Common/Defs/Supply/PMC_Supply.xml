@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
-  <!-- Placeholder graphic references a vanilla texPath until original art exists. -->
+  <!--
+    Legacy: supply drops now come down at a powered orbital trade beacon, a powered ship landing beacon, or the unit
+    colors (SupplyDrops.DropPoint). Kept, unbuildable, only so saves that hold one (placed, minified or in cargo)
+    load without missing-def errors. It does nothing. Can be deleted before the first public release.
+  -->
   <ThingDef ParentName="BuildingBase">
     <defName>PMC_SupplyBeacon</defName>
-    <label>supply drop beacon</label>
-    <description>A homing beacon for company supply drops. HQ tops the unit's issued stock up to its authorized level on a schedule, and drops the shortfall near this beacon. Camp followers are not counted. Needs open sky nearby.</description>
+    <label>old supply drop beacon</label>
+    <description>A retired homing beacon for company supply drops. HQ no longer uses it: drops now come down at a powered orbital trade beacon or ship landing beacon, or at the unit colors. Deconstruct it to recover its materials.</description>
     <thingClass>Building</thingClass>
     <graphicData>
       <texPath>Things/Building/Misc/DropBeacon</texPath>
@@ -40,8 +44,6 @@
     <building>
       <destroySound>BuildingDestroyed_Metal_Small</destroySound>
     </building>
-    <designationCategory>Misc</designationCategory>
-    <uiOrder>2210</uiOrder>
   </ThingDef>
 
   <!-- What HQ authorizes per counted member (soldiers and officers, never followers). Numbers are placeholders. -->

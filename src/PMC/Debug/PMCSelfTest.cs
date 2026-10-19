@@ -189,6 +189,7 @@ namespace PMC
             Check(officers == 1, $"scenario start: exactly one officer ({officers})");
             Check(enlistable >= 2, $"scenario start: the rest enlisted ({enlistable - officers} soldiers)");
             Check(map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_Flagpole).Count == flagpoles + 1, "scenario start: unit colors placed");
+            Check(!map.listerBuildings.allBuildingsColonist.Any(b => b.def.defName == "PMC_SupplyBeacon"), "scenario start: no old supply beacon placed");
             Check(ServiceContract.Signed, "scenario start: under contract");
             Check(Find.LetterStack.LettersListForReading.Any(l => l.Label == "PMC_WelcomeLabel".Translate()), "scenario start: standing orders letter sent");
         }
@@ -327,14 +328,48 @@ namespace PMC
             Thing flagpole = SpawnNear(PMC_DefOf.PMC_Flagpole, officer.Position, map);
             int ritualGizmos = flagpole?.GetGizmos().OfType<Command_Ritual>().Count() ?? 0;
             Check(ritualGizmos >= 3, $"flagpole offers enlistment, parade and commissioning ({ritualGizmos})");
+            CompUnitColors colors = flagpole?.TryGetComp<CompUnitColors>();
+            UnityEngine.Material glowMat = colors?.GlowMaterial;
+            UnityEngine.Color.RGBToHSV(CompanyColors.Of(PMCFaction.Faction), out float companyHue, out _, out _);
+            UnityEngine.Color.RGBToHSV(colors?.GlowColor ?? UnityEngine.Color.black, out float glowHue, out _, out float glowValue);
+            UnityEngine.Material coreMat = colors?.GlowCoreMaterial;
+            Check(coreMat != null && coreMat.mainTexture != null && coreMat != glowMat, "the colors have a separate white-hot core layer");
+            Check(glowMat != null && glowMat.mainTexture != null && glowMat.shader == ShaderDatabase.MoteGlow
+                && UnityEngine.Mathf.Abs(glowHue - companyHue) < 0.01f && glowValue > 0.99f, $"the colors glow brightly in the employer's hue ({colors?.GlowColor})");
+            CompPMCColorsGlower light = flagpole?.TryGetComp<CompPMCColorsGlower>();
+            UnityEngine.Color.RGBToHSV(light?.GlowColor.ToColor ?? UnityEngine.Color.black, out float lightHue, out _, out _);
+            Check(light != null && light.Glows && UnityEngine.Mathf.Abs(lightHue - glowHue) < 0.01f, $"the colors light the ground in the same hue ({light?.GlowColor})");
             var officerRole = new RitualRole_PMCOfficer { id = "officer" };
             Check(officerRole.AppliesToPawn(officer, out _, flagpole) && !officerRole.AppliesToPawn(soldier, out _, flagpole), "only officers can preside");
             var enlistRole = new RitualRole_EnlistCandidate { id = "candidate" };
             Check(enlistRole.AppliesToPawn(follower, out _, flagpole) && !enlistRole.AppliesToPawn(soldier, out _, flagpole), "only followers can be enlistment candidates");
 
             // ---- supply ----
-            Thing beacon = SpawnNear(PMC_DefOf.PMC_SupplyBeacon, officer.Position, map);
-            Check(beacon != null && SupplyDrops.Beacon(map) != null, "supply beacon found");
+            Check(SupplyDrops.DropPoint(map)?.def == PMC_DefOf.PMC_Flagpole, "without a vanilla beacon, supplies drop at the colors");
+            Thing tradeBeacon = SpawnNear(ThingDefOf.OrbitalTradeBeacon, officer.Position, map);
+            CompPowerTrader beaconPower = tradeBeacon?.TryGetComp<CompPowerTrader>();
+            if (beaconPower != null)
+                beaconPower.PowerOn = false;
+            Check(tradeBeacon != null && SupplyDrops.DropPoint(map)?.def == PMC_DefOf.PMC_Flagpole, "an unpowered trade beacon is passed over for the colors");
+            if (beaconPower != null)
+                beaconPower.PowerOn = true;
+            Check(tradeBeacon != null && SupplyDrops.DropPoint(map) == tradeBeacon, "a powered orbital trade beacon takes the drops");
+            if (ModsConfig.RoyaltyActive)
+            {
+                Thing landingBeacon = SpawnNear(ThingDefOf.ShipLandingBeacon, officer.Position, map);
+                CompPowerTrader landingPower = landingBeacon?.TryGetComp<CompPowerTrader>();
+                if (landingPower != null)
+                    landingPower.PowerOn = true;
+                Check(SupplyDrops.DropPoint(map) == tradeBeacon, "a trade beacon is preferred over a ship landing beacon");
+                tradeBeacon?.Destroy();
+                Check(landingBeacon != null && SupplyDrops.DropPoint(map) == landingBeacon, "a powered ship landing beacon takes the drops");
+                landingBeacon?.Destroy();
+            }
+            else
+            {
+                tradeBeacon?.Destroy();
+            }
+            Check(SupplyDrops.DropPoint(map)?.def == PMC_DefOf.PMC_Flagpole, "with the beacons gone, drops return to the colors");
             int first = SupplyDrops.DeliverAll(sendLetter: false, instant: true);
             Check(first > 0, $"first delivery fills the shortfall ({first} items)");
             int second = SupplyDrops.DeliverAll(sendLetter: false, instant: true);
@@ -402,7 +437,7 @@ namespace PMC
 
         /// <summary>
         /// Fortunes of war: a lost supply drop, the Quartermaster called away, and contracts with bad intel. Expects a
-        /// signed colony with a beacon and the Quartermaster in orbit; leaves the Quartermaster in orbit.
+        /// signed colony with a drop point (the colors) and the Quartermaster in orbit; leaves the Quartermaster in orbit.
         /// </summary>
         private static void RunFortunes(Pawn officer, Map map)
         {
@@ -411,7 +446,7 @@ namespace PMC
             // ---- lost supply drop ----
             IncidentDef lostDef = PMC_DefOf.PMC_SupplyDropLost;
             IncidentParms parms = StorytellerUtility.DefaultParmsNow(lostDef.category, map);
-            Check(!comp.NextDropLost && CanFireFresh(lostDef, parms), "a supply drop can be lost while signed with a beacon");
+            Check(!comp.NextDropLost && CanFireFresh(lostDef, parms), "a supply drop can be lost while signed with a drop point");
             Check(lostDef.Worker.TryExecute(parms) && comp.NextDropLost, "the lost-drop incident marks the next drop lost");
             Check(!CanFireFresh(lostDef, StorytellerUtility.DefaultParmsNow(lostDef.category, map)), "only one drop is lost at a time");
             // Make a shortfall so a real drop would deliver something.
@@ -562,8 +597,8 @@ namespace PMC
                 ?.transportShip?.TransporterComp?.innerContainer.ToList();
             Check(founding?.root == PMC_DefOf.PMC_FoundingOfficer && founding.State == QuestState.Ongoing, $"signing sends the founding officer ({founding?.root?.defName}, {founding?.State})");
             Check(founder != null && Membership.RankOf(founder) == PMC_DefOf.PMC_SecondLieutenant, "the founding officer is a second lieutenant");
-            Check(cargo != null && cargo.Any(t => t.GetInnerIfMinified().def == PMC_DefOf.PMC_Flagpole) && cargo.Any(t => t.GetInnerIfMinified().def == PMC_DefOf.PMC_SupplyBeacon),
-                $"the founding shuttle carries the colors and a beacon ({cargo?.Count ?? 0} cargo items)");
+            Check(cargo != null && cargo.Any(t => t.GetInnerIfMinified().def == PMC_DefOf.PMC_Flagpole) && !cargo.Any(t => t.GetInnerIfMinified().def.defName == "PMC_SupplyBeacon"),
+                $"the founding shuttle carries the colors and no old supply beacon ({cargo?.Count ?? 0} cargo items)");
             Check(founder != null && founder.Faction == player && cargo != null && cargo.Contains(founder), "the founding officer joins and rides the shuttle");
 
             founding?.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);

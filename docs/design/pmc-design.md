@@ -134,7 +134,7 @@ Use the existing `RoyalTitleDef` fields:
 
 ## Supply
 
-- **Entitlement, not shipments.** HQ computes an authorized stock from unit headcount: rations, uniforms, basic weapons and armor. On a schedule, it drop-pods **only the shortfall** to a supply drop beacon. This prevents flooding.
+- **Entitlement, not shipments.** HQ computes an authorized stock from unit headcount: rations, uniforms, basic weapons and armor. On a schedule, it drop-pods **only the shortfall**. This prevents flooding. Drops come down at a powered orbital trade beacon, else a powered ship landing beacon (Royalty), else the unit colors. There is no company beacon.
 - **Equipment accountability.** Dropping only the shortfall doesn't stop the unit selling supplies, because every sale creates a new shortfall. All issued items are ordinary defs carrying an "issued" marker (comp). Any issued item that leaves the unit other than through normal use is charged against standing: sold, gifted, or abandoned on another map. Eating, wear-out and destruction in combat count as normal use. Exact rules to tune.
 - **Rations** keep the unit fed but give a mild repeated-meal mood debuff. That gives a unit a morale reason to farm without being forced to.
 - **Standing modifies supply.** Standing is the company's goodwill with the player. A unit with a good record gets full and timely drops. Failed contracts, harming company people and HQ penalties lower it, and deliveries become thinner and later (`PMC_Command`: half supply at 0, full at 75). Standing never falls below 1, so the alliance never breaks.
@@ -239,7 +239,7 @@ A planet holds several companies: 2 by default on the world-creation page, at mo
   - **Our own way:** HQ only checks the arrival.
 - **Followers** come along or stay behind as the player chooses. The old base is not HQ's concern: keep it as a separate colony (within the settlement limit) or abandon it.
 - **Pay:** a Performance pool (vanilla's favor for a reward value of 2500–5000, times 3, clamped to 10–60) split among the members on the new base, plus the usual scrip or goodwill choice.
-- The supply beacon stays at the old base; the unit builds a new one.
+- Supply drops follow whatever drop point the new base has. The unit reinstalls its colors or builds a vanilla beacon there.
 
 ## Scrip and the Quartermaster
 
@@ -271,7 +271,7 @@ A colony serves the company only once it has signed a **service contract**. Ever
 
 - **PMC scenario ("Company Field Unit"):** starts signed with a random company on the planet. The standing-orders letter names it and its rivals.
   - **Pawns:** 4 uniformed contractors (`PMC_FieldContractor`: issued shirt, pants, flak vest, helmet and assault rifle, dyed and marked issued). The most sociable becomes the 2nd Lieutenant and the rest enlist at 50% Drill.
-  - **Base:** the unit colors and a supply beacon are placed near the landing site.
+  - **Base:** the unit colors are placed near the landing site. They are also the supply drop point until the unit builds a powered vanilla beacon.
   - **Research:** Smithing, Electricity, Machining and Gunsmithing.
   - **Loose stores:** rations, medicine, silver, components, steel and wood.
   - **Letter:** a "Unit standing orders" letter explains the systems.
@@ -279,7 +279,7 @@ A colony serves the company only once it has signed a **service contract**. Ever
   - **Comms console:** a "Sign a service contract" option in the company's dialog. It needs a negotiator who can use Social and a company that isn't hostile.
   - **HQ's offer:** a one-off offer quest 8–15 days into an unsigned game. Ignoring it costs nothing.
 
-  On signing, the company becomes an ally at 100 standing. Everyone starts as a camp follower. HQ flies in one 2nd Lieutenant with a minified unit colors and supply beacon. That delivery counts as the pending replacement, so the zero-officer guarantee doesn't send a second officer.
+  On signing, the company becomes an ally at 100 standing. Everyone starts as a camp follower. HQ flies in one 2nd Lieutenant with a minified unit colors. That delivery counts as the pending replacement, so the zero-officer guarantee doesn't send a second officer.
 - **Old saves** are migrated once. A save is signed if it has ranked members, the PMC scenario or a company quest under way. Otherwise it is unsigned, and the old pinned alliance is reset to neutral. Saves from before rival companies keep their single company, which becomes the employer and gets a palette color. No rivals are added to them (the "Add rival company" debug action can add one).
 - Leaving a contract is not supported.
 
@@ -376,3 +376,5 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-10-18 | Scrip is the currency of all the employer's traders while signed (the Quartermaster, caravans, settlements). Other companies and every trader before signing use silver and refuse scrip. With a scrip trader, silver is no money and isn't traded |
 | 2026-10-18 | The Quartermaster is a permanent orbital trade ship over every home map while signed. It sells and buys industrial to spacer weapons, armor and turrets (plus ammo with CE), holds a scrip float, restocks every 15 days, and leaves when the contract ends |
 | 2026-10-18 | Fortunes of war: storyteller incidents can lose the next supply drop (the whole drop; the following one makes up the shortfall) or call the Quartermaster away for 3–8 days, and 20% of FOB, Hold Position and Patrol contracts have bad intel (enemy 1.4–1.8x the briefing, no extra pay). Each setback sends a letter with an in-world reason |
+| 2026-10-19 | No company supply beacon. Drops come down at a powered orbital trade beacon, else a powered ship landing beacon (Royalty), else the unit colors (`SupplyDrops.DropPoint`). The founding kit and the scenario bring only the colors. `PMC_SupplyBeacon` stays as an unbuildable legacy def so existing saves load; it can be deleted before the first release |
+| 2026-10-19 | The unit colors are a ground emitter, not a flagpole. They glow in a vivid version of the company color (an additive overlay plus an untinted white-hot core layer), pulse slowly, and light the ground within 6 cells in the same hue |

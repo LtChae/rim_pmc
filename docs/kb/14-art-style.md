@@ -1,0 +1,103 @@
+# 14 — Art Style and Texture Production
+
+How to make textures that look at home next to vanilla RimWorld, and how to name and size them so the game finds them. File-format basics and graphic classes are in [08](08-assets-and-language.md). Read [11](11-originality.md) before using any reference image.
+
+## Tools
+
+| Tool | Use for |
+|---|---|
+| **Krita** (free, krita.org) | Main painting tool. Stabilized brushes give clean outlines; alpha lock and clipping layers keep shading inside the silhouette |
+| Paint.NET (free, Windows) | Quick edits, resizing, batch exports |
+| GIMP (free) | Colour masks (`_m`): channel editing, select-by-colour |
+| Inkscape (free) | Optional: drawing flat shapes as vectors, then exporting to PNG |
+
+Keep the source files (`.kra`, `.xcf`, `.svg`) out of `mod/`, because everything in `mod/` ships. Put them in `art/` at the repo root, next to `mod/`.
+
+## The look
+
+RimWorld art is clean and lightly painted, not pixel art and not photographic. It reads from a zoomed-out, top-down camera.
+
+1. **Silhouette first.** Each object must be recognisable as a flat dark shape at 50 % zoom. Exaggerate the parts that identify it, like a rifle's magazine or a helmet's visor.
+2. **Outline.** Use one continuous dark outline around the silhouette, about 2–3 px at final size (4–6 px when painting at 2×). Pick a very dark shade of the object's own colour instead of pure black. Interior lines should be thinner and lighter than the outline, or left out.
+3. **Flat colour plus one or two shades.** Use a base tone, one shadow tone and an optional small highlight. Don't use gradients, noise, photo textures or soft airbrush glows.
+4. **Light from the top-left.** Keep it consistent across every texture in the mod.
+5. **Muted, slightly desaturated palette.** Save strong colours for small accents like lights, markings and unit colours. Colourable areas should be painted in light greys and coloured with a mask (see below), not baked in.
+6. **Camera angle.** Items, weapons and floors are drawn straight top-down. Buildings and pawn apparel use RimWorld's ¾ view: the top and the south face are both visible, and the south face is a little darker.
+7. **Shadows.** Don't paint a drop shadow. The game draws its own shadow from `graphicData/shadowData` for buildings, and items don't get one.
+8. **Transparent padding.** Keep a few pixels of empty space around the object so the outline isn't clipped when the texture is scaled down.
+
+## Sizes
+
+Resolution is about how many pixels cover one map cell (the `drawSize` in cells). A sample of ~4,000 textures from the installed workshop mods (2026-10-19) gives these common sizes:
+
+| Kind | Most common | Also seen |
+|---|---|---|
+| Weapon (`Graphic_Single`, drawSize ~1) | 128×128 | 256×256 |
+| Item (drawSize 1) | 128×128 | 256×256, 64×64 |
+| Worn apparel (`_north/_south/_east`) | 256×256 | 512×512 |
+| Building | 256×256 | 128×128, 512×512 |
+| UI icon / gizmo | 128×128 | 64×64 |
+
+Rules of thumb:
+
+- Aim for **~128 px per cell** of `drawSize`. A building with `drawSize` (3,2) gets a 384×256 canvas.
+- Paint at **2× the final size**, then downscale (bicubic) when exporting. Lines come out crisper and wobbles are hidden.
+- Use multiples of 4 for every dimension, and powers of two where possible ([08](08-assets-and-language.md)).
+- Match the source aspect ratio to `drawSize`. Otherwise the texture is stretched to fit it.
+
+## File naming (checked against the decompile)
+
+The path is `Textures/PMC/<Kind>/<Name>`, and `texPath` leaves out the extension.
+
+| Graphic class | Files | Notes |
+|---|---|---|
+| `Graphic_Single` | `X.png`, mask `X_m.png` | `Verse/Graphic_Single.cs` (`MaskSuffix = "_m"`) |
+| `Graphic_Multi` | `X_north.png`, `X_east.png`, `X_south.png`, optional `X_west.png` | If west is missing, east is mirrored. If north is missing, south is used rotated 180°. The masks are **`X_northm.png`, `X_eastm.png`, `X_southm.png`, with no underscore before the `m`** (`Verse/Graphic_Multi.cs`) |
+| `Graphic_Random` | Folder `X/` with any PNGs | Files ending `_m` are skipped as variants. One mask for all of them sits **beside** the folder as `X_m.png` (`Verse/Graphic_Collection.cs`) |
+| `Graphic_StackCount` | Folder `X/` with files sorted by name, e.g. `X_a`, `X_b`, `X_c` | The first file is for a stack of 1, the last for a full stack, and the middle ones are spread over the range (`Verse/Graphic_StackCount.cs`). Three files is typical |
+| `Graphic_MealVariants` | Like StackCount, in three equal groups: plain, meat, vegetarian | Only used for the food-kind split when Ideology is active (`Verse/Graphic_MealVariants.cs`) |
+| Worn apparel | `X_<BodyType>_<rot>.png` for `Male`, `Female`, `Thin`, `Hulk`, `Fat` | Headgear has no body type: `X_<rot>.png`. See [08](08-assets-and-language.md) |
+
+Collections group files by the part of the name before the first `_`. A name like `Scrip_a.png` is fine, but avoid underscores in the base name itself.
+
+## Colour masks
+
+Use masks with `shaderType` `CutoutComplex` (or another mask-supporting shader) when stuff colour or `colorTwo` should tint part of the texture.
+
+- Paint the main texture in **light neutral greys** wherever tinting should happen. The tint multiplies, so dark greys come out dark.
+- The mask has the same size as the texture. **Red** marks where `color` (stuff or `color`) applies, **green** marks where `colorTwo` applies, and **black** leaves the texture untinted.
+- Make it in GIMP or Krita from a duplicate of the silhouette layer, filled flat, with no anti-aliasing on the inside edges.
+- Name it according to the class (`X_m`, or `X_northm` for Multi). A wrongly named mask just fails silently and you get an untinted texture, so check in game.
+
+## Workflow
+
+1. Look up the def's `graphicClass` and `drawSize` to work out the canvas size and the files needed.
+2. Paint it in Krita at 2×. Keep layers for silhouette, outline, base, shade and highlight, plus the mask source.
+3. Export PNG (RGBA, 8-bit per channel) at 1× into `mod/<load folder>/Textures/PMC/...`.
+4. Change the def's `texPath` from the vanilla placeholder to `PMC/...`.
+5. Test with the `rimworld-test` skill. Check it at several zoom levels, on dark and light floors, and with stuff colours, then make sure `tools/check-log.ps1` is clean. A missing texture shows as a pink and black checker and logs an error.
+6. Run `tools/originality-check.ps1`. It catches byte-identical textures.
+
+For additive glow overlays, a second "hot core" layer drawn untinted over the tinted one makes the brightest parts burn white while the halo keeps its color. Derive it from the same art instead of painting it: `scale-texture.ps1 <glow.png> <X_GlowCore.png> -Scale 0.5 -AlphaPower 3` (higher powers keep less white). Regenerate it whenever the glow art changes.
+
+## Reference, not source
+
+Look at vanilla items in game (dev mode → spawn) or in screenshots to check scale, line weight and palette. Never trace, paint over or recolour vanilla textures or another mod's textures, and never ship extracted copies ([11](11-originality.md), CLAUDE.md hard rules 1–2).
+
+## PMC textures still to make
+
+These defs still use vanilla textures as placeholders (as of 2026-10-19):
+
+| Def | Current placeholder | Class / drawSize | Suggested canvas |
+|---|---|---|---|
+| ~~`PMC_Flagpole`~~ (unit colors) | Done 2026-10-19: `PMC/Buildings/UnitColors` (+ `_Glow` tinted the company color, + `_GlowCore` = glow with `-AlphaPower 3`, untinted; both drawn by `CompUnitColors` with `MoteGlow`) | `Graphic_Single`, (1,2), drawOffset (0,0,0.5) | 128×256 |
+| `PMC_FiringRange` | `Things/Building/Joy/HorseshoesPin` | `Graphic_Single`, (1,1.3) | 128×168 |
+| `PMC_SparringDummy` | `Things/Building/Joy/HorseshoesPin` | `Graphic_Single`, (1.2,1.6) | 152×204 |
+| `PMC_ObstacleCourse` | `Things/Building/Joy/HoopstoneRing` | `Graphic_Single`, (3,1.2) | 384×152 |
+| `PMC_OperationsTable` | `Things/Building/Production/ResearchBenchSimple` | `Graphic_Multi` + `CutoutComplex`, (5,4) | 640×512 per rotation, plus `_northm`-style masks |
+| `PMC_Ration` | `Things/Item/Meal/SurvivalPack` | `Graphic_MealVariants` | 128×128, 1–3 files per food kind |
+| `PMC_Scrip` | `Things/Item/Resource/Silver` | `Graphic_StackCount` | 128×128, three files |
+| Rituals (enlistment, promotion parade, commissioning, promotion board) | `UI/Icons/Rituals/AnytimeRitual`, `BestowCeremony` | `iconPath` | 128×128 icon |
+| Request-board gizmo (`src/PMC/Board/CompUnitColors.cs`) | `UI/Icons/Rituals/BestowCeremony` | `ContentFinder` | 128×128 icon |
+
+Canvas sizes are rounded up to multiples of 4. When you replace one, update this table.
