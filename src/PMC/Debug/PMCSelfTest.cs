@@ -1421,6 +1421,15 @@ namespace PMC
                 ThingDef def = DefDatabase<ThingDef>.GetNamed(shelved);
                 Check(def.designationCategory == null && def.tradeability == Tradeability.None, $"{shelved} is shelved: not buildable or tradeable");
             }
+            // The dummy faces its interaction cell: at North (the default) the pawn stands south and sees the front.
+            ThingDef dummyDef = PMC_DefOf.PMC_SparringDummy;
+            Graphic dummyGraphic = dummyDef.graphic;
+            string TexAt(Rot4 rot) => dummyGraphic.MatAt(rot).mainTexture?.name;
+            Check(dummyGraphic is Graphic_Multi && TexAt(Rot4.North) == "SparringDummy_north" && TexAt(Rot4.South) == "SparringDummy_south"
+                && TexAt(Rot4.East) == "SparringDummy_east" && dummyGraphic.WestFlipped,
+                $"the sparring dummy has its own art for every rotation ({TexAt(Rot4.North)}, {TexAt(Rot4.East)}, {TexAt(Rot4.South)})");
+            Check(ThingUtility.InteractionCellWhenAt(dummyDef, IntVec3.Zero, Rot4.North, map) == new IntVec3(0, 0, -1),
+                "at the default rotation, the dummy's training spot is in front of it (south)");
             Thing range = SpawnBuilding(PMC_DefOf.PMC_FiringRange, soldier.Position, map);
             DrillActivityExtension rangeExt = PMC_DefOf.PMC_FiringRange.GetModExtension<DrillActivityExtension>();
             soldier.equipment?.DestroyAllEquipment();

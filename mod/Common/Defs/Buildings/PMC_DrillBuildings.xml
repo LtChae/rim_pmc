@@ -65,11 +65,17 @@
     <defName>PMC_SparringDummy</defName>
     <label>sparring dummy</label>
     <description>A padded post for close-combat drill: strikes, blocks and footwork. Trains Melee and restores Drill.</description>
+    <!--
+      Files are named by the building's rotation, not by where the art faces: the dummy faces its interaction
+      cell, so at North (the default) the pawn stands south and _north is the front view. _east faces west; West
+      mirrors it. Greyscale art: the stuff color tints it.
+    -->
     <graphicData>
-      <texPath>Things/Building/Joy/HorseshoesPin</texPath>
-      <graphicClass>Graphic_Single</graphicClass>
-      <color>(150,120,80)</color>
+      <texPath>PMC/Buildings/SparringDummy</texPath>
+      <graphicClass>Graphic_Multi</graphicClass>
       <drawSize>(1.2,1.6)</drawSize>
+      <!-- The base sits at the bottom of a 1.6-cell-tall texture; lift it into its own cell. -->
+      <drawOffset>(0,0,0.15)</drawOffset>
     </graphicData>
     <interactionCellOffset>(0,0,-1)</interactionCellOffset>
     <passability>PassThroughOnly</passability>
