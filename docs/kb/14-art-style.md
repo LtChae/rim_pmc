@@ -99,5 +99,11 @@ These defs still use vanilla textures as placeholders (as of 2026-10-19):
 | `PMC_Scrip` | `Things/Item/Resource/Silver` | `Graphic_StackCount` | 128×128, three files |
 | Rituals (enlistment, promotion parade, commissioning, promotion board) | `UI/Icons/Rituals/AnytimeRitual`, `BestowCeremony` | `iconPath` | 128×128 icon |
 | Request-board gizmo (`src/PMC/Board/CompUnitColors.cs`) | `UI/Icons/Rituals/BestowCeremony` | `ContentFinder` | 128×128 icon |
+| Company faction icon (`PMC_Company`) | `World/WorldObjects/Expanding/Town` | `factionIconPath` | 128×128, white on transparent: the UI tints it each company's color (`FactionUIUtility`) |
+| Mod preview (`About/Preview.png`) | none | Workshop and mod list | 640×360 (16:9); required before publishing |
+| Optional: company settlement | `World/WorldObjects/DefaultSettlement` | `settlementTexturePath` | 64×64, white (tinted like the icon) |
+| Optional: contract sites (outpost, ambush) and redeployment marker | vanilla `World/WorldObjects/Expanding/...`, `JourneyDestination` | `expandingIconTexture`, `texture` | 64×64 world icons |
+
+Not planned: `PMC_SupplyBeacon` is a legacy def (see `PMC_Supply.xml`), and the operations table and redeployment gizmos use fitting vanilla command icons. Permits keep vanilla's default permit icons.
 
 Canvas sizes are rounded up to multiples of 4. When you replace one, update this table.
