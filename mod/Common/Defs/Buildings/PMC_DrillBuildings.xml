@@ -34,10 +34,15 @@
     <defName>PMC_FiringRange</defName>
     <label>firing range target</label>
     <description>A target stand for marksmanship drill. A member with a ranged weapon dry-fires and calls corrections from the firing line, training Shooting and restoring Drill. No live rounds are spent.</description>
+    <!--
+      Graphic_Random over a folder of rotation sets: files group by the name before the first "_" (TargetA_*,
+      TargetB_*), each group becomes a Graphic_Multi, and each target picks one by its ID. The sets differ only in the
+      bullet holes on the front. Named by rotation, like the sparring dummy: the target faces the firing line, so
+      _north is the front, _south the back, and _east the side view flipped to face west.
+    -->
     <graphicData>
-      <texPath>Things/Building/Joy/HorseshoesPin</texPath>
-      <graphicClass>Graphic_Single</graphicClass>
-      <color>(190,80,60)</color>
+      <texPath>PMC/Buildings/FiringRange</texPath>
+      <graphicClass>Graphic_Random</graphicClass>
       <drawSize>(1,1.3)</drawSize>
     </graphicData>
     <interactionCellOffset>(0,0,-6)</interactionCellOffset>

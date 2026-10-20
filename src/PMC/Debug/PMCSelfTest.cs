@@ -1430,6 +1430,14 @@ namespace PMC
                 $"the sparring dummy has its own art for every rotation ({TexAt(Rot4.North)}, {TexAt(Rot4.East)}, {TexAt(Rot4.South)})");
             Check(ThingUtility.InteractionCellWhenAt(dummyDef, IntVec3.Zero, Rot4.North, map) == new IntVec3(0, 0, -1),
                 "at the default rotation, the dummy's training spot is in front of it (south)");
+            // The firing range picks one of several rotation sets (different bullet holes) per target.
+            var targets = PMC_DefOf.PMC_FiringRange.graphic as Graphic_Random;
+            List<Graphic> targetSets = targets == null ? new List<Graphic>()
+                : Enumerable.Range(0, targets.SubGraphicsCount).Select(i => targets.SubGraphicAtIndex(i)).ToList();
+            string FrontOf(Graphic g) => g.MatAt(Rot4.North).mainTexture?.name;
+            Check(targetSets.Count >= 2 && targetSets.All(g => g is Graphic_Multi && g.WestFlipped && g.MatAt(Rot4.South).mainTexture != null)
+                && targetSets.Select(FrontOf).Distinct().Count() == targetSets.Count,
+                $"the firing range has {targetSets.Count} target variants, each with its own front ({string.Join(", ", targetSets.Select(FrontOf))})");
             Thing range = SpawnBuilding(PMC_DefOf.PMC_FiringRange, soldier.Position, map);
             DrillActivityExtension rangeExt = PMC_DefOf.PMC_FiringRange.GetModExtension<DrillActivityExtension>();
             soldier.equipment?.DestroyAllEquipment();
