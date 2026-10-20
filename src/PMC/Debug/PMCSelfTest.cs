@@ -19,6 +19,7 @@ namespace PMC
 
         private static int passed;
         private static int failed;
+        private static int skipped;
 
         // Survive the reload (statics live as long as the process).
         private static bool awaitingLoadCheck;
@@ -60,6 +61,7 @@ namespace PMC
             awaitingMigrationCheck = false;
             passed = 0;
             failed = 0;
+            skipped = 0;
             Log.Message("[PMC selftest] migration check starting");
             try
             {
@@ -87,7 +89,9 @@ namespace PMC
         {
             passed = 0;
             failed = 0;
+            skipped = 0;
             Log.Message("[PMC selftest] starting");
+            redeployQuestId = -1;
             try
             {
                 RunAll();
@@ -124,9 +128,10 @@ namespace PMC
 
         private static void Finish()
         {
+            string skips = skipped > 0 ? $" ({skipped} skipped: not possible on this world)" : "";
             Log.Message(failed == 0
-                ? $"[PMC selftest] done: all {passed} checks ok"
-                : $"[PMC selftest] done: {passed} ok, {failed} BAD");
+                ? $"[PMC selftest] done: all {passed} checks ok{skips}"
+                : $"[PMC selftest] done: {passed} ok, {failed} BAD{skips}");
         }
 
         private static Pawn FindPawn(string id) =>
@@ -165,11 +170,18 @@ namespace PMC
             var table = Find.AnyPlayerHomeMap.listerBuildings.allBuildingsColonist.FirstOrDefault(b => b.ThingID == tableId) as Building_OperationsTable;
             Check(table != null && table.orderedPlan == PMC_DefOf.PMC_DefensivePosture && UnityEngine.Mathf.Approximately(table.progress, 100f),
                 "after load: plan order and progress persisted");
-            Quest order = Find.QuestManager.QuestsListForReading.FirstOrDefault(q => q.id == redeployQuestId);
-            var shuttles = order?.PartsListForReading.OfType<QuestPart_PMCRedeployShuttles>().FirstOrDefault();
-            Check(order != null && order.State == QuestState.Ongoing && QuestPart_PMCRedeployChoice.Of(order)?.chosen == QuestPart_PMCRedeployChoice.Transport.Shuttles
-                && shuttles?.Ships.Count == redeployShips && shuttles.area != null && shuttles.area.Spawned,
-                $"after load: redeployment order, its transport choice and shuttles persisted ({shuttles?.Ships.Count} of {redeployShips})");
+            if (redeployQuestId < 0)
+            {
+                Skip("after load: redeployment (no order was issued on this world)");
+            }
+            else
+            {
+                Quest order = Find.QuestManager.QuestsListForReading.FirstOrDefault(q => q.id == redeployQuestId);
+                var shuttles = order?.PartsListForReading.OfType<QuestPart_PMCRedeployShuttles>().FirstOrDefault();
+                Check(order != null && order.State == QuestState.Ongoing && QuestPart_PMCRedeployChoice.Of(order)?.chosen == QuestPart_PMCRedeployChoice.Transport.Shuttles
+                    && shuttles?.Ships.Count == redeployShips && shuttles.area != null && shuttles.area.Spawned,
+                    $"after load: redeployment order, its transport choice and shuttles persisted ({shuttles?.Ships.Count} of {redeployShips})");
+            }
             QuartermasterShip ship = Quartermaster.ShipOver(Find.AnyPlayerHomeMap);
             Check(ship != null && ship.Faction == pmc && ship.CanTradeNow && ship.NextRestockTick == qmRestockTick && Scrip.CountIn(ship.Goods) > 0,
                 "after load: the quartermaster is still in orbit with its stock");
@@ -213,6 +225,13 @@ namespace PMC
         {
             failed++;
             Log.Warning("[PMC selftest] FAIL " + what);
+        }
+
+        /// <summary>A check that can't run on this world (the quicktest map and world are random). Counted in the summary.</summary>
+        private static void Skip(string what)
+        {
+            skipped++;
+            Log.Message("[PMC selftest] SKIP " + what);
         }
 
         private static void RunAll()
@@ -497,10 +516,13 @@ namespace PMC
                 if (patrol != null)
                 {
                     float predicted = basePoints * ContractTuning.For(PMC_DefOf.PMC_Patrol).pointsFactor.max;
-                    List<Site> threats = patrol.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject).OfType<Site>()
-                        .Where(s => s.parts.Count > 1).ToList();
-                    Check(HasBadIntelLetter(patrol) && threats.Any(s => s.parts.Any(p => p.parms.threatPoints >= predicted)),
-                        $"bad intel: one patrol threat is heavier than briefed (max {threats.SelectMany(s => s.parts).Select(p => p.parms.threatPoints).DefaultIfEmpty().Max():0} vs {predicted:0})");
+                    List<SitePart> threatParts = patrol.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject).OfType<Site>()
+                        .SelectMany(s => s.parts).Where(p => p.def.wantsThreatPoints).ToList();
+                    // Vanilla's ambush worker scales its points by 0.8 (SitePartWorker_Ambush); the other threat workers only
+                    // raise points to a minimum. So compare each part with the briefed maximum as that worker would set it.
+                    float Briefed(SitePart p) => predicted * (p.def.Worker is SitePartWorker_Ambush ? 0.8f : 1f);
+                    Check(HasBadIntelLetter(patrol) && threatParts.Any(p => p.parms.threatPoints >= Briefed(p)),
+                        $"bad intel: one patrol threat is heavier than briefed ({threatParts.Select(p => $"{p.def.defName} {p.parms.threatPoints:0} vs {Briefed(p):0}").ToCommaList()})");
                     patrol.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
                 }
             }
@@ -984,6 +1006,14 @@ namespace PMC
                 return;
             WorldObject_PMCAssemblyArea AreaOf(Quest q) =>
                 q?.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject).OfType<WorldObject_PMCAssemblyArea>().FirstOrDefault();
+
+            // Each quicktest makes a new random world, and some starts have no settleable tile 10-30 tiles away over
+            // passable ground (a small island, say). HQ then rightly issues no order, so there is nothing to test.
+            if (!QuestNode_Root_PMCRedeployment.TryFindArea(map.Tile, tuning, out _))
+            {
+                Skip($"redeployment: this world has no settleable area {tuning.areaDistance.min}-{tuning.areaDistance.max} tiles from the base");
+                return;
+            }
 
             // ---- an order, ignored ----
             Quest ignored = redeploy.Offer();
