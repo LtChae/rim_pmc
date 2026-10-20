@@ -6,6 +6,9 @@
   -AlphaPower raises every pixel's alpha (0-1) to that power, fading the faint parts much more than the strong ones.
   Use it to derive a "hot core" layer from a glow texture: only its brightest parts survive.
 
+  -FlipX mirrors the result left to right. Rotating buildings name textures by rotation, and a building that faces
+  its interaction cell faces west at East, so a side view painted facing east is flipped for _east.
+
 .EXAMPLE
   scale-texture.ps1 art\company_colors.png mod\Common\Textures\PMC\Buildings\UnitColors.png -Scale 0.5
   scale-texture.ps1 art\scrip_a.png mod\Common\Textures\PMC\Items\Scrip\Scrip_a.png -Width 128 -Height 128
@@ -17,7 +20,8 @@ param(
     [double]$Scale = 0,
     [int]$Width = 0,
     [int]$Height = 0,
-    [double]$AlphaPower = 0
+    [double]$AlphaPower = 0,
+    [switch]$FlipX
 )
 Add-Type -AssemblyName System.Drawing
 
@@ -50,7 +54,8 @@ if ($AlphaPower -gt 0) {
         }
     }
 }
-$destFull = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) $Dest))
+if ($FlipX) { $out.RotateFlip([System.Drawing.RotateFlipType]::RotateNoneFlipX) }
+$destFull = if ([System.IO.Path]::IsPathRooted($Dest)) { [System.IO.Path]::GetFullPath($Dest) } else { [System.IO.Path]::GetFullPath((Join-Path (Get-Location) $Dest)) }
 New-Item -ItemType Directory -Force (Split-Path $destFull) | Out-Null
 $out.Save($destFull, [System.Drawing.Imaging.ImageFormat]::Png)
 "$Source ($($src.Width)x$($src.Height)) -> $Dest (${Width}x${Height})"
