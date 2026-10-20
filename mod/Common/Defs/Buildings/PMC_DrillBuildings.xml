@@ -150,14 +150,18 @@
     <label>operations table</label>
     <description>A map table with orders, overlays and a field telephone. Officers draft the unit's plans here and come back to review them.</description>
     <thingClass>PMC.Building_OperationsTable</thingClass>
+    <!--
+      A standard 3x1 bench (like vanilla's): officer in front of the middle cell. _south is the source art
+      (art/planning_table_north.png is the far-side view), _north is it mirrored, West mirrors East. The masks (_northm,
+      _southm, _eastm) take the stuff color on red: full on the table body, partial on the props.
+    -->
     <graphicData>
-      <texPath>Things/Building/Production/ResearchBenchSimple</texPath>
+      <texPath>PMC/Buildings/OperationsTable</texPath>
       <graphicClass>Graphic_Multi</graphicClass>
       <shaderType>CutoutComplex</shaderType>
-      <drawSize>(5,4)</drawSize>
-      <color>(120,130,100)</color>
+      <drawSize>(3.5,1.5)</drawSize>
     </graphicData>
-    <size>(3,2)</size>
+    <size>(3,1)</size>
     <altitudeLayer>Building</altitudeLayer>
     <passability>PassThroughOnly</passability>
     <pathCost>50</pathCost>

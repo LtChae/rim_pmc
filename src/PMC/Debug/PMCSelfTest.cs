@@ -1438,6 +1438,18 @@ namespace PMC
             Check(targetSets.Count >= 2 && targetSets.All(g => g is Graphic_Multi && g.WestFlipped && g.MatAt(Rot4.South).mainTexture != null)
                 && targetSets.Select(FrontOf).Distinct().Count() == targetSets.Count,
                 $"the firing range has {targetSets.Count} target variants, each with its own front ({string.Join(", ", targetSets.Select(FrontOf))})");
+            // The operations table is a standard 3x1 bench: officer in front of the middle cell. North is the South art
+            // mirrored, and West mirrors East; each rotation has its stuff-color mask.
+            ThingDef tableDef = PMC_DefOf.PMC_OperationsTable;
+            Graphic tableGraphic = tableDef.graphic;
+            string TableTex(Rot4 r) => tableGraphic.MatAt(r).mainTexture?.name;
+            string TableMask(Rot4 r) => tableGraphic.MatAt(r).GetTexture(ShaderPropertyIDs.MaskTex)?.name;
+            Check(tableGraphic is Graphic_Multi && tableGraphic.WestFlipped && tableGraphic.Shader == ShaderDatabase.CutoutComplex
+                && TableTex(Rot4.North) == "OperationsTable_north" && TableTex(Rot4.South) == "OperationsTable_south" && TableTex(Rot4.East) == "OperationsTable_east"
+                && TableMask(Rot4.North) == "OperationsTable_northm" && TableMask(Rot4.South) == "OperationsTable_southm" && TableMask(Rot4.East) == "OperationsTable_eastm",
+                $"the operations table has art and a stuff mask for each rotation (South {TableTex(Rot4.South)}/{TableMask(Rot4.South)}, East {TableTex(Rot4.East)}/{TableMask(Rot4.East)})");
+            Check(tableDef.size == new IntVec2(3, 1) && tableDef.interactionCellOffset == new IntVec3(0, 0, -1),
+                "the operations table is 3x1 with the officer in front of the middle");
             Thing range = SpawnBuilding(PMC_DefOf.PMC_FiringRange, soldier.Position, map);
             DrillActivityExtension rangeExt = PMC_DefOf.PMC_FiringRange.GetModExtension<DrillActivityExtension>();
             soldier.equipment?.DestroyAllEquipment();
