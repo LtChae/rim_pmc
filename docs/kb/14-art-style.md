@@ -96,7 +96,7 @@ These defs still use vanilla textures as placeholders (as of 2026-10-19):
 | ~~`PMC_ObstacleCourse`~~ | Shelved for the first release (not buildable); art only if it returns | `Graphic_Single`, (3,1.2) | 384×152 |
 | ~~`PMC_OperationsTable`~~ (standard 3×1 bench, officer in front of the middle) | Done 2026-10-19: `PMC/Buildings/OperationsTable_south` = `art/planning_table_north.png` (it is the far-side view), `_north` = that mirrored, `_east`; masks `_southm`, `_northm`, `_eastm` likewise (`CutoutComplex`; red = stuff color, full on the body, 44% on props). West mirrors East. Source `art/planning_table_*` is 224×96 (64 px per cell) | `Graphic_Multi`, (3.5,1.5) | spec 448×192 / 192×448; current art half that |
 | `PMC_Ration` | `Things/Item/Meal/SurvivalPack` | `Graphic_MealVariants` | 128×128, 1–3 files per food kind |
-| `PMC_Scrip` | `Things/Item/Resource/Silver` | `Graphic_StackCount` | 128×128, three files |
+| ~~`PMC_Scrip`~~ (stack limit 2,000) | Done 2026-10-19: `PMC/Items/Scrip/Scrip_a` to `_d` (note, bundle, two bundles, lockbox) | `Graphic_StackCount`: folder `PMC/Items/Scrip/`, files sorted by name. 4 files show 1 / 2–999 / 1,000–1,999 / 2,000; 5 files show 1 / 2–499 / 500–1,499 / 1,500–1,999 / 2,000. The last is the icon | 128×128 each, final colors (not stuff-tinted) |
 | Rituals (enlistment, promotion parade, commissioning, promotion board) | `UI/Icons/Rituals/AnytimeRitual`, `BestowCeremony` | `iconPath` | 128×128 icon |
 | Request-board gizmo (`src/PMC/Board/CompUnitColors.cs`) | `UI/Icons/Rituals/BestowCeremony` | `ContentFinder` | 128×128 icon |
 | Company faction icon (`PMC_Company`) | `World/WorldObjects/Expanding/Town` | `factionIconPath` | 128×128, white on transparent: the UI tints it each company's color (`FactionUIUtility`) |

@@ -18,9 +18,8 @@
     <label>company scrip</label>
     <description>Printed vouchers the company pays its contractors with. Each one is good for a silver's worth of goods, but only at the company's own counters: the orbital quartermaster, and the company's caravans and outposts. Any other trader treats it as scrap paper.</description>
     <graphicData>
-      <texPath>Things/Item/Resource/Silver</texPath>
+      <texPath>PMC/Items/Scrip</texPath>
       <graphicClass>Graphic_StackCount</graphicClass>
-      <color>(0.62, 0.78, 0.55)</color>
     </graphicData>
     <resourceReadoutPriority>First</resourceReadoutPriority>
     <resourceReadoutAlwaysShow>true</resourceReadoutAlwaysShow>
@@ -35,7 +34,7 @@
     <thingCategories>
       <li>PMC_Currency</li>
     </thingCategories>
-    <stackLimit>10000</stackLimit>
+    <stackLimit>2000</stackLimit>
     <smallVolume>true</smallVolume>
   </ThingDef>
 

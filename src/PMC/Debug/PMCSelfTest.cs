@@ -691,8 +691,12 @@ namespace PMC
             ThingDef scrip = Scrip.Def;
 
             // ---- the item ----
-            Check(scrip.stackLimit >= 10000 && UnityEngine.Mathf.Approximately(scrip.BaseMarketValue, 1f),
+            Check(scrip.stackLimit == 2000 && UnityEngine.Mathf.Approximately(scrip.BaseMarketValue, 1f),
                 $"scrip stacks to {scrip.stackLimit} and is worth 1 silver ({scrip.BaseMarketValue})");
+            // Vanilla's stack-count rule with 4 images: 1 / 2-999 / 1,000-1,999 / a full stack.
+            string ScripTex(int count) => (scrip.graphic as Graphic_StackCount)?.SubGraphicForStackCount(count, scrip).MatSingle.mainTexture?.name;
+            Check(ScripTex(1) == "Scrip_a" && ScripTex(500) == "Scrip_b" && ScripTex(1500) == "Scrip_c" && ScripTex(scrip.stackLimit) == "Scrip_d",
+                $"scrip shows a bigger pile as the stack grows ({ScripTex(1)}, {ScripTex(500)}, {ScripTex(1500)}, {ScripTex(scrip.stackLimit)})");
             Check(PMC_DefOf.PMC_Quartermaster.WillTrade(scrip) && !DefDatabase<TraderKindDef>.GetNamed("Orbital_CombatSupplier").WillTrade(scrip)
                 && !PMCFaction.Faction.def.caravanTraderKinds.Any(k => k.WillTrade(scrip)),
                 "only the quartermaster takes scrip outside a scrip trade");
@@ -711,7 +715,9 @@ namespace PMC
             Check(rewards.Contains(goodwill) && rewards.OfType<Reward_Items>().Count() == 1 && scripItems.All(t => t.def == scrip)
                 && UnityEngine.Mathf.Abs(Scrip.CountIn(scripItems) - value) <= 1f && paid == Scrip.CountIn(scripItems),
                 $"item rewards become scrip of the same value ({paid} scrip for {value:0} silver), goodwill kept");
-            Check(Scrip.MakeStacks(25000).Count == 3 && Scrip.CountIn(Scrip.MakeStacks(25000)) == 25000, "large scrip payouts split into full stacks");
+            List<Thing> payout = Scrip.MakeStacks(5 * scrip.stackLimit + 1);
+            Check(payout.Count == 6 && Scrip.CountIn(payout) == 5 * scrip.stackLimit + 1 && payout.Take(5).All(t => t.stackCount == scrip.stackLimit),
+                $"large scrip payouts split into full stacks ({payout.Count} stacks for {5 * scrip.stackLimit + 1})");
             Quest fob = Contracts.Generate(PMC_DefOf.PMC_DefendFOB);
             List<Thing> fobItems = fob?.PartsListForReading.OfType<QuestPart_Choice>().SelectMany(c => c.choices)
                 .SelectMany(o => o.rewards.OfType<Reward_Items>()).SelectMany(r => r.items).ToList();
