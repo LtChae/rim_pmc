@@ -21,6 +21,8 @@
     <penaltyRefusedReplacement>10</penaltyRefusedReplacement>
     <penaltyVisitorLost>15</penaltyVisitorLost>
     <penaltyEscortLost>5</penaltyEscortLost>
+    <penaltyColorsLost>10</penaltyColorsLost>
+    <colorsReplacementDays>1~2</colorsReplacementDays>
 
     <replacementOfficerWindowDays>2~5</replacementOfficerWindowDays>
     <understrengthOfficerChancePerDay>0.1</understrengthOfficerChancePerDay>

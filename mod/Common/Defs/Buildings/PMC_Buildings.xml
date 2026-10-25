@@ -4,7 +4,7 @@
   <ThingDef ParentName="BuildingBase">
     <defName>PMC_Flagpole</defName>
     <label>unit colors</label>
-    <description>A ground-mounted emitter that sends a column of lights into the sky, shining in the company's colors. Officers hold enlistment ceremonies and promotion parades here, and HQ's supply drops come down here unless the base has a powered orbital trade beacon or ship landing beacon.</description>
+    <description>A ground-mounted emitter that sends a column of lights into the sky, shining in the company's colors. Officers hold enlistment ceremonies and promotion parades here, and HQ's supply drops come down here unless the base has a powered orbital trade beacon or ship landing beacon. The colors must stand under open sky: under a roof they go dark and none of this works.\n\nThe colors are company property, issued one set per unit. They can be uninstalled and moved, but not dismantled or sold. If they are destroyed, HQ docks the unit's standing and sends a new set.</description>
     <thingClass>Building</thingClass>
     <!-- Realtime too, so CompUnitColors can draw the colored glow over the static base. -->
     <drawerType>MapMeshAndRealTime</drawerType>
@@ -35,20 +35,26 @@
       <Beauty>4</Beauty>
       <Mass>8</Mass>
     </statBases>
+    <!-- Company-issued only (UnitColors): not buildable, deconstructible or tradeable, but it can be uninstalled and moved.
+         The cost list only sets its value. -->
     <costList>
       <Steel>30</Steel>
       <Cloth>15</Cloth>
     </costList>
+    <!-- Like a long-range scanner: placed under open sky, and idle while roofed (CompUnitColors.CanUseNow). -->
+    <placeWorkers>
+      <li>PlaceWorker_NotUnderRoof</li>
+    </placeWorkers>
+    <canBeUsedUnderRoof>false</canBeUsedUnderRoof>
+    <tradeability>None</tradeability>
     <minifiedDef>MinifiedThing</minifiedDef>
     <thingCategories>
       <li>BuildingsMisc</li>
     </thingCategories>
     <building>
       <destroySound>BuildingDestroyed_Metal_Small</destroySound>
+      <deconstructible>false</deconstructible>
     </building>
-    <designationCategory>Misc</designationCategory>
-    <uiOrder>2200</uiOrder>
-    <constructEffect>ConstructMetal</constructEffect>
     <comps>
       <li Class="PMC.CompProperties_UnitColors">
         <glowTexPath>PMC/Buildings/UnitColors_Glow</glowTexPath>

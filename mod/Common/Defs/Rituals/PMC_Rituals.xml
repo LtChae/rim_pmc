@@ -11,7 +11,7 @@
 
   <RitualObligationTargetFilterDef>
     <defName>PMC_UnitColors</defName>
-    <workerClass>RitualObligationTargetWorker_ThingDef</workerClass>
+    <workerClass>PMC.RitualObligationTargetWorker_UnitColors</workerClass>
     <thingDefs>
       <li>PMC_Flagpole</li>
     </thingDefs>

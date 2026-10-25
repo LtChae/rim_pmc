@@ -95,12 +95,16 @@
   <!-- Command -->
   <PMC_StandingLost>Standing with HQ fell ({REASON}): {BEFORE} to {AFTER}.</PMC_StandingLost>
   <PMC_StandingReason_RefusedOfficer>the unit let HQ's replacement officer offer lapse</PMC_StandingReason_RefusedOfficer>
+  <PMC_StandingReason_ColorsLost>the unit colors were destroyed</PMC_StandingReason_ColorsLost>
+  <PMC_ColorsReplacedLabel>New unit colors</PMC_ColorsReplacedLabel>
+  <PMC_ColorsReplacedText>HQ has sent a new set of unit colors. They came down packed: install them where the unit will parade.\n\nThe colors are company property. HQ docks standing each time a set is lost.</PMC_ColorsReplacedText>
   <PMC_CommandRequestBoard>Request promotion board</PMC_CommandRequestBoard>
   <PMC_CommandRequestBoardDesc>Ask HQ to send a senior officer to sit a promotion board at the colors. It is the only way to promote an officer whose new rank nobody in the unit holds. HQ grants one request every {DAYS} days.</PMC_CommandRequestBoardDesc>
   <PMC_BoardAlreadyRequested>A promotion board is already on its way.</PMC_BoardAlreadyRequested>
   <PMC_BoardCooldown>HQ will take another request in {LEFT}.</PMC_BoardCooldown>
   <PMC_BoardNobodyNeeds>No officer is due a promotion that only HQ can grant.</PMC_BoardNobodyNeeds>
   <PMC_BoardNotWaiting>HQ's promotion board officer must be here and waiting at the colors.</PMC_BoardNotWaiting>
+  <PMC_ColorsRoofed>The colors must fly under open sky.</PMC_ColorsRoofed>
   <PMC_RitualRole_NotBoardCandidate>{PAWN_nameDef} is not an officer the board can promote.</PMC_RitualRole_NotBoardCandidate>
   <PMC_BoardLeavingDanger>HQ's officer is cutting the visit short: it is not safe here.</PMC_BoardLeavingDanger>
   <PMC_BoardAdjournedLabel>Board adjourned</PMC_BoardAdjournedLabel>
@@ -160,7 +164,7 @@
   <PMC_InheritedEnemiesText>The colony has taken on the enemies of {FACTION_name}:\n\n{LIST}\n\nRival companies stay hostile for as long as the contract lasts, and most contracts will be aimed at them.</PMC_InheritedEnemiesText>
   <PMC_ScenarioEmployerText>The unit serves {FACTION_name}. Its people wear the company's colors.</PMC_ScenarioEmployerText>
   <PMC_WelcomeLabel>Unit standing orders</PMC_WelcomeLabel>
-  <PMC_WelcomeText>How the unit works:\n\n- Unit colors: officers hold enlistment ceremonies here to turn camp followers into soldiers, and promotion parades for those with enough Performance. Each officer can command only so many soldiers.\n- Supply drops: every few days HQ drop-pods rations, uniforms, rifles, armor and medicine, enough for the soldiers and officers on the base. They come down at a powered orbital trade beacon or ship landing beacon if the base has one, otherwise at the unit colors, so keep open sky nearby. Followers are never supplied, and selling issued kit is noticed.\n- Drill: soldiers lose their edge unless they train. Schedule Drill blocks and build a firing range and a sparring dummy, or form up at the unit colors.\n- Operations table: officers draft plans there that strengthen the whole unit, then review them every few days.\n- Contracts: HQ offers missions every few days. They pay in Performance, shared among the members who take part, and in company scrip. Officers spend Performance on rank and on support permits.\n- Quartermaster: the company keeps a supply ship in orbit that sells weapons, armor and turrets for scrip, and buys them too. Call it from a comms console; trading needs an orbital trade beacon.\n- Standing: failed contracts and ignored orders lower the unit's standing, and with it the supply HQ sends.</PMC_WelcomeText>
+  <PMC_WelcomeText>How the unit works:\n\n- Unit colors: officers hold enlistment ceremonies here to turn camp followers into soldiers, and promotion parades for those with enough Performance. Each officer can command only so many soldiers.\n- Supply drops: every few days HQ drop-pods rations, uniforms, rifles, armor and medicine, enough for the soldiers and officers on the base. They come down at a powered orbital trade beacon or ship landing beacon if the base has one, otherwise at the unit colors, so keep open sky nearby. Followers are never supplied, and selling issued kit is noticed.\n- Drill: soldiers lose their edge unless they train. Schedule Drill blocks and build a firing range and a sparring dummy, or form up at the unit colors.\n- Operations table: officers draft plans there that strengthen the whole unit, then review them every few days.\n- Contracts: HQ offers missions every few days. They pay in Performance, shared among the members who take part, and in company scrip. Officers spend Performance on rank and on support permits.\n- Quartermaster: the company keeps a supply ship in orbit that sells weapons, armor and turrets for scrip, and buys them too. Call it from a comms console; trading needs an orbital trade beacon.\n- Standing: failed contracts, ignored orders and lost unit colors lower the unit's standing, and with it the supply HQ sends.</PMC_WelcomeText>
 
   <!-- Quartermaster -->
   <PMC_QuartermasterName>{FACTION_name} quartermaster</PMC_QuartermasterName>

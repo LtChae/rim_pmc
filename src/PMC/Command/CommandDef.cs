@@ -35,6 +35,10 @@ namespace PMC
         public int penaltyVisitorLost = 15;
         public int penaltyEscortLost = 5;
 
+        /// <summary>Losing the unit colors, and how soon HQ drops a replacement set.</summary>
+        public int penaltyColorsLost = 10;
+        public FloatRange colorsReplacementDays = new FloatRange(1f, 2f);
+
         // ---- replacements ----
         public FloatRange replacementOfficerWindowDays = new FloatRange(2f, 5f);
 

@@ -20,9 +20,7 @@ namespace PMC
         {
             Slate slate = QuestGen.slate;
             string list = addToList.GetValue(slate);
-            ThingDef def = PMC_DefOf.PMC_Flagpole;
-            Thing colors = ThingMaker.MakeThing(def, def.MadeFromStuff ? GenStuff.DefaultStuffFor(def) : null);
-            QuestGenUtility.AddToOrMakeList(slate, list, colors.MakeMinified());
+            QuestGenUtility.AddToOrMakeList(slate, list, UnitColors.MakeMinified());
         }
     }
 }

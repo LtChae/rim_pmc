@@ -79,6 +79,8 @@ namespace PMC
             cell = IntVec3.Invalid;
             if (ext == null || !building.Spawned || building.IsForbidden(pawn) || building.IsBurning())
                 return false;
+            if (building.TryGetComp<CompUnitColors>() is CompUnitColors colors && !colors.CanUseNow.Accepted)
+                return false;
             if (ext.requiresViolence && pawn.WorkTagIsDisabled(WorkTags.Violent))
                 return false;
             if (ext.requiresRangedWeapon && pawn.equipment?.Primary?.def.IsRangedWeapon != true)

@@ -21,6 +21,7 @@ namespace PMC
         private Quest pendingReplacement;
         private int nextRecruitTick = NotScheduled;
         private int lastBoardRequestTick = NotScheduled;
+        private int colorsDueTick = NotScheduled;
 
         public static CommandState Current => PMCGameComponent.Instance?.Command;
 
@@ -121,6 +122,7 @@ namespace PMC
 
             UpdateReplacementOfficer(now);
             UpdateRecruits(now);
+            UpdateColors(now);
         }
 
         private static void OnActingCommanderChanged(Pawn previous, Pawn now)
@@ -200,6 +202,48 @@ namespace PMC
                 Replacements.SendRecruits(System.Math.Min(free, Tuning.recruitMaxPerDelivery));
         }
 
+        // ---------------- unit colors ----------------
+
+        /// <summary>When HQ will drop a replacement set of colors, or NotScheduled.</summary>
+        public int ColorsDueTick => colorsDueTick;
+
+        /// <summary>HQ sends a new set of colors within the replacement window, unless one is already on the way.</summary>
+        public void ScheduleColorsReplacement()
+        {
+            if (colorsDueTick == NotScheduled)
+                colorsDueTick = Find.TickManager.TicksGame + (int)(Tuning.colorsReplacementDays.RandomInRange * GenDate.TicksPerDay);
+        }
+
+        /// <summary>Makes a scheduled replacement due now (tests, debug).</summary>
+        public void ForceColorsDue()
+        {
+            if (colorsDueTick != NotScheduled)
+                colorsDueTick = Find.TickManager.TicksGame;
+        }
+
+        /// <summary>
+        /// One set per unit. A unit without colors (destroyed, or left behind on an abandoned map) gets a replacement;
+        /// if a set turns up before it's due (the founding officer's, a reinstalled one), HQ sends nothing.
+        /// </summary>
+        public void UpdateColors(int now)
+        {
+            bool held = UnitColors.HeldByUnit();
+            if (held)
+            {
+                colorsDueTick = NotScheduled;
+                return;
+            }
+            if (colorsDueTick == NotScheduled)
+            {
+                ScheduleColorsReplacement();
+                return;
+            }
+            if (now < colorsDueTick)
+                return;
+            // No home map to drop on: try again in a few hours.
+            colorsDueTick = UnitColors.DeliverReplacement() ? NotScheduled : now + GenDate.TicksPerHour * 6;
+        }
+
         // ---------------- promotion board ----------------
 
         public int BoardCooldownTicksLeft => lastBoardRequestTick == NotScheduled
@@ -246,6 +290,7 @@ namespace PMC
             Scribe_References.Look(ref pendingReplacement, "pendingReplacement");
             Scribe_Values.Look(ref nextRecruitTick, "nextRecruitTick", NotScheduled);
             Scribe_Values.Look(ref lastBoardRequestTick, "lastBoardRequestTick", NotScheduled);
+            Scribe_Values.Look(ref colorsDueTick, "colorsDueTick", NotScheduled);
         }
     }
 }

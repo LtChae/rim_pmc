@@ -39,6 +39,9 @@ namespace PMC
             set { }   // the company decides the color; there is no color picker
         }
 
+        /// <summary>Dark while roofed: the colors don't work under a roof.</summary>
+        protected override bool ShouldBeLitNow => base.ShouldBeLitNow && CompUnitColors.Usable(parent);
+
         public override void PostSpawnSetup(bool respawningAfterLoad)
         {
             base.PostSpawnSetup(respawningAfterLoad);
@@ -48,6 +51,9 @@ namespace PMC
         public override void CompTickRare()
         {
             base.CompTickRare();
+            // A roof built or removed over the colors turns the light off or on.
+            if (ShouldBeLitNow != Glows)
+                UpdateLit(parent.Map);
             ColorInt color = GlowColor;
             if (color == registeredColor)
                 return;

@@ -17,7 +17,7 @@ namespace PMC
         protected override Lord MakeLord()
         {
             Map map = Map;
-            Thing colors = map.listerThings.ThingsOfDef(PMC_DefOf.PMC_Flagpole).Find(t => t.Faction != null && t.Faction.IsPlayer);
+            Thing colors = map.listerThings.ThingsOfDef(PMC_DefOf.PMC_Flagpole).Find(t => t.Faction != null && t.Faction.IsPlayer && CompUnitColors.Usable(t));
             IntVec3 center = colors?.Position ?? shuttle?.PositionHeld ?? map.Center;
             if (!CellFinder.TryFindRandomCellNear(center, map, 4, c => c.Standable(map) && !c.Fogged(map), out IntVec3 spot))
                 spot = center;

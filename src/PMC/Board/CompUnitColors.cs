@@ -47,6 +47,25 @@ namespace PMC
 
         public CompProperties_UnitColors Props => (CompProperties_UnitColors)props;
 
+        /// <summary>
+        /// Like a long-range scanner, the colors only work under open sky: no drops, board, ceremonies or drill while
+        /// any cell is roofed.
+        /// </summary>
+        public AcceptanceReport CanUseNow
+        {
+            get
+            {
+                if (!parent.Spawned)
+                    return false;
+                if (RoofUtility.IsAnyCellUnderRoof(parent))
+                    return "PMC_ColorsRoofed".Translate();
+                return true;
+            }
+        }
+
+        /// <summary>Whether <paramref name="thing"/> is a set of colors that can be used now (false for anything else).</summary>
+        public static bool Usable(Thing thing) => thing?.TryGetComp<CompUnitColors>()?.CanUseNow.Accepted == true;
+
         /// <summary>The untinted hot-core material, or null if the def has none.</summary>
         public Material GlowCoreMaterial
         {
@@ -86,7 +105,7 @@ namespace PMC
         {
             base.PostDraw();
             Material mat = GlowMaterial;
-            if (mat == null)
+            if (mat == null || !CanUseNow.Accepted)
                 return;
             // A slow pulse, offset per building so several colors don't beat in step. Pauses with the game.
             float brightness = 1f;
@@ -115,6 +134,19 @@ namespace PMC
             Graphics.DrawMesh(MeshPool.plane10, matrix, mat, 0, null, 0, GlowPropertyBlock);
         }
 
+        /// <summary>Also runs for a packed set: a burning minified thing destroys what's inside it.</summary>
+        public override void PostDestroy(DestroyMode mode, Map previousMap)
+        {
+            base.PostDestroy(mode, previousMap);
+            UnitColors.Notify_Destroyed(parent);
+        }
+
+        public override string CompInspectStringExtra()
+        {
+            AcceptanceReport can = CanUseNow;
+            return parent.Spawned && !can.Accepted && !can.Reason.NullOrEmpty() ? can.Reason : null;
+        }
+
         public override IEnumerable<Gizmo> CompGetGizmosExtra()
         {
             foreach (Gizmo gizmo in base.CompGetGizmosExtra())
@@ -128,7 +160,9 @@ namespace PMC
                 icon = UnitColorsTextures.RequestBoard,
                 action = () => Board.Request(parent.Map)
             };
-            AcceptanceReport can = Board.CanRequest();
+            AcceptanceReport can = CanUseNow;
+            if (can.Accepted)
+                can = Board.CanRequest();
             if (!can.Accepted)
                 request.Disable(can.Reason);
             yield return request;

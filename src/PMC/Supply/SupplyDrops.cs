@@ -55,13 +55,13 @@ namespace PMC
 
         /// <summary>
         /// Where HQ drops supplies on a map: a powered orbital trade beacon, else a powered ship landing beacon
-        /// (Royalty), else the unit colors. Null if the map has none of them.
+        /// (Royalty), else the unit colors (only under open sky). Null if the map has none of them.
         /// </summary>
         public static Building DropPoint(Map map)
         {
             return PoweredBeacon(map, ThingDefOf.OrbitalTradeBeacon)
                 ?? PoweredBeacon(map, ThingDefOf.ShipLandingBeacon)
-                ?? map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_Flagpole).FirstOrDefault();
+                ?? map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_Flagpole).FirstOrDefault(CompUnitColors.Usable);
         }
 
         private static Building PoweredBeacon(Map map, ThingDef def)

@@ -6,7 +6,7 @@ using Verse;
 namespace PMC
 {
     /// <summary>The promotion board sits at the unit colors, and only while HQ's senior officer is there waiting.</summary>
-    public class RitualObligationTargetWorker_BoardWaiting : RitualObligationTargetWorker_ThingDef
+    public class RitualObligationTargetWorker_BoardWaiting : RitualObligationTargetWorker_UnitColors
     {
         public RitualObligationTargetWorker_BoardWaiting()
         {

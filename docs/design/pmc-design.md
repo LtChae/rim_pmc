@@ -239,7 +239,7 @@ A planet holds several companies: 2 by default on the world-creation page, at mo
   - **Our own way:** HQ only checks the arrival.
 - **Followers** come along or stay behind as the player chooses. The old base is not HQ's concern: keep it as a separate colony (within the settlement limit) or abandon it.
 - **Pay:** a Performance pool (vanilla's favor for a reward value of 2500–5000, times 3, clamped to 10–60) split among the members on the new base, plus the usual scrip or goodwill choice.
-- Supply drops follow whatever drop point the new base has. The unit reinstalls its colors or builds a vanilla beacon there.
+- Supply drops follow whatever drop point the new base has. The unit reinstalls its colors (uninstalled and carried along; colors left behind on an abandoned map count as lost to HQ, which sends a new set) or builds a vanilla beacon there.
 
 ## Scrip and the Quartermaster
 
@@ -384,4 +384,5 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-10-20 | Protein and vegetable nutrient bases: long-life raw cooking stock in the entitlement. Raw = "ate raw food"; cooked into a meal = −2 memory; nutrient paste is exempt (Harmony postfix) |
 | 2026-10-20 | Rations leave the supply entitlement, and the Quartermaster now sells them: the scenario's 60 cover the first days without a stove, after that they come from the Quartermaster (scrip, 40–80 in stock) or the emergency supplies permit. The entitlement feeds the unit with 45 protein and 45 vegetable base per member, which the cooks turn into meals |
 | 2026-10-22 | With Vanilla Apparel Expanded loaded, its one-piece military uniform replaces the issued collared shirt and pants, in the entitlement and on the starting contractors (`Compat/VanillaApparelExpanded`, loaded via LoadFolders `IfModActive`) |
+| 2026-10-22 | The unit colors are company-issued only: not buildable, deconstructible or tradeable, but they can be uninstalled and reinstalled. One set per unit. Each destroyed set costs 10 standing (`penaltyColorsLost`). A unit with no set anywhere (maps, caravans, transporters) gets a new minified set by drop pod in 1–2 days (`colorsReplacementDays`), unless one turns up first |
 | 2026-10-22 | Scenario starting contractors require the Violent work tag and carry only the issued rifle (a `PMC_IssuedRifle` tag patched onto `Gun_AssaultRifle`). Plain `AssaultRifle` let the price-weighted weapon generator pick the hellcat rifle. The scenario part works on pawns and kit still in the drop pods, since only quicktest drops instantly |
