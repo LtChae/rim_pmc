@@ -34,7 +34,8 @@ namespace PMC
             float wavePoints = points * factor;
 
             int waves = tuning.waves.RandomInRange;
-            int firstDelay = (int)(tuning.warningDays.RandomInRange * GenDate.TicksPerDay);
+            // An Intelligence estimate spots the attack earlier.
+            int firstDelay = (int)((tuning.warningDays.RandomInRange + PlanManager.FobWarningDaysOffset()) * GenDate.TicksPerDay);
             int gap = (int)(tuning.waveGapHours * GenDate.TicksPerHour);
             var defeated = new List<string>();
             for (int i = 0; i < waves; i++)

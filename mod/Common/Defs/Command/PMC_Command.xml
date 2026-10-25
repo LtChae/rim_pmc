@@ -13,7 +13,27 @@
 
     <overstretchGraceDays>2</overstretchGraceDays>
     <understrengthDrillDrainFactor>1.5</understrengthDrillDrainFactor>
-    <understrengthPlanFactor>0.75</understrengthPlanFactor>
+    <understrengthPlanUpkeepFactor>1.33</understrengthPlanUpkeepFactor>
+
+    <!-- Plan tiers: Basic, Solid, Comprehensive. -->
+    <planTierDraftFactors>
+      <li>1</li>
+      <li>2</li>
+      <li>3.5</li>
+    </planTierDraftFactors>
+    <planTierUpkeepFactors>
+      <li>1</li>
+      <li>1.75</li>
+      <li>3</li>
+    </planTierUpkeepFactors>
+    <planUpkeepBase>1</planUpkeepBase>
+    <planUpkeepPerMember>0.2</planUpkeepPerMember>
+    <planDraftBase>6</planDraftBase>
+    <planDraftPerMember>1.5</planDraftPerMember>
+    <planBufferDays>3</planBufferDays>
+    <staffWorkWantedBelow>0.75</staffWorkWantedBelow>
+    <planReturnDays>1</planReturnDays>
+    <actingCommanderPlanSlots>1</actingCommanderPlanSlots>
 
     <standingFloor>1</standingFloor>
     <fullSupplyStanding>75</fullSupplyStanding>

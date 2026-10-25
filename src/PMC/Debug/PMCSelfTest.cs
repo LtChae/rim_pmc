@@ -25,7 +25,8 @@ namespace PMC
         private static bool awaitingLoadCheck;
         private static string officerId;
         private static string dischargedId;
-        private static string tableId;
+        private static float savedDraftCost;
+        private static float savedUpgradeCost;
         private static int redeployQuestId = -1;
         private static int redeployShips;
         private static int employerId = -1;
@@ -33,6 +34,8 @@ namespace PMC
         private static int qmRestockTick = -1;
         private const float SavedTarget = 0.42f;
         private const float SavedLevel = 0.33f;
+        private const float SavedReadiness = 2.25f;
+        private const float SavedDraftProgress = 5f;
         private const int SavedStanding = 80;
 
         public static bool RequestedByEnvironment => Environment.GetEnvironmentVariable("PMC_SELFTEST") == "1";
@@ -123,7 +126,51 @@ namespace PMC
             {
                 Fail("exception after load: " + e);
             }
+            // The Unit tab can only be drawn inside OnGUI, so its check runs on the next repaint, then finishes.
+            awaitingUiCheck = true;
+        }
+
+        private static bool awaitingUiCheck;
+
+        /// <summary>Called from PMCGameComponent.GameComponentOnGUI: draws every Unit sub-tab once and opens the real tab.</summary>
+        public static void OnGUI()
+        {
+            if (!awaitingUiCheck || UnityEngine.Event.current.type != UnityEngine.EventType.Repaint)
+                return;
+            awaitingUiCheck = false;
+            try
+            {
+                var area = new UnityEngine.Rect(0f, 0f, 990f, 560f);
+                Widgets.BeginGroup(area);
+                DrawPage("Plans", () => new UnitTab_Plans().Draw(area));
+                DrawPage("Roster", () => new UnitTab_Roster().Draw(area));
+                DrawPage("Supply", () => new UnitTab_Supply().Draw(area));
+                Widgets.EndGroup();
+                Find.MainTabsRoot.SetCurrentTab(PMC_DefOf.PMC_Unit, playSound: false);
+                Check(Find.WindowStack.IsOpen<MainTabWindow_Unit>(), "the Unit tab opens");
+                Find.MainTabsRoot.EscapeCurrentTab(playSound: false);
+            }
+            catch (Exception e)
+            {
+                Fail("exception in the Unit tab check: " + e);
+            }
             Finish();
+        }
+
+        private static void DrawPage(string name, Action draw)
+        {
+            try
+            {
+                draw();
+                Check(true, $"the Unit tab's {name} page draws");
+            }
+            catch (Exception e)
+            {
+                Fail($"the Unit tab's {name} page throws: {e}");
+            }
+            Verse.Text.Font = GameFont.Small;
+            Verse.Text.Anchor = UnityEngine.TextAnchor.UpperLeft;
+            UnityEngine.GUI.color = UnityEngine.Color.white;
         }
 
         private static void Finish()
@@ -159,17 +206,24 @@ namespace PMC
             Check(Current.Game.foodRestrictionDatabase.AllFoodRestrictions.Count == foodPolicies, "after load: follower food policy kept as a single copy");
             if (discharged?.foodRestriction != null)
                 Check(discharged.foodRestriction.CurrentFoodPolicy == followerFood, "after load: discharged pawn still on follower food policy");
-            Thing issued = Find.AnyPlayerHomeMap.listerThings.ThingsOfDef(PMC_DefOf.PMC_Ration).FirstOrDefault();
+            Thing issued = Find.AnyPlayerHomeMap.listerThings.ThingsOfDef(PMC_DefOf.PMC_ProteinBase).FirstOrDefault();
             Check(issued != null && CompIssued.IsIssued(issued), "after load: issued marker persisted");
 
             Need_Drill drill = DrillRules.NeedOf(officer);
             Check(drill != null && UnityEngine.Mathf.Abs(drill.Target - SavedTarget) < 0.001f && UnityEngine.Mathf.Abs(drill.CurLevel - SavedLevel) < 0.01f,
                 $"after load: Drill level and target persisted ({drill?.CurLevel:0.00} / {drill?.Target:0.00})");
-            Plan training = comp.Plans.ActivePlan(PMC_DefOf.PMC_TrainingPlan);
-            Check(training != null && training.backer == officer, "after load: active plan and its backer persisted");
-            var table = Find.AnyPlayerHomeMap.listerBuildings.allBuildingsColonist.FirstOrDefault(b => b.ThingID == tableId) as Building_OperationsTable;
-            Check(table != null && table.orderedPlan == PMC_DefOf.PMC_DefensivePosture && UnityEngine.Mathf.Approximately(table.progress, 100f),
-                "after load: plan order and progress persisted");
+            PlanManager plans = comp.Plans;
+            Plan training = plans.ActivePlan(PMC_DefOf.PMC_TrainingPlan);
+            Check(training != null && UnityEngine.Mathf.Abs(training.readinessDays - SavedReadiness) < 0.02f && training.tier == PlanTier.Solid,
+                $"after load: active plan, its readiness and tier persisted ({training?.readinessDays:0.00}, {training?.tier})");
+            Check(plans.Draft?.def == PMC_DefOf.PMC_DefensivePosture && plans.Draft.tier == PlanTier.Comprehensive && !plans.Draft.upgrade
+                && UnityEngine.Mathf.Approximately(plans.Draft.progress, SavedDraftProgress)
+                && UnityEngine.Mathf.Approximately(plans.Draft.cost, savedDraftCost), "after load: the draft, its tier, progress and locked cost persisted");
+            PlanDraft setAside = plans.SuspendedDraft;
+            Check(setAside?.def == PMC_DefOf.PMC_TrainingPlan && setAside.upgrade && setAside.fromTier == PlanTier.Solid && setAside.tier == PlanTier.Comprehensive
+                && UnityEngine.Mathf.Approximately(setAside.cost, savedUpgradeCost), "after load: a set-aside upgrade draft kept its tiers and cost");
+            Check(plans.ProducedPerDay(officer) > 0f, "after load: staff-hour history persisted");
+            Check(new MainButtonWorker_UnitTab { def = PMC_DefOf.PMC_Unit }.Visible == ServiceContract.Signed, "the Unit tab shows only while signed");
             if (redeployQuestId < 0)
             {
                 Skip("after load: redeployment (no order was issued on this world)");
@@ -194,8 +248,85 @@ namespace PMC
             foreach (Pawn p in map.mapPawns.FreeColonistsSpawned.ToList())
                 MembershipActions.DischargeDishonorable(p);
             int flagpoles = map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_Flagpole).Count;
+
+            // The scenario's starting kind: every contractor can fight and carries the issued rifle.
+            PawnKindDef fieldKind = DefDatabase<PawnKindDef>.GetNamed("PMC_FieldContractor");
+            var sample = new List<Pawn>();
+            for (int i = 0; i < 10; i++)
+                sample.Add(PawnGenerator.GeneratePawn(new PawnGenerationRequest(fieldKind, Faction.OfPlayer,
+                    developmentalStages: DevelopmentalStage.Adult, canGeneratePawnRelations: false)));
+            Check(sample.All(p => !p.WorkTagIsDisabled(WorkTags.Violent)), "field contractors are never incapable of violence");
+            Check(sample.All(p => p.equipment?.Primary?.def.defName == "Gun_AssaultRifle"),
+                $"field contractors carry the issued rifle ({string.Join(", ", sample.Select(p => p.equipment?.Primary?.def.defName ?? "none").Distinct())})");
+
+            // The uniform moodlet: the full issued kit in the uniform color, checked on an unspawned contractor.
+            Pawn dressed = sample[2];
+            foreach (Apparel a in dressed.apparel.WornApparel)
+                SupplyDrops.DyeUniform(a);
+            Check(ThoughtWorker_InUniform.InUniform(dressed), "a contractor in the full issued kit, dyed, is in uniform");
+            Apparel dyeable = dressed.apparel.WornApparel.FirstOrDefault(a => a.TryGetComp<CompColorable>() != null);
+            dyeable?.SetColor(UnityEngine.Color.white, reportFailure: false);
+            Check(dyeable != null && !ThoughtWorker_InUniform.InUniform(dressed), $"a uniform piece in the wrong color breaks the uniform ({dyeable?.def.defName})");
+            SupplyDrops.DyeUniform(dyeable);
+            Apparel removed = dressed.apparel.WornApparel.FirstOrDefault(a => Entitlement.Lines.Any(l => l.thing == a.def));
+            if (removed != null)
+                dressed.apparel.Remove(removed);
+            Check(removed != null && !ThoughtWorker_InUniform.InUniform(dressed), "a uniform piece taken off breaks the uniform");
+
+            // The company start: scrip instead of silver, and the research the quartermaster's console and beacon need.
+            List<ScenPart> parts = DefDatabase<ScenarioDef>.GetNamed("PMC_FieldUnit").scenario.AllParts.ToList();
+            List<ThingDef> startThings = parts.OfType<ScenPart_StartingThing_Defined>()
+                .Select(p => HarmonyLib.Traverse.Create(p).Field("thingDef").GetValue<ThingDef>()).ToList();
+            Check(startThings.Contains(Scrip.Def) && !startThings.Contains(ThingDefOf.Silver), "the company start brings scrip, not silver");
+            Check(parts.OfType<ScenPart_StartingResearch>().Any(p => HarmonyLib.Traverse.Create(p).Field("project").GetValue<ResearchProjectDef>()?.defName == "MicroelectronicsBasics"),
+                "the company start knows microelectronics (comms console and trade beacon)");
+
+            // HQ recruits, the cheapest company soldier: uniform, helmet and rifle only, cheap enough for any site raid.
+            Faction company = PMCFaction.Faction;
+            float minRaid = company?.def.MinPointsToGeneratePawnGroup(PawnGroupKindDefOf.Combat) ?? 0f;
+            Check(company != null && minRaid <= 52.5f, $"a company can raid with the minimum site-raid points (cheapest {minRaid}, floor 52.5)");
+            if (company != null)
+            {
+                var recruits = new List<Pawn>();
+                for (int i = 0; i < 5; i++)
+                    recruits.Add(PawnGenerator.GeneratePawn(new PawnGenerationRequest(PMC_DefOf.PMC_Recruit, company,
+                        developmentalStages: DevelopmentalStage.Adult, canGeneratePawnRelations: false)));
+                var kit = new HashSet<ThingDef>(PMC_DefOf.PMC_Recruit.apparelRequired);
+                Check(recruits.All(p => p.apparel.WornApparel.All(a => kit.Contains(a.def)) && p.apparel.WornApparelCount == kit.Count
+                        && p.equipment?.Primary?.def.defName == "Gun_AssaultRifle"),
+                    $"recruits wear only the issued uniform and helmet and carry the rifle ({string.Join("; ", recruits.Select(p => string.Join(",", p.apparel.WornApparel.Select(a => a.def.defName)) + "+" + (p.equipment?.Primary?.def.defName ?? "none")).Distinct())})");
+                foreach (Pawn p in recruits)
+                    Find.WorldPawns.PassToWorld(p, PawnDiscardDecideMode.Discard);
+            }
+
+            // A real start: only quicktest drops instantly, so the scenario part runs while the unit and its loose kit
+            // are still in their drop pods.
+            List<Pawn> podded = sample.Take(2).ToList();
+            foreach (Pawn p in sample.Skip(2))
+                Find.WorldPawns.PassToWorld(p, PawnDiscardDecideMode.Discard);
+            SupplyEntry uniformLine = Entitlement.Lines.FirstOrDefault(l => l.thing.IsApparel && l.thing.HasComp(typeof(CompColorable)));
+            var podInfo = new ActiveTransporterInfo();
+            foreach (Pawn p in podded)
+                podInfo.innerContainer.TryAdd(p);
+            Thing looseUniform = null;
+            if (uniformLine != null)
+            {
+                looseUniform = ThingMaker.MakeThing(uniformLine.thing, uniformLine.thing.MadeFromStuff ? uniformLine.stuff ?? GenStuff.DefaultStuffFor(uniformLine.thing) : null);
+                podInfo.innerContainer.TryAdd(looseUniform);
+            }
+            DropPodUtility.MakeDropPodAt(DropCellFinder.TradeDropSpot(map), map, podInfo);
+            Check(podded.All(p => !p.Spawned) && map.mapPawns.FreeColonists.Contains(podded[0]), "scenario start: test pawns are still in their drop pod");
+
             new ScenPart_PMCUnit().PostGameStart();
-            List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned.ToList();
+            Check(podded.All(Membership.IsMember), "scenario start: colonists still in their drop pods join the unit");
+            List<Apparel> poddedUniforms = podded.SelectMany(p => p.apparel.WornApparel)
+                .Where(a => a.def == uniformLine?.thing).ToList();
+            Check(poddedUniforms.Count > 0 && poddedUniforms.All(a => CompIssued.IsIssued(a) && a.DrawColor.IndistinguishableFrom(SupplyDrops.UniformColor)),
+                $"scenario start: uniforms worn in the pods are issued and dyed ({poddedUniforms.Count})");
+            Check(looseUniform != null && CompIssued.IsIssued(looseUniform) && looseUniform.DrawColor.IndistinguishableFrom(SupplyDrops.UniformColor),
+                "scenario start: loose kit in the pods is issued and dyed");
+
+            List<Pawn> colonists = map.mapPawns.FreeColonists.ToList();
             int officers = colonists.Count(Membership.IsOfficer);
             int enlistable = colonists.Count(p => Membership.IsSoldier(p) || Membership.IsOfficer(p));
             Check(officers == 1, $"scenario start: exactly one officer ({officers})");
@@ -204,6 +335,40 @@ namespace PMC
             Check(!map.listerBuildings.allBuildingsColonist.Any(b => b.def.defName == "PMC_SupplyBeacon"), "scenario start: no old supply beacon placed");
             Check(ServiceContract.Signed, "scenario start: under contract");
             Check(Find.LetterStack.LettersListForReading.Any(l => l.Label == "PMC_WelcomeLabel".Translate()), "scenario start: standing orders letter sent");
+
+            CheckIssuedColors(map);
+        }
+
+        /// <summary>The colors are company property: never built or sold, and HQ replaces a lost set at a standing cost.</summary>
+        private static void CheckIssuedColors(Map map)
+        {
+            ThingDef def = PMC_DefOf.PMC_Flagpole;
+            Check(def.designationCategory == null && !def.building.IsDeconstructible && def.tradeability == Tradeability.None && def.Minifiable,
+                "unit colors: not buildable, deconstructible or tradeable, but can be uninstalled");
+            CommandState command = CommandState.Current;
+            List<Thing> sets = new List<Thing>();
+            foreach (Map m in Find.Maps.Where(m => m.IsPlayerHome))
+            {
+                sets.AddRange(m.listerBuildings.AllBuildingsColonistOfDef(def));
+                var minified = new List<MinifiedThing>();
+                ThingOwnerUtility.GetAllThingsRecursively(m, ThingRequest.ForGroup(ThingRequestGroup.MinifiedThing), minified);
+                sets.AddRange(minified.Where(t => t.InnerThing?.def == def));
+            }
+            Check(sets.Count > 0 && UnitColors.HeldByUnit() && command.ColorsDueTick == CommandState.NotScheduled,
+                $"unit colors: the unit holds its colors ({sets.Count} sets) and no replacement is due");
+
+            Standing.Set(100);
+            foreach (Thing set in sets)
+                set.Destroy();
+            int expected = System.Math.Max(PMC_DefOf.PMC_Command.standingFloor, 100 - sets.Count * PMC_DefOf.PMC_Command.penaltyColorsLost);
+            Check(Standing.Value == expected, $"unit colors: each lost set costs standing (100 to {Standing.Value}, expected {expected})");
+            Check(!UnitColors.HeldByUnit() && command.ColorsDueTick > Find.TickManager.TicksGame,
+                "unit colors: HQ schedules a replacement once none are left");
+
+            command.ForceColorsDue();
+            command.UpdateColors(Find.TickManager.TicksGame);
+            Check(UnitColors.HeldByUnit() && command.ColorsDueTick == CommandState.NotScheduled, "unit colors: HQ drops a replacement set when due");
+            Standing.Set(100);
         }
 
         private static string OptionText(DiaOption option) => HarmonyLib.Traverse.Create(option).Field("text").GetValue<string>();
@@ -232,6 +397,21 @@ namespace PMC
         {
             skipped++;
             Log.Message("[PMC selftest] SKIP " + what);
+        }
+
+        /// <summary>State for the save/load check, set last so no later section clears it: one plan part-drained, a draft part-done.</summary>
+        private static void PrepareSavedPlans()
+        {
+            PlanManager plans = PlanManager.Current;
+            plans.ClearForTest();
+            Plan saved = plans.AddActiveForTest(PMC_DefOf.PMC_TrainingPlan, PlanTier.Solid);
+            saved.readinessDays = SavedReadiness;
+            // An upgrade draft, set aside by the next draft, so both kinds are saved.
+            plans.StartDraft(PMC_DefOf.PMC_TrainingPlan, PlanTier.Comprehensive);
+            savedUpgradeCost = plans.Draft?.cost ?? -1f;
+            plans.StartDraft(PMC_DefOf.PMC_DefensivePosture, PlanTier.Comprehensive);
+            plans.Draft.progress = SavedDraftProgress;
+            savedDraftCost = plans.Draft.cost;
         }
 
         private static void RunAll()
@@ -358,6 +538,24 @@ namespace PMC
             CompPMCColorsGlower light = flagpole?.TryGetComp<CompPMCColorsGlower>();
             UnityEngine.Color.RGBToHSV(light?.GlowColor.ToColor ?? UnityEngine.Color.black, out float lightHue, out _, out _);
             Check(light != null && light.Glows && UnityEngine.Mathf.Abs(lightHue - glowHue) < 0.01f, $"the colors light the ground in the same hue ({light?.GlowColor})");
+
+            // Like a long-range scanner: placed under open sky only, and idle while roofed.
+            Check(PMC_DefOf.PMC_Flagpole.PlaceWorkers.Any(w => w is PlaceWorker_NotUnderRoof) && !PMC_DefOf.PMC_Flagpole.canBeUsedUnderRoof,
+                "the colors are placed only under open sky, and warn when roofed");
+            if (flagpole != null && colors != null)
+            {
+                string boardLabel = "PMC_CommandRequestBoard".Translate();
+                bool BoardDisabled() => flagpole.GetGizmos().OfType<Command_Action>().FirstOrDefault(c => c.defaultLabel == boardLabel)?.Disabled == true;
+                map.roofGrid.SetRoof(flagpole.Position, RoofDefOf.RoofConstructed);
+                light?.UpdateLit(map);
+                bool roofedRituals = flagpole.GetGizmos().OfType<Command_Ritual>().All(c => c.Disabled);
+                Check(!colors.CanUseNow.Accepted && SupplyDrops.DropPoint(map) != flagpole && BoardDisabled() && roofedRituals && light?.Glows == false
+                        && !colors.CompInspectStringExtra().NullOrEmpty(),
+                    $"roofed colors go dark: no drops, board or ceremonies ({colors.CanUseNow.Reason})");
+                map.roofGrid.SetRoof(flagpole.Position, null);
+                light?.UpdateLit(map);
+                Check(colors.CanUseNow.Accepted && light?.Glows == true, "with the roof gone, the colors work again");
+            }
             var officerRole = new RitualRole_PMCOfficer { id = "officer" };
             Check(officerRole.AppliesToPawn(officer, out _, flagpole) && !officerRole.AppliesToPawn(soldier, out _, flagpole), "only officers can preside");
             var enlistRole = new RitualRole_EnlistCandidate { id = "candidate" };
@@ -394,9 +592,11 @@ namespace PMC
             int second = SupplyDrops.DeliverAll(sendLetter: false, instant: true);
             Check(second == 0, $"second delivery finds no shortfall ({second} items)");
             Dictionary<ThingDef, int> stock = SupplyDrops.CountIssuedStock(map);
+            stock.TryGetValue(PMC_DefOf.PMC_ProteinBase, out int protein);
+            Check(protein >= 90, $"protein base authorized for 2 members is on the map ({protein})");
             stock.TryGetValue(PMC_DefOf.PMC_Ration, out int rations);
-            Check(rations >= 20, $"rations authorized for 2 members are on the map ({rations})");
-            Thing anyIssued = map.listerThings.ThingsOfDef(PMC_DefOf.PMC_Ration).FirstOrDefault(CompIssued.IsIssued);
+            Check(rations >= 7 && PMC_DefOf.PMC_Ration.HasComp(typeof(CompIssued)), $"about two days of field rations per member are issued ({rations} for 2 members)");
+            Thing anyIssued = map.listerThings.ThingsOfDef(PMC_DefOf.PMC_ProteinBase).FirstOrDefault(CompIssued.IsIssued);
             Check(anyIssued != null && PMC_DefOf.PMC_AllowIssued.Worker.Matches(anyIssued), "issued filter matches issued items");
             if (follower.outfits != null)
             {
@@ -404,7 +604,12 @@ namespace PMC
                 Check(issuedVest != null && !follower.outfits.CurrentApparelPolicy.filter.Allows(issuedVest), "follower apparel policy refuses issued kit");
             }
 
-            Thing issuedShirt = map.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("Apparel_CollarShirt")).FirstOrDefault(CompIssued.IsIssued);
+            // With Vanilla Apparel Expanded, its one-piece military uniform replaces the shirt and pants.
+            ThingDef vaeUniform = DefDatabase<ThingDef>.GetNamedSilentFail("VAE_Apparel_MilitaryUniform");
+            if (vaeUniform != null)
+                Check(Entitlement.Lines.Any(l => l.thing == vaeUniform) && !Entitlement.Lines.Any(l => l.thing.defName == "Apparel_CollarShirt" || l.thing.defName == "Apparel_Pants"),
+                    "VAE: military uniform replaces the issued shirt and pants");
+            Thing issuedShirt = map.listerThings.ThingsOfDef(vaeUniform ?? DefDatabase<ThingDef>.GetNamed("Apparel_CollarShirt")).FirstOrDefault(CompIssued.IsIssued);
             Check(issuedShirt != null && issuedShirt.DrawColor.IndistinguishableFrom(CompanyColors.Of(PMCFaction.Faction)), "issued uniform is dyed the employer's color");
             bool ceLoaded = HarmonyLib.AccessTools.TypeByName("CombatExtended.CompProperties_AmmoUser") != null;
             Check(Entitlement.CombatExtendedActive == ceLoaded, $"CE detection matches CE's assembly being loaded ({ceLoaded})");
@@ -436,7 +641,10 @@ namespace PMC
             RunContracts(officer, soldier, follower, map);
             RunScrip(officer, map);
             RunFortunes(officer, map);
+            RunRations(soldier);
+            RunNutrientBases(soldier);
             RunRedeployment(officer, follower, map);
+            PrepareSavedPlans();
 
             // ---- automatic discharges ----
             soldier.guest.SetGuestStatus(player, GuestStatus.Slave);
@@ -458,6 +666,72 @@ namespace PMC
         /// Fortunes of war: a lost supply drop, the Quartermaster called away, and contracts with bad intel. Expects a
         /// signed colony with a drop point (the colors) and the Quartermaster in orbit; leaves the Quartermaster in orbit.
         /// </summary>
+        private static void RunRations(Pawn eater)
+        {
+            ThingDef ration = PMC_DefOf.PMC_Ration, pack = ThingDefOf.MealSurvivalPack;
+            Check(ration.GetStatValueAbstract(StatDefOf.Mass) < pack.GetStatValueAbstract(StatDefOf.Mass)
+                && ration.BaseMarketValue < pack.BaseMarketValue
+                && ration.GetStatValueAbstract(StatDefOf.DeteriorationRate) < pack.GetStatValueAbstract(StatDefOf.DeteriorationRate),
+                "a ration is lighter, cheaper and slower to deteriorate than a survival meal");
+
+            if (eater.story.traits.HasTrait(TraitDefOf.Ascetic))
+            {
+                Skip("ration fatigue (the eater is ascetic, so food never upsets them)");
+                return;
+            }
+            MemoryThoughtHandler memories = eater.needs.mood.thoughts.memories;
+            memories.RemoveMemoriesOfDef(PMC_DefOf.PMC_RationFatigue);
+            void Eat() => ThingMaker.MakeThing(ration).Ingested(eater, 1f);
+            Thought_Memory Fatigue() => memories.GetFirstMemoryOfDef(PMC_DefOf.PMC_RationFatigue);
+
+            Eat();
+            Check(Fatigue()?.CurStageIndex == 0 && Fatigue().MoodOffset() == -1f, $"one ration: 'ate a ration' at -1 ({Fatigue()?.MoodOffset()})");
+            for (int i = 0; i < 9; i++) Eat();
+            int count = memories.Memories.Count(m => m.def == PMC_DefOf.PMC_RationFatigue);
+            Check(count == 1 && Fatigue().MoodOffset() == -8f, $"ten rations: one memory, capped at -8 ({count}, {Fatigue()?.MoodOffset()})");
+            Thought_Memory fatigue = Fatigue();
+            fatigue.age = fatigue.DurationTicks;
+            fatigue.ThoughtInterval();
+            Check(fatigue.CurStageIndex == 6 && !fatigue.ShouldDiscard, $"a day without rations eases it one stage (stage {fatigue.CurStageIndex})");
+            fatigue.SetForcedStage(0);
+            fatigue.age = fatigue.DurationTicks;
+            fatigue.ThoughtInterval();
+            Check(fatigue.ShouldDiscard, "the last stage expires");
+            memories.RemoveMemoriesOfDef(PMC_DefOf.PMC_RationFatigue);
+        }
+
+        private static void RunNutrientBases(Pawn eater)
+        {
+            ThingDef protein = PMC_DefOf.PMC_ProteinBase, vegetable = PMC_DefOf.PMC_VegetableBase;
+            RecipeDef fine = DefDatabase<RecipeDef>.GetNamed("CookMealFine");
+            Check(fine.ingredients[0].filter.Allows(protein) && fine.ingredients[1].filter.Allows(vegetable),
+                "a fine meal takes protein base as protein and vegetable base as plant food");
+            Check(DefDatabase<RecipeDef>.GetNamed("CookMealSimple").fixedIngredientFilter.Allows(protein), "cooking recipes accept the bases");
+            Check(Building_NutrientPasteDispenser.IsAcceptableFeedstock(protein) && Building_NutrientPasteDispenser.IsAcceptableFeedstock(vegetable)
+                && ThingDefOf.Hopper.building.fixedStorageSettings.filter.Allows(protein) && ThingDefOf.Hopper.building.fixedStorageSettings.filter.Allows(vegetable),
+                "hoppers and the paste dispenser take the bases");
+            Check(FoodUtility.GetFoodKind(protein) != FoodKind.Meat, "protein base is not meat for vegetarians");
+            Check(protein.GetCompProperties<CompProperties_Rottable>()?.daysToRotStart > 30 && vegetable.GetCompProperties<CompProperties_Rottable>()?.daysToRotStart > 30,
+                "the bases keep longer than vanilla raw food");
+
+            if (eater.story.traits.HasTrait(TraitDefOf.Ascetic))
+            {
+                Skip("nutrient base thoughts (the eater is ascetic)");
+                return;
+            }
+            bool Gives(Thing food, ThoughtDef thought) => FoodUtility.ThoughtsFromIngesting(eater, food, food.def).Any(t => t.thought == thought);
+            Thing MealWith(ThingDef mealDef, ThingDef ingredient)
+            {
+                Thing meal = ThingMaker.MakeThing(mealDef);
+                meal.TryGetComp<CompIngredients>().RegisterIngredient(ingredient);
+                return meal;
+            }
+            if (!ThoughtUtility.ThoughtNullified(eater, ThoughtDefOf.AteRawFood))
+                Check(Gives(ThingMaker.MakeThing(protein), ThoughtDefOf.AteRawFood), "eating a base raw gives 'ate raw food'");
+            Check(Gives(MealWith(ThingDefOf.MealSimple, vegetable), PMC_DefOf.PMC_AteNutrientBase), "a cooked meal with a base gives 'company stock in the meal'");
+            Check(!Gives(MealWith(ThingDefOf.MealNutrientPaste, protein), PMC_DefOf.PMC_AteNutrientBase), "nutrient paste made from a base gives no stock memory");
+        }
+
         private static void RunFortunes(Pawn officer, Map map)
         {
             PMCGameComponent comp = PMCGameComponent.Instance;
@@ -469,12 +743,12 @@ namespace PMC
             Check(lostDef.Worker.TryExecute(parms) && comp.NextDropLost, "the lost-drop incident marks the next drop lost");
             Check(!CanFireFresh(lostDef, StorytellerUtility.DefaultParmsNow(lostDef.category, map)), "only one drop is lost at a time");
             // Make a shortfall so a real drop would deliver something.
-            Thing ration = map.listerThings.ThingsOfDef(PMC_DefOf.PMC_Ration).FirstOrDefault(CompIssued.IsIssued);
-            ration?.Destroy();
+            Thing issuedFood = map.listerThings.ThingsOfDef(PMC_DefOf.PMC_ProteinBase).FirstOrDefault(CompIssued.IsIssued);
+            issuedFood?.Destroy();
             int skipped = comp.RunScheduledDrop(instant: true);
             Check(skipped == 0 && !comp.NextDropLost && comp.TicksUntilSupply > 0, "the lost drop is skipped and the next one scheduled");
             int madeUp = comp.RunScheduledDrop(instant: true);
-            Check(ration == null || madeUp > 0, $"the drop after makes up the shortfall ({madeUp} items)");
+            Check(issuedFood == null || madeUp > 0, $"the drop after makes up the shortfall ({madeUp} items)");
 
             // ---- quartermaster called away ----
             IncidentDef awayDef = PMC_DefOf.PMC_QuartermasterAway;
@@ -723,6 +997,25 @@ namespace PMC
                 && !PMCFaction.Faction.def.caravanTraderKinds.Any(k => k.WillTrade(scrip)),
                 "only the quartermaster takes scrip outside a scrip trade");
 
+            // ---- issued gear is company property: no trader buys it back ----
+            Quartermaster.EnsureAll();
+            ITrader qmShip = Quartermaster.ShipOver(map);
+            if (qmShip == null)
+            {
+                Skip("issued gear stays unsold (no quartermaster in orbit)");
+            }
+            else
+            {
+                ThingDef rifleDef = DefDatabase<ThingDef>.GetNamed("Gun_AssaultRifle");
+                Thing issuedRifle = ThingMaker.MakeThing(rifleDef);
+                CompIssued.MarkIssued(issuedRifle);
+                Thing ownRifle = ThingMaker.MakeThing(rifleDef);
+                Check(CompIssued.IsIssued(issuedRifle) && !TradeUtility.PlayerSellableNow(issuedRifle, qmShip) && TradeUtility.PlayerSellableNow(ownRifle, qmShip),
+                    "traders won't buy issued gear, but buy the unit's own");
+                issuedRifle.Destroy();
+                ownRifle.Destroy();
+            }
+
             // ---- rewards ----
             var items = new Reward_Items();
             items.items.Add(ThingMaker.MakeThing(ThingDefOf.ComponentIndustrial));
@@ -756,15 +1049,19 @@ namespace PMC
             if (ship == null)
                 return;
             List<Thing> stock = ship.Goods.ToList();
-            List<ThingDef> wares = stock.Where(t => t.def != scrip).Select(t => t.GetInnerIfMinified().def).ToList();
+            var stores = new List<ThingDef> { ThingDefOf.Steel, ThingDefOf.ComponentIndustrial, ThingDefOf.MedicineIndustrial, ThingDefOf.Chemfuel, ThingDefOf.Cloth };
+            List<ThingDef> wares = stock.Where(t => t.def != scrip && t.def != PMC_DefOf.PMC_Ration && !stores.Contains(t.def)).Select(t => t.GetInnerIfMinified().def).ToList();
+            Check(stock.Any(t => t.def == PMC_DefOf.PMC_Ration), "the quartermaster sells rations");
             Check(Scrip.CountIn(stock) >= 4000 && !stock.Any(t => t.def == ThingDefOf.Silver), $"the quartermaster holds a scrip float and no silver ({Scrip.CountIn(stock)})");
             Check(wares.Count > 0 && wares.All(d => StockGenerator_TechBand.EffectiveTechLevel(d) >= TechLevel.Industrial && StockGenerator_TechBand.EffectiveTechLevel(d) <= TechLevel.Spacer),
-                $"its wares are all industrial to spacer ({wares.Count} lines)");
+                $"its kit is all industrial to spacer ({wares.Count} lines)");
             Check(wares.Any(d => d.IsRangedWeapon) && wares.Any(d => d.IsApparel), "it stocks guns and armor");
             List<Thing> turrets = stock.Where(t => t.GetInnerIfMinified().def.building?.IsTurret == true).ToList();
             Check(turrets.All(t => t is MinifiedThing), $"its turrets come packed ({turrets.Count})");
-            Check(PMC_DefOf.PMC_Quartermaster.WillTrade(DefDatabase<ThingDef>.GetNamed("Gun_AssaultRifle")) && !PMC_DefOf.PMC_Quartermaster.WillTrade(ThingDefOf.Steel),
-                "it buys rifles but not steel");
+            List<ThingDef> missing = stores.Where(d => !stock.Any(t => t.def == d)).ToList();
+            Check(missing.Count == 0, $"it sells steel, components, medicine, chemfuel and cloth (not stocked: {string.Join(", ", missing.Select(d => d.defName))})");
+            Check(PMC_DefOf.PMC_Quartermaster.WillTrade(DefDatabase<ThingDef>.GetNamed("Gun_AssaultRifle")) && PMC_DefOf.PMC_Quartermaster.WillTrade(ThingDefOf.Steel)
+                && !PMC_DefOf.PMC_Quartermaster.WillTrade(ThingDefOf.Gold), "it buys rifles and field stores but not gold");
             if (Entitlement.CombatExtendedActive)
                 Check(DefDatabase<ThingDef>.AllDefs.Any(d => d.tradeTags?.Contains("CE_Ammo") == true && d.tradeability.TraderCanSell() && PMC_DefOf.PMC_Quartermaster.WillTrade(d)),
                     "CE: the quartermaster deals in ammo");
@@ -898,11 +1195,13 @@ namespace PMC
             Check(patrol != null, "Patrol can be offered");
             if (patrol != null)
             {
-                List<Site> waypoints = patrol.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject).OfType<Site>().ToList();
+                List<WorldObject> waypoints = patrol.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject)
+                    .Where(o => o is Site || o is PatrolCheckpoint).ToList();
+                List<Site> threats = waypoints.OfType<Site>().ToList();
                 var split = patrol.PartsListForReading.OfType<QuestPart_PMCSplitPerformance>().FirstOrDefault();
-                Check(waypoints.Count >= 2 && waypoints.Count <= 3 && waypoints.All(s => s.parts.Any(p => p.def == PMC_DefOf.PMC_PatrolWaypoint)),
-                    $"Patrol lays out 2-3 waypoints ({waypoints.Count})");
-                Check(waypoints.Any(s => s.parts.Count > 1), "at least one waypoint holds a threat");
+                Check(waypoints.Count >= 2 && waypoints.Count <= 3 && threats.All(s => s.parts.Any(p => p.def == PMC_DefOf.PMC_PatrolWaypoint) && s.parts.Count > 1),
+                    $"Patrol lays out 2-3 waypoints, every site among them a threat ({waypoints.Count}, {threats.Count} threats)");
+                Check(threats.Count > 0, "at least one waypoint holds a threat");
                 Check(split != null && split.recordSignals.Count == waypoints.Count, "every waypoint sweep records who took part");
                 string text = patrol.description.ToString();
                 Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "Patrol description resolves");
@@ -919,6 +1218,7 @@ namespace PMC
                     $"sweeping every waypoint wins the Patrol and pays the members who swept ({officer.royalty.GetFavor(pmc) - before} of {expect})");
                 Check(waypoints.All(s => !s.Spawned), "the waypoints are removed when the Patrol ends");
             }
+            RunPatrolCheckpoint(officer, map);
 
             // ---- Deployment ----
             Quest deployment = Contracts.Generate(PMC_DefOf.PMC_Deployment);
@@ -949,24 +1249,25 @@ namespace PMC
             Quest operation = Contracts.Generate(PMC_DefOf.PMC_DefendFOB);
             if (operation != null)
             {
-                var table = SpawnNear(PMC_DefOf.PMC_OperationsTable, officer.Position, map) as Building_OperationsTable;
+                PlanManager plans = PlanManager.Current;
+                plans.ClearForTest();
                 bool anyContract = OperationOrder.EligibleQuests().Any();
-                Check(table != null && table.CanOrder(PMC_DefOf.PMC_OperationOrder).Accepted == anyContract, $"an operation order needs an accepted contract (any now: {anyContract})");
+                Check(plans.CanDraft(PMC_DefOf.PMC_OperationOrder).Accepted == anyContract, $"an operation order needs an accepted contract (any now: {anyContract})");
                 operation.Accept(officer);
                 Check(OperationOrder.Eligible(operation) && OperationOrder.ContractMaps(operation).Contains(map.Parent),
                     "an accepted Defend the FOB contract is eligible, and its ground is the base");
-                if (table != null)
-                {
-                    Check(table.CanOrder(PMC_DefOf.PMC_OperationOrder).Accepted, "an operation order can be ordered for it");
-                    table.Order(PMC_DefOf.PMC_OperationOrder, operation);
-                    table.DoDraftWork(officer, PMC_DefOf.PMC_OperationOrder.workAmount);
-                }
-                PlanManager plans = PlanManager.Current;
-                Plan order = plans.ActivePlan(PMC_DefOf.PMC_OperationOrder);
-                Check(order != null && order.quest == operation && order.backer == officer, "drafting binds the operation order to its contract");
+                Check(plans.CanDraft(PMC_DefOf.PMC_OperationOrder, PlanTier.Basic, operation).Accepted, "an operation order can be drafted for it");
+                plans.StartDraft(PMC_DefOf.PMC_OperationOrder, PlanTier.Basic, operation);
+                Check(plans.Draft?.quest == operation, "the draft is bound to its contract");
+                plans.CancelDraft();
+                Plan order = plans.AddActiveForTest(PMC_DefOf.PMC_OperationOrder, PlanTier.Solid, operation);
+                Check(!plans.CanDraft(PMC_DefOf.PMC_OperationOrder, PlanTier.Solid, operation).Accepted
+                    && plans.CanDraft(PMC_DefOf.PMC_OperationOrder, PlanTier.Comprehensive, operation).Accepted,
+                    "one operation order per contract, though it can be upgraded");
                 plans.Upkeep();
                 Check(PlanManager.Applies(order, officer) && officer.health.hediffSet.HasHediff(PMC_DefOf.PMC_OperationOrder.hediff)
                     && !follower.health.hediffSet.HasHediff(PMC_DefOf.PMC_OperationOrder.hediff), "the order reaches members on the contract's ground");
+                Check(UnityEngine.Mathf.Approximately(order.def.BufferDays, 5f), "an operation order keeps a 5-day buffer");
 
                 Quest elsewhere = Contracts.Generate(PMC_DefOf.PMC_HoldPosition);
                 if (elsewhere != null)
@@ -974,13 +1275,15 @@ namespace PMC
                     elsewhere.Accept(officer);
                     var remote = new Plan { def = PMC_DefOf.PMC_OperationOrder, quest = elsewhere };
                     Check(!PlanManager.Applies(remote, officer), "an order for a distant position does nothing at the base");
+                    Check(plans.CanDraft(PMC_DefOf.PMC_OperationOrder, PlanTier.Basic, elsewhere).Accepted, "a second contract can have its own order");
                     elsewhere.End(QuestEndOutcome.Unknown, sendLetter: false);
                 }
 
                 operation.End(QuestEndOutcome.Unknown, sendLetter: false);
                 plans.Upkeep();
-                Check(plans.ActivePlan(PMC_DefOf.PMC_OperationOrder) == null, "the order stands down when its contract ends");
-                table?.Destroy();
+                Check(plans.ActivePlan(PMC_DefOf.PMC_OperationOrder) == null && plans.SuspendedDraft == null,
+                    "the order, and any set-aside draft for it, stands down when its contract ends");
+                plans.ClearForTest();
             }
             // ---- the position itself ----
             int sandbags = map.listerThings.ThingsOfDef(ThingDefOf.Sandbags).Count;
@@ -995,6 +1298,49 @@ namespace PMC
         /// Redeployment orders: issuing, ignoring, the transport choice, company shuttles, arrival and the shuttles'
         /// landing. Leaves one accepted order with shuttles on the way, for the save/load check.
         /// </summary>
+        /// <summary>An empty patrol waypoint resolves on the world map: the caravan that reaches it sweeps it, no map is built.</summary>
+        private static void RunPatrolCheckpoint(Pawn officer, Map map)
+        {
+            Quest patrol = null;
+            PatrolCheckpoint checkpoint = null;
+            for (int attempt = 0; attempt < 15 && checkpoint == null; attempt++)
+            {
+                patrol?.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+                patrol = Contracts.Generate(PMC_DefOf.PMC_Patrol);
+                checkpoint = patrol?.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject).OfType<PatrolCheckpoint>().FirstOrDefault();
+            }
+            if (checkpoint == null)
+            {
+                patrol?.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+                Skip("patrol checkpoint (15 patrols in a row had no empty waypoint)");
+                return;
+            }
+            var split = patrol.PartsListForReading.OfType<QuestPart_PMCSplitPerformance>().FirstOrDefault();
+            Check(split != null && split.recordSignals.Any(s => s.EndsWith("." + PatrolCheckpoint.SweptSignal)), "an empty waypoint is a checkpoint, swept by a caravan");
+            patrol.Accept(officer);
+
+            Pawn walker = PawnGenerator.GeneratePawn(new PawnGenerationRequest(PawnKindDefOf.Colonist, Faction.OfPlayer,
+                mustBeCapableOfViolence: true, developmentalStages: DevelopmentalStage.Adult, canGeneratePawnRelations: false));
+            if (Membership.CanEnlist(walker).Accepted)
+                MembershipActions.Enlist(walker);
+            bool enlisted = Membership.IsMember(walker);
+            Caravan caravan = CaravanMaker.MakeCaravan(new[] { walker }, Faction.OfPlayer, checkpoint.Tile, addToWorldPawnsIfNotAlready: true);
+            int maps = Find.Maps.Count;
+            new CaravanArrivalAction_PMCSweepCheckpoint(checkpoint).Arrived(caravan);
+            Check(!checkpoint.Spawned && Find.Maps.Count == maps, "a caravan reaching an empty waypoint sweeps it without building a map");
+            if (enlisted)
+                Check(split.Recorded.Contains(walker), "the members in the sweeping caravan take part in the patrol");
+            else
+                Skip("patrol checkpoint: the test pawn stayed a follower, so taking part is unchecked");
+
+            if (enlisted)
+                MembershipActions.DischargeDishonorable(walker);
+            caravan.RemovePawn(walker);
+            caravan.Destroy();
+            Find.WorldPawns.PassToWorld(walker, PawnDiscardDecideMode.Discard);
+            patrol.End(QuestEndOutcome.Unknown, sendLetter: false);
+        }
+
         private static void RunRedeployment(Pawn officer, Pawn follower, Map map)
         {
             Faction pmc = PMCFaction.Faction;
@@ -1101,15 +1447,20 @@ namespace PMC
         private static void RunPermits(Pawn officer, Pawn soldier, Pawn follower)
         {
             Faction pmc = PMCFaction.Faction;
-            Check(soldier.royalty.GetPermitPoints(pmc) == 0, $"enlisted ranks give no permit points ({soldier.royalty.GetPermitPoints(pmc)})");
-            Check(officer.royalty.GetPermitPoints(pmc) == 2, $"a 2Lt has two permit points ({officer.royalty.GetPermitPoints(pmc)})");
+            Check(soldier.royalty.GetPermitPoints(pmc) == 0, $"a private has no permit points ({soldier.royalty.GetPermitPoints(pmc)})");
+            Check(officer.royalty.GetPermitPoints(pmc) == 2, $"a 2Lt has two permit points, one from sergeant ({officer.royalty.GetPermitPoints(pmc)})");
             Check(follower.royalty.GetPermitPoints(pmc) == 0, "a follower has no company permit points");
-            Check(DefDatabase<RoyalTitlePermitDef>.AllDefs.Where(p => p.faction == PMC_DefOf.PMC_Company).All(p => Membership.IsOfficerRank(p.minTitle)),
-                "every company permit opens at an officer rank");
-            Check(!PMC_DefOf.PMC_EmergencySupplies.AvailableForPawn(soldier, pmc), "a private has no permit to take");
-            Check(PMC_DefOf.PMC_EmergencySupplies.AvailableForPawn(officer, pmc) && !PMC_DefOf.PMC_FireMission.AvailableForPawn(officer, pmc),
-                "a 2Lt may take emergency supplies but not a fire mission");
-            Check(!PMC_DefOf.PMC_ReinforcementVeterans.AvailableForPawn(officer, pmc), "veteran section needs a captain and the squad permit");
+            Check(DefDatabase<RoyalTitlePermitDef>.AllDefs.Where(p => p.faction == PMC_DefOf.PMC_Company)
+                    .All(p => p == PMC_DefOf.PMC_LightMortar ? p.minTitle == PMC_DefOf.PMC_Sergeant : Membership.IsOfficerRank(p.minTitle)),
+                "the light mortar opens at sergeant, every other company permit at an officer rank");
+            Check(!PMC_DefOf.PMC_EmergencySupplies.AvailableForPawn(soldier, pmc) && !PMC_DefOf.PMC_LightMortar.AvailableForPawn(soldier, pmc),
+                "a private has no permit to take");
+            Check(PMC_DefOf.PMC_EmergencySupplies.AvailableForPawn(officer, pmc) && PMC_DefOf.PMC_LightMortar.AvailableForPawn(officer, pmc)
+                && !PMC_DefOf.PMC_FireMission.AvailableForPawn(officer, pmc), "a 2Lt may take emergency supplies or the mortar, but not a fire mission");
+            Check(!PMC_DefOf.PMC_ReinforcementSquad.AvailableForPawn(officer, pmc) && PMC_DefOf.PMC_ReinforcementSquad.minTitle == PMC_DefOf.PMC_Captain,
+                "reinforcements are the wider unit's backup: a captain's call, not a 2Lt's");
+            Check(PMC_DefOf.PMC_FireMission.prerequisite == PMC_DefOf.PMC_LightMortar && PMC_DefOf.PMC_ReinforcementVeterans.minTitle == PMC_DefOf.PMC_Major,
+                "fire missions build on the mortar; the veteran section needs a major");
 
             officer.royalty.AddPermit(PMC_DefOf.PMC_EmergencySupplies, pmc);
             Check(officer.royalty.HasPermit(PMC_DefOf.PMC_EmergencySupplies, pmc) && officer.royalty.HasAidPermit && officer.royalty.GetPermitPoints(pmc) == 1,
@@ -1160,9 +1511,22 @@ namespace PMC
             var enlistOfficer = new RitualRole_PMCOfficer { id = "officer" };
             Check(paradeOfficer.AppliesToPawn(soldier, out _, soldier) && !enlistOfficer.AppliesToPawn(soldier, out _, soldier),
                 "acting commander presides over parades only");
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Sergeant);
+            command.Update();
+            Check(command.ActingCommander == soldier && Capacity.Total() == tuning.actingCommanderPoints && Capacity.Used() == 0,
+                $"a sergeant in acting command gives the acting points in place of their own ({Capacity.Used()}/{Capacity.Total()})");
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Corporal);
+            command.Update();
             Check(!command.Overstretched, "acting command keeps the unit from overstretch");
             int actingHeadcount = SupplyDrops.Headcount(new List<Map> { map })[map];
             Check(actingHeadcount == 1, $"HQ supplies the acting commander ({actingHeadcount} counted)");
+            PlanManager actingPlans = PlanManager.Current;
+            actingPlans.Recount();
+            Check(actingPlans.Slots == tuning.actingCommanderPlanSlots && PlanManager.CanDoStaffWork(soldier),
+                $"the acting commander gives {tuning.actingCommanderPlanSlots} plan slot and does staff work ({actingPlans.Slots} slots)");
+            AcceptanceReport actingSolid = actingPlans.CanDraft(PMC_DefOf.PMC_FieldFortification, PlanTier.Solid);
+            Check(actingPlans.ActingCommandOnly && !actingSolid.Accepted && actingSolid.Reason == "PMC_PlanActingBasicOnly".Translate().Resolve(),
+                $"an acting commander can draft basic plans only ({actingSolid.Reason})");
 
             // ---- overstretch ----
             MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Private);
@@ -1173,8 +1537,18 @@ namespace PMC
             command.Update();
             Check(command.Understrength, "overstretch past the grace period is understrength");
             Check(UnityEngine.Mathf.Approximately(DrillRules.DrainFactor(soldier), tuning.understrengthDrillDrainFactor)
-                && UnityEngine.Mathf.Approximately(CommandState.PlanFactor, tuning.understrengthPlanFactor),
-                $"understrength speeds Drill drain and weakens plans ({DrillRules.DrainFactor(soldier):0.00}, {CommandState.PlanFactor:0.00})");
+                && UnityEngine.Mathf.Approximately(CommandState.PlanUpkeepFactor, tuning.understrengthPlanUpkeepFactor),
+                $"understrength speeds Drill drain and makes plans costlier ({DrillRules.DrainFactor(soldier):0.00}, upkeep x{CommandState.PlanUpkeepFactor:0.00})");
+            {
+                PlanManager costPlans = PlanManager.Current;
+                PlanDef fort = PMC_DefOf.PMC_FieldFortification;
+                float plain = (tuning.planUpkeepBase + tuning.planUpkeepPerMember * costPlans.UnitSize * fort.unitSizeScaling) * fort.upkeepFactor
+                    * tuning.planTierUpkeepFactors[(int)PlanTier.Solid];
+                Check(UnityEngine.Mathf.Approximately(costPlans.UpkeepPerDay(fort, PlanTier.Solid), plain * tuning.understrengthPlanUpkeepFactor)
+                    && UnityEngine.Mathf.Approximately(costPlans.DraftCost(fort, PlanTier.Solid),
+                        (tuning.planDraftBase + tuning.planDraftPerMember * costPlans.UnitSize) * fort.draftFactor * tuning.planTierDraftFactors[(int)PlanTier.Solid]),
+                    "understrength raises plan upkeep, not draft cost");
+            }
             Check(PMC_DefOf.PMC_CommandUnderstrength.Worker.CurrentState(soldier).Active, "understrength unsettles members");
             Check(new Alert_CommandUnderstrength().GetReport().active, "understrength alert shows");
             int counted = SupplyDrops.Headcount(new List<Map> { map })[map];
@@ -1209,6 +1583,19 @@ namespace PMC
             social.Level = tuning.commissionMinSocial;
             soldier.royalty.SetFavor(pmc, cost + 3, notifyOnFavorChanged: false);
             Check(!MembershipActions.CanBeCommissioned(soldier).Accepted, "a private is not eligible for a commission");
+            int totalAsPrivate = Capacity.Total(), usedAsPrivate = Capacity.Used();
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Sergeant);
+            Check(Capacity.Total() == totalAsPrivate + 1 && Capacity.Used() == usedAsPrivate - 1,
+                $"a sergeant commands one soldier and covers their own slot ({usedAsPrivate}/{totalAsPrivate} to {Capacity.Used()}/{Capacity.Total()})");
+            Check(soldier.abilities?.GetAbility(PMC_DefOf.PMC_Charge, includeTemporary: true) != null
+                && soldier.abilities.GetAbility(PMC_DefOf.PMC_HoldTheLine, includeTemporary: true) == null,
+                "a sergeant can order a charge");
+            Check(soldier.royalty.GetPermitPoints(pmc) == 1 && PMC_DefOf.PMC_LightMortar.AvailableForPawn(soldier, pmc),
+                $"a sergeant has a permit point for the light mortar ({soldier.royalty.GetPermitPoints(pmc)})");
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_SergeantMajor);
+            Check(soldier.abilities?.GetAbility(PMC_DefOf.PMC_Charge, includeTemporary: true) != null
+                && soldier.abilities.GetAbility(PMC_DefOf.PMC_HoldTheLine, includeTemporary: true) != null,
+                "a sergeant major can order a charge and to hold the line");
             MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Sergeant);
             soldier.royalty.SetFavor(pmc, cost + 3, notifyOnFavorChanged: false); // a rank change resets Performance
             AcceptanceReport eligible = MembershipActions.CanBeCommissioned(soldier);
@@ -1224,11 +1611,11 @@ namespace PMC
 
             // ---- commission ----
             soldier.royalty.SetFavor(pmc, cost + 3, notifyOnFavorChanged: false);
-            int before = Capacity.Total();
+            int before = Capacity.Total(), pointsAsSergeant = Capacity.CommandPoints(soldier);
             bool done = MembershipActions.Commission(soldier);
             Check(done && Membership.RankOf(soldier) == PMC_DefOf.PMC_SecondLieutenant && soldier.royalty.GetFavor(pmc) == 3,
                 $"commission makes a 2Lt and spends exactly its cost ({Membership.RankOf(soldier)?.defName}, {soldier.royalty.GetFavor(pmc)} left)");
-            Check(Capacity.Total() == before + Capacity.CommandPoints(soldier), $"a new officer adds command slots ({before} to {Capacity.Total()})");
+            Check(Capacity.Total() == before - pointsAsSergeant + Capacity.CommandPoints(soldier), $"a new officer adds command slots ({before} to {Capacity.Total()})");
 
             // ---- officer promotions need a presider at or above the target ----
             soldier.royalty.SetFavor(pmc, PMC_DefOf.PMC_Lieutenant.favorCost, notifyOnFavorChanged: false);
@@ -1393,6 +1780,19 @@ namespace PMC
             // The final stat can sit at its clamp for some generated pawns, so check the stage factor and that the stat never worsens.
             StatModifier stageAim = soldier.health.hediffSet.GetFirstHediffOfDef(PMC_DefOf.PMC_Drilled)?.CurStage?.statFactors?.FirstOrDefault(m => m.stat == aim);
             Check(stageAim != null && stageAim.value < 1f && sharpAim <= rustyAim, $"sharp drill shortens aiming time (factor {stageAim?.value:0.00}, stat {rustyAim:0.00} to {sharpAim:0.00})");
+            SkillRecord shooting = soldier.skills?.GetSkill(SkillDefOf.Shooting), cooking = soldier.skills?.GetSkill(SkillDefOf.Cooking);
+            if (shooting != null && cooking != null && !shooting.TotallyDisabled && !cooking.TotallyDisabled)
+            {
+                Passion savedShooting = shooting.passion, savedCooking = cooking.passion;
+                shooting.passion = cooking.passion = Passion.Minor;
+                float sharpShootRate = shooting.LearnRateFactor(), sharpCookRate = cooking.LearnRateFactor();
+                DrillRules.SetLevel(soldier, 0.1f);
+                float rustyShootRate = shooting.LearnRateFactor(), rustyCookRate = cooking.LearnRateFactor();
+                shooting.passion = savedShooting;
+                cooking.passion = savedCooking;
+                Check(sharpShootRate > rustyShootRate * 1.2f && UnityEngine.Mathf.Approximately(sharpCookRate, rustyCookRate),
+                    $"high drill speeds up Shooting learning only ({rustyShootRate:0.00} to {sharpShootRate:0.00}; Cooking {rustyCookRate:0.00} to {sharpCookRate:0.00})");
+            }
 
             Find.Selector.ClearSelection();
             Find.Selector.Select(soldier, playSound: false, forceDesignatorDeselect: false);
@@ -1438,6 +1838,8 @@ namespace PMC
             }
             Check(work == 2f && rest >= 0f, $"work and rest priorities answer for Drill hours ({work}, {rest})");
             Check(new JobGiver_Drill().GetPriority(soldier) == JobGiver_Drill.DrillHourPriority, "drilling is top priority in a Drill hour");
+            DrillRules.SetLevel(soldier, 1f);
+            Check(new JobGiver_Drill().GetPriority(soldier) == JobGiver_Drill.DrillHourPriority, "members drill through Drill hours even with a full meter");
             for (int h = 0; h < 24; h++)
                 soldier.timetable.SetAssignment(h, TimeAssignmentDefOf.Anything);
             drill.Target = 0.6f;
@@ -1495,6 +1897,12 @@ namespace PMC
             Check(range != null && JobGiver_Drill.CanUse(soldier, (Building)range, rangeExt, out _), "armed member can use the firing range");
             Verse.AI.Job job = JobGiver_Drill.TryMakeDrillJob(soldier);
             Check(job != null && job.def == PMC_DefOf.PMC_DrillJob, $"drill job found ({job?.targetA.Thing?.def.defName ?? "none"})");
+            Check(job?.targetA.Thing == range, $"a free firing range beats forming up at the colors ({job?.targetA.Thing?.def.defName ?? "none"})");
+
+            // Real meals before rations: food choice scores only the ration's first fatigue stage, so the offset must carry it.
+            Thing ration = ThingMaker.MakeThing(PMC_DefOf.PMC_Ration), meal = ThingMaker.MakeThing(ThingDefOf.MealSimple);
+            float rationScore = FoodUtility.FoodOptimality(soldier, ration, ration.def, 0f), mealScore = FoodUtility.FoodOptimality(soldier, meal, meal.def, 30f);
+            Check(rationScore < mealScore - 30f, $"a simple meal 30 cells away beats a ration at hand ({mealScore:0} against {rationScore:0})");
 
             // End to end: in a Drill hour the colonist's own sorter hands out a drill job, and it starts.
             for (int h = 0; h < 24; h++)
@@ -1515,55 +1923,237 @@ namespace PMC
 
             // ---- plans ----
             PlanManager plans = PMCGameComponent.Instance.Plans;
-            Check(PlanManager.PlanSlots(officer) == 1 && PlanManager.PlanSlots(soldier) == 0, "2Lt backs one plan, soldiers none");
+            CommandDef planTuning = PMC_DefOf.PMC_Command;
+            PlanDef training = PMC_DefOf.PMC_TrainingPlan;
+            plans.ClearForTest();
+            plans.Recount();
+            Check(PlanManager.PlanSlots(officer) == 1 && PlanManager.PlanSlots(soldier) == 0 && plans.Slots >= 1,
+                $"a 2Lt gives one plan slot, soldiers none ({plans.Slots} slots)");
+            int unitSize = plans.UnitSize;
+            float understrengthUpkeep = CommandState.PlanUpkeepFactor;
+            Check(UnityEngine.Mathf.Approximately(plans.UpkeepPerDay(training, PlanTier.Basic), (planTuning.planUpkeepBase + planTuning.planUpkeepPerMember * unitSize) * understrengthUpkeep)
+                && UnityEngine.Mathf.Approximately(plans.DraftCost(training, PlanTier.Basic), planTuning.planDraftBase + planTuning.planDraftPerMember * unitSize),
+                $"upkeep and draft cost grow with unit size ({unitSize}: {plans.UpkeepPerDay(training, PlanTier.Basic):0.0}/day, {plans.DraftCost(training, PlanTier.Basic):0.0} h)");
+            Check(UnityEngine.Mathf.Approximately(plans.DraftCost(training, PlanTier.Solid), plans.DraftCost(training, PlanTier.Basic) * planTuning.planTierDraftFactors[1])
+                && UnityEngine.Mathf.Approximately(plans.DraftCost(training, PlanTier.Comprehensive), plans.DraftCost(training, PlanTier.Basic) * planTuning.planTierDraftFactors[2])
+                && UnityEngine.Mathf.Approximately(plans.UpkeepPerDay(training, PlanTier.Comprehensive), plans.UpkeepPerDay(training, PlanTier.Basic) * planTuning.planTierUpkeepFactors[2])
+                && plans.DraftCost(training, PlanTier.Comprehensive) > plans.DraftCost(training, PlanTier.Solid),
+                $"higher tiers cost more to draft and keep ({plans.DraftCost(training, PlanTier.Basic):0.#} / {plans.DraftCost(training, PlanTier.Solid):0.#} / {plans.DraftCost(training, PlanTier.Comprehensive):0.#} h)");
+            PlanDef intel = PMC_DefOf.PMC_Intelligence;
+            Check(UnityEngine.Mathf.Approximately(plans.DraftCost(intel, PlanTier.Basic), planTuning.planDraftBase * intel.draftFactor),
+                $"an intelligence estimate costs the same at any unit size ({plans.DraftCost(intel, PlanTier.Basic):0.#} h)");
+            foreach (PlanDef planDef in DefDatabase<PlanDef>.AllDefsListForReading)
+            {
+                var weakMelee = planDef.hediff.stages.SelectMany(s => s.statOffsets ?? new List<StatModifier>())
+                    .Where(m => m.stat == StatDefOf.MeleeHitChance && m.value < 0.5f).ToList();
+                if (weakMelee.Count > 0)
+                    Check(false, $"{planDef.defName}: melee hit chance offsets are in skill levels (found {weakMelee[0].value})");
+            }
+            Check(DefDatabase<PlanDef>.AllDefsListForReading.All(d => d.tiers?.Count == PlanTierUtility.Count && d.hediff.stages.Count == PlanTierUtility.Count),
+                "every plan has three tiers and a hediff stage for each");
             var table = SpawnBuilding(PMC_DefOf.PMC_OperationsTable, officer.Position, map) as Building_OperationsTable;
             Check(table != null, "operations table placed");
             if (table == null)
                 return;
-            Check(table.CanOrder(PMC_DefOf.PMC_TrainingPlan).Accepted, "a plan can be ordered");
-            table.Order(PMC_DefOf.PMC_TrainingPlan);
-            Check(!table.CanOrder(PMC_DefOf.PMC_TrainingPlan).Accepted, "only one order per plan type");
-            var draft = (WorkGiver_DraftPlan)DefDatabase<WorkGiverDef>.GetNamed("PMC_DraftPlan").Worker;
-            bool skip = draft.ShouldSkip(officer), hasJob = draft.HasJobOnThing(officer, table);
-            Check(!skip && hasJob, $"officer takes the drafting job (skip {skip}, job {hasJob}, reserve {officer.CanReserve(table)}, " +
+            var staff = (WorkGiver_StaffWork)DefDatabase<WorkGiverDef>.GetNamed("PMC_DoStaffWork").Worker;
+            Check(staff.ShouldSkip(officer), "with nothing to plan, officers do no staff work");
+            Check(plans.CanDraft(training).Accepted, "a plan can be drafted");
+            plans.StartDraft(training);
+            float cost = plans.Draft?.cost ?? 0f;
+            Check(plans.Draft?.def == training && plans.Draft.tier == PlanTier.Basic && !plans.CanDraft(training).Accepted, "drafting starts, once per plan and tier");
+            bool skip = staff.ShouldSkip(officer), hasJob = staff.HasJobOnThing(officer, table);
+            Check(!skip && hasJob, $"officer takes staff work while drafting (skip {skip}, job {hasJob}, reserve {officer.CanReserve(table)}, " +
                 $"spot {officer.CanReserveSittableOrSpot(table.InteractionCell)}, reach {officer.CanReach(table, Verse.AI.PathEndMode.InteractionCell, Danger.Deadly)}, " +
                 $"officer job {officer.CurJobDef?.defName}, reserved by {map.reservationManager.FirstRespectedReserver(table, officer)?.LabelShort ?? "none"})");
-            Check(draft.ShouldSkip(soldier) || !draft.HasJobOnThing(soldier, table), "soldiers never draft plans");
-            table.DoDraftWork(officer, PMC_DefOf.PMC_TrainingPlan.workAmount);
-            Plan plan = plans.ActivePlan(PMC_DefOf.PMC_TrainingPlan);
-            Check(plan != null && plan.backer == officer && table.orderedPlan == null, "finished draft starts the plan with its backer");
-            Check(!plans.HasFreePlanSlot(officer) && draft.ShouldSkip(officer), "backer's plan slot is used");
+            Check(staff.ShouldSkip(soldier), "soldiers do no staff work");
+            float perTick = JobDriver_StaffWork.HoursPerTick(officer, table);
+            Check(perTick > 0f && officer.GetStatValue(PMC_DefOf.PMC_PlanningSpeed) > 0.1f,
+                $"staff work produces staff hours ({perTick * PlanManager.TicksPerStaffHour:0.00} per hour of work)");
+            plans.AddStaffHours(officer, cost * 0.5f);
+            Check(plans.Draft != null && UnityEngine.Mathf.Approximately(plans.Draft.progress, cost * 0.5f), "staff hours go to the draft");
+            plans.CancelDraft();
+            Check(plans.Draft == null && plans.SuspendedDraft?.def == training, "a cancelled draft is set aside");
+            plans.StartDraft(training);
+            Check(plans.Draft != null && UnityEngine.Mathf.Approximately(plans.Draft.progress, cost * 0.5f), "restarting the same plan resumes its progress");
+            plans.AddStaffHours(officer, cost);
+            Plan plan = plans.ActivePlan(training);
+            Check(plan != null && plans.Draft == null && plan.inEffect && UnityEngine.Mathf.Approximately(plan.readinessDays, training.BufferDays),
+                "a finished draft goes active, with a full buffer");
+            Check(plan != null && plan.tier == PlanTier.Basic, "a finished draft runs at the tier it was drafted at");
+            Check(!plans.WantsStaffWork && staff.ShouldSkip(officer), "with every buffer full, officers do other things");
+            Check(plans.ProducedPerDay(officer) > 0f && plans.ProducedPerDay() >= plans.ProducedPerDay(officer), "staff hours are recorded per officer");
             plans.Upkeep();
-            Check(soldier.health.hediffSet.HasHediff(PMC_DefOf.PMC_TrainingPlan.hediff) && officer.health.hediffSet.HasHediff(PMC_DefOf.PMC_TrainingPlan.hediff)
-                && !follower.health.hediffSet.HasHediff(PMC_DefOf.PMC_TrainingPlan.hediff), "plan effect reaches members only");
+            Check(soldier.health.hediffSet.HasHediff(training.hediff) && officer.health.hediffSet.HasHediff(training.hediff)
+                && !follower.health.hediffSet.HasHediff(training.hediff), "plan effect reaches members only");
             Check(DrillRules.GainFactor(soldier) > 1f && DrillRules.DrainFactor(soldier) < 1f,
                 $"training plan speeds Drill ({DrillRules.GainFactor(soldier):0.00} gain, {DrillRules.DrainFactor(soldier):0.00} drain)");
+
             if (plan != null)
             {
-                plan.lastReviewTick = Find.TickManager.TicksGame - plan.def.ReviewIntervalTicks - GenDate.TicksPerDay;
-                Check(plan.Strength < plan.quality && plan.Strength > 0f, $"overdue review weakens the plan ({plan.quality:0.00} to {plan.Strength:0.00})");
-                var review = (WorkGiver_ReviewPlan)DefDatabase<WorkGiverDef>.GetNamed("PMC_ReviewPlan").Worker;
-                Check(!review.ShouldSkip(officer), "backer is asked to review");
-                var alert = new Alert_PlanReviewOverdue();
-                bool alertWhileOverdue = alert.GetReport().active;
-                plans.Review(officer);
-                Check(UnityEngine.Mathf.Approximately(plan.Strength, plan.quality), "review restores the plan");
-                Check(alertWhileOverdue && !alert.GetReport().active, "overdue-review alert shows until the plan is reviewed");
+                // Tier effects are the def's numbers, exactly; an upgrade drafts the difference and keeps the plan running.
+                float PlanDrillGain()
+                {
+                    float g = 1f;
+                    PlanManager.ApplyDrillGain(ref g);
+                    return g;
+                }
+                int StageOf(Pawn p) => p.health.hediffSet.GetFirstHediffOfDef(training.hediff)?.CurStageIndex ?? -1;
+                Check(UnityEngine.Mathf.Approximately(PlanDrillGain(), training.EffectsAt(PlanTier.Basic).drillGainFactor) && StageOf(soldier) == 0,
+                    $"a basic training plan gives its basic numbers (gain x{PlanDrillGain():0.00}, stage {StageOf(soldier)})");
+                plans.StartDraft(training, PlanTier.Solid);
+                Check(plans.Draft != null && plans.Draft.upgrade && plans.Draft.fromTier == PlanTier.Basic
+                    && UnityEngine.Mathf.Approximately(plans.Draft.cost, plans.DraftCost(training, PlanTier.Solid) - plans.DraftCost(training, PlanTier.Basic))
+                    && plans.IsInEffect(plan) && plan.tier == PlanTier.Basic,
+                    $"an upgrade costs the difference ({plans.Draft?.cost:0.#} h), and the plan stays in effect at its old tier meanwhile");
+                plans.AddStaffHours(officer, 1000f);
+                Check(plans.Draft == null && plan.tier == PlanTier.Solid && plans.ActivePlans.Count(p => p.def == training) == 1
+                    && UnityEngine.Mathf.Approximately(plan.readinessDays, training.BufferDays),
+                    "a finished upgrade raises the same plan, keeping its readiness");
+                Check(UnityEngine.Mathf.Approximately(PlanDrillGain(), training.EffectsAt(PlanTier.Solid).drillGainFactor) && StageOf(soldier) == 1,
+                    $"the upgraded plan gives its solid numbers (gain x{PlanDrillGain():0.00}, stage {StageOf(soldier)})");
+                Check(!plans.CanDraft(training, PlanTier.Solid).Accepted && plans.CanDraft(training, PlanTier.Comprehensive).Accepted,
+                    "only a higher tier counts as an upgrade");
+                plans.Downgrade(plan, PlanTier.Basic);
+                Check(plan.tier == PlanTier.Basic && StageOf(soldier) == 0 && UnityEngine.Mathf.Approximately(PlanDrillGain(), training.EffectsAt(PlanTier.Basic).drillGainFactor),
+                    "a downgrade is instant");
+
+                // Readiness drains; below 75% staff work is wanted again.
+                float before = plan.readinessDays;
+                plans.Upkeep();
+                Check(plan.readinessDays < before, "readiness drains with time");
+                plan.readinessDays = training.BufferDays * 0.5f;
+                Check(plans.WantsStaffWork && !staff.ShouldSkip(officer), "a buffer below 75% asks for staff work");
+
+                // Lapse at 0, back in effect only at the return threshold.
+                var alert = new Alert_PlanLapsed();
+                plan.readinessDays = 0.001f;
+                plans.Upkeep();
+                Check(!plan.inEffect && !plans.IsInEffect(plan) && UnityEngine.Mathf.Approximately(DrillRules.GainFactor(soldier), 1f)
+                    && plans.PlanFor(training.hediff, soldier) == null, "a plan at 0 readiness lapses: no effect");
+                Check(alert.GetReport().active && plans.ActivePlans.Contains(plan), "a lapsed plan keeps its place, and the lapsed alert shows");
+                float upkeep = plans.UpkeepPerDay(plan);
+                plans.AddStaffHours(officer, planTuning.planReturnDays * 0.5f * upkeep);
+                Check(!plan.inEffect, "half refilled, the plan is still lapsed");
+                plans.AddStaffHours(officer, planTuning.planReturnDays * 0.6f * upkeep);
+                Check(plan.inEffect && !alert.GetReport().active, "refilled to the return threshold, the plan is back in effect");
             }
 
-            // A Logistics plan shortens the supply interval; demoting its backer ends it.
-            int baseInterval = PMCGameComponent.CurrentSupplyIntervalTicks;
-            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_SecondLieutenant);
-            plans.Start(PMC_DefOf.PMC_Logistics, soldier);
-            Check(PMCGameComponent.CurrentSupplyIntervalTicks < baseInterval, $"logistics plan brings supply sooner ({baseInterval} to {PMCGameComponent.CurrentSupplyIntervalTicks} ticks)");
-            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Private);
-            plans.Upkeep();
-            Check(plans.ActivePlan(PMC_DefOf.PMC_Logistics) == null, "plan ends when its backer is no longer an officer");
+            if (plans.Slots == 1 && plan != null)
+            {
+                // Slots full: the next finished draft waits in reserve, and swaps in instantly.
+                plans.StartDraft(PMC_DefOf.PMC_Logistics, PlanTier.Solid);
+                plans.AddStaffHours(officer, 1000f);
+                Check(plans.Reserve?.def == PMC_DefOf.PMC_Logistics && plans.ActivePlans.Count == 1, "with every slot used, a finished draft waits in reserve");
+                Check(!plans.CanDraft(PMC_DefOf.PMC_DefensivePosture).Accepted, "no new draft while a plan waits in reserve");
+                int baseInterval = PMCGameComponent.CurrentSupplyIntervalTicks;
+                plans.SwapReserve(plan);
+                Plan logistics = plans.ActivePlan(PMC_DefOf.PMC_Logistics);
+                Check(logistics != null && plans.ActivePlan(training) == null && plans.Reserve == null, "swapping the reserve in replaces the plan at once");
+                Check(PMCGameComponent.CurrentSupplyIntervalTicks < baseInterval, $"logistics plan brings supply sooner ({baseInterval} to {PMCGameComponent.CurrentSupplyIntervalTicks} ticks)");
+                int standingBefore = Standing.Value;
+                Standing.Set(10);
+                Check(SupplyDrops.StandingFactor > Standing.SupplyFactor + 0.01f,
+                    $"logistics plan narrows the loss from poor standing ({Standing.SupplyFactor:0.00} to {SupplyDrops.StandingFactor:0.00})");
+                Standing.Set(standingBefore);
 
-            // State for the save/load check.
-            table.Order(PMC_DefOf.PMC_DefensivePosture);
-            table.progress = 100f;
-            tableId = table.ThingID;
+                // A second officer adds a slot; losing them shelves the lowest plan, which keeps its place.
+                MembershipActions.SetRank(soldier, PMC_DefOf.PMC_SecondLieutenant);
+                plans.Recount();
+                plans.StartDraft(training);
+                plans.AddStaffHours(officer, 1000f);
+                plan = plans.ActivePlan(training);
+                Check(plans.Slots == 2 && plan != null && plans.ActivePlans.IndexOf(plan) == 1, "a second officer's slot takes the next plan");
+                MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Private);
+                plans.Upkeep();
+                Check(plan != null && plans.IsShelved(plan) && plans.ActivePlans.Count == 2 && !plans.IsInEffect(plan),
+                    "losing a slot shelves the lowest plan, which keeps its place");
+                plans.Move(1, 0);
+                Check(plans.ActivePlans[0] == plan && plans.IsShelved(logistics) && !plans.IsShelved(plan), "reordering decides which plan is funded");
+                plans.CancelPlan(logistics);
+                Check(plans.ActivePlans.Count == 1 && plans.ActivePlan(PMC_DefOf.PMC_Logistics) == null, "cancelling a plan frees its slot");
+            }
+            else
+            {
+                Skip("plans: reserve, swap and shelving (needs a unit with exactly one plan slot)");
+            }
+
+            // The other plan types, each put at the top for a moment.
+            void WithPlan(PlanDef def, System.Action check, PlanTier tier = PlanTier.Comprehensive)
+            {
+                Plan temp = plans.AddActiveForTest(def, tier);
+                plans.Upkeep();
+                check();
+                plans.CancelPlan(temp);
+            }
+            var intelTuning = new ContractTuning();
+            WithPlan(PMC_DefOf.PMC_Intelligence, () => Check(ContractGen.BadIntelChance(intelTuning) < intelTuning.badIntelChance && PlanManager.FobWarningDaysOffset() > 0.5f,
+                $"an intelligence estimate lowers bad intel ({ContractGen.BadIntelChance(intelTuning):0.00}) and warns earlier (+{PlanManager.FobWarningDaysOffset():0.0} d)"));
+            WithPlan(PMC_DefOf.PMC_Personnel, () => Check(PlanManager.RecruitIntervalFactor() < 1f && PlanManager.RecruitMaxSkillOffset() > 0,
+                $"personnel requests bring recruits sooner (x{PlanManager.RecruitIntervalFactor():0.00}) and better (+{PlanManager.RecruitMaxSkillOffset()})"));
+            Need_Joy joy = soldier.needs?.joy;
+            JoyKindDef joyKind = JoyKindDefOf.Meditative;
+            float JoyGain()
+            {
+                joy.CurLevel = 0.2f;
+                joy.GainJoy(0.02f, joyKind);
+                return joy.CurLevel - 0.2f;
+            }
+            if (joy == null)
+            {
+                Skip("morale: the soldier has no recreation need");
+            }
+            else
+            {
+                float baseGain = JoyGain();
+                WithPlan(PMC_DefOf.PMC_Morale, () =>
+                {
+                    float planGain = JoyGain();
+                    Check(soldier.health.hediffSet.HasHediff(PMC_DefOf.PMC_Morale.hediff) && planGain > baseGain * 1.15f,
+                        $"a morale plan makes recreation go further ({baseGain:0.0000} to {planGain:0.0000})");
+                });
+            }
+            ThoughtDef lookedAfter = DefDatabase<ThoughtDef>.GetNamed("PMC_MoraleLookedAfter");
+            WithPlan(PMC_DefOf.PMC_Morale, () => Check(lookedAfter.Worker.CurrentState(soldier).Active, "a comprehensive morale plan makes members feel looked after"));
+            WithPlan(PMC_DefOf.PMC_Morale, () => Check(!lookedAfter.Worker.CurrentState(soldier).Active, "a solid morale plan gives no mood thought"), PlanTier.Solid);
+            WithPlan(PMC_DefOf.PMC_CasualtyCare, () =>
+            {
+                HediffStage stage = soldier.health.hediffSet.GetFirstHediffOfDef(PMC_DefOf.PMC_CasualtyCare.hediff)?.CurStage;
+                Check(stage?.statOffsets?.Any(m => m.stat == StatDefOf.MedicalTendQuality && m.value > 0f) == true
+                    && stage.statFactors?.Any(m => m.stat == StatDefOf.InjuryHealingFactor && m.value > 1f) == true,
+                    "a comprehensive casualty care plan improves tending and healing");
+            });
+            WithPlan(PMC_DefOf.PMC_FieldFortification, () => Check(soldier.health.hediffSet.GetFirstHediffOfDef(PMC_DefOf.PMC_FieldFortification.hediff)?.CurStage?.statOffsets
+                ?.Any(m => m.stat == StatDefOf.ConstructionSpeed && m.value > 0f) == true, "a field fortification plan speeds construction"));
+
+            // Plans that change what HQ sends.
+            float PerMember(ThingDef def) => Entitlement.CurrentLines.Where(l => l.thing == def).Sum(l => l.perMember);
+            float Base(ThingDef def) => Entitlement.Lines.Where(l => l.thing == def).Sum(l => l.perMember);
+            ThingDef rifleDef = DefDatabase<ThingDef>.GetNamed("Gun_AssaultRifle");
+            ThingDef smg = DefDatabase<ThingDef>.GetNamed("Gun_HeavySMG");
+            ThingDef shotgun = DefDatabase<ThingDef>.GetNamed("Gun_PumpShotgun");
+            WithPlan(PMC_DefOf.PMC_Logistics, () =>
+            {
+                float expected = Base(PMC_DefOf.PMC_ProteinBase) * 1.5f;
+                Check(UnityEngine.Mathf.Abs(PerMember(PMC_DefOf.PMC_ProteinBase) - expected) < 0.01f && PerMember(PMC_DefOf.PMC_VegetableBase) > Base(PMC_DefOf.PMC_VegetableBase),
+                    $"a comprehensive logistics plan sends more cooking stock ({Base(PMC_DefOf.PMC_ProteinBase)} to {PerMember(PMC_DefOf.PMC_ProteinBase):0.#} protein per member)");
+            });
+            WithPlan(PMC_DefOf.PMC_Logistics, () => Check(UnityEngine.Mathf.Approximately(PerMember(PMC_DefOf.PMC_ProteinBase), Base(PMC_DefOf.PMC_ProteinBase)),
+                "a basic logistics plan leaves the ration scale alone"), PlanTier.Basic);
+            WithPlan(PMC_DefOf.PMC_StormUnit, () =>
+            {
+                float share = PMC_DefOf.PMC_StormUnit.EffectsAt(PlanTier.Comprehensive).supplyExtras[0].perMember;
+                Check(PerMember(rifleDef) < Base(rifleDef) && UnityEngine.Mathf.Abs(PerMember(smg) - share) < 0.01f && UnityEngine.Mathf.Abs(PerMember(shotgun) - share) < 0.01f,
+                    $"a storm unit loadout swaps rifles for SMGs and shotguns (rifles {PerMember(rifleDef):0.00}, SMGs {PerMember(smg):0.00}, shotguns {PerMember(shotgun):0.00} per member)");
+                if (Entitlement.CombatExtendedActive)
+                {
+                    ThingDef smgAmmo = Entitlement.CEAmmoFor(smg), shellAmmo = Entitlement.CEAmmoFor(shotgun);
+                    Check(smgAmmo != null && shellAmmo != null && PerMember(smgAmmo) > 0f && PerMember(shellAmmo) > 0f
+                            && smgAmmo.HasComp(typeof(CompIssued)) && shellAmmo.HasComp(typeof(CompIssued)),
+                        $"CE: the storm loadout brings its own ammo, issued ({smgAmmo?.defName}, {shellAmmo?.defName})");
+                }
+            });
+            Check(PerMember(smg) == 0f && UnityEngine.Mathf.Approximately(PerMember(rifleDef), Base(rifleDef)), "with the plan gone, supply is back to standard");
+
             Need_Drill officerDrill = DrillRules.NeedOf(officer);
             if (officerDrill != null)
             {

@@ -32,7 +32,7 @@ namespace PMC
             {
                 return "PMC_AlertUnderstrengthDesc".Translate(counts.Named("COUNTS"),
                     tuning.understrengthDrillDrainFactor.ToStringPercent("0").Named("DRAIN"),
-                    tuning.understrengthPlanFactor.ToStringPercent("0").Named("PLANS"));
+                    tuning.understrengthPlanUpkeepFactor.ToStringPercent("0").Named("PLANS"));
             }
             return "PMC_AlertOverstretchedDesc".Translate(counts.Named("COUNTS"),
                 (state?.GraceTicksLeft ?? 0).ToStringTicksToPeriod().Named("LEFT"));

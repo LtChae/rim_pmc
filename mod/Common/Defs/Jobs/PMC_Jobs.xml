@@ -11,16 +11,9 @@
   </JobDef>
 
   <JobDef>
-    <defName>PMC_DraftPlan</defName>
+    <defName>PMC_StaffWorkJob</defName>
     <driverClass>PMC.JobDriver_StaffWork</driverClass>
-    <reportString>drafting a plan at TargetA.</reportString>
-    <allowOpportunisticPrefix>true</allowOpportunisticPrefix>
-  </JobDef>
-
-  <JobDef>
-    <defName>PMC_ReviewPlan</defName>
-    <driverClass>PMC.JobDriver_StaffWork</driverClass>
-    <reportString>reviewing plans at TargetA.</reportString>
+    <reportString>doing staff work at TargetA.</reportString>
     <allowOpportunisticPrefix>true</allowOpportunisticPrefix>
   </JobDef>
 

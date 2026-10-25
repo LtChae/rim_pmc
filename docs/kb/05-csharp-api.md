@@ -126,6 +126,15 @@ Textures and materials **must** be loaded on the main thread after content loads
 
 The key goes in `Languages/English/Keyed/*.xml`: `<PMC_ContractSigned>{PAWN_nameDef} signed for {AMOUNT} silver.</PMC_ContractSigned>`. `Translate()` returns `TaggedString`; use `.Resolve()` or implicit string conversion. Use `.CapitalizeFirst()` for labels.
 
+## Main tabs (verified 1.6)
+
+- A `MainButtonDef` with `workerClass` (subclass `MainButtonWorker_ToggleTab`) and `tabWindowClass` (subclass `MainTabWindow`). Example: `src/PMC/UI/`.
+- `MainButtonWorker.Visible` is virtual, and `MainButtonsRoot` skips invisible buttons, so override it to hide a tab until it applies. `ButtonBarPercent` draws a fill bar on the button (Research shows project progress). Both are read every frame, so keep them cheap.
+- Sub-tabs are `TabRecord(label, clickedAction, Func<bool> selected)`. `TabDrawer.DrawTabs(rect, tabs)` draws them *above* `rect`, so first move `rect.yMin` down by `TabDrawer.TabHeight` (32).
+- Drag to reorder: on `EventType.Repaint` only, call `ReorderableWidget.NewGroup((from, to) => ..., ReorderableDirection.Vertical, listRect)`, then `ReorderableWidget.Reorderable(group, rowRect)` for each row. `to` is the insertion index *before* removing `from`, so for `to > from` the final index is `to - 1`. It stores screen rects, so it works inside scroll views. Bills use `TexButton.ReorderUp/ReorderDown` arrows instead.
+- Open a tab from code: `Find.MainTabsRoot.SetCurrentTab(def)`. From an alert, override `Alert.OnClick`.
+- UI can only be drawn inside OnGUI. To exercise a window from a test, hook `GameComponent.GameComponentOnGUI` and draw on `EventType.Repaint`.
+
 ## Logging
 
 `Log.Message`, `Log.Warning`, `Log.Error`, `Log.ErrorOnce(text, key)`, `Log.WarningOnce(text, key)`. Prefix messages with `[PMC]`. Red errors pop open the debug log in dev mode, so don't log errors for expected situations.

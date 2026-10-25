@@ -21,7 +21,33 @@ namespace PMC
         // ---- overstretch ----
         public float overstretchGraceDays = 2f;
         public float understrengthDrillDrainFactor = 1.5f;
-        public float understrengthPlanFactor = 0.75f;
+        /// <summary>Plan upkeep multiplier while the command is understrength.</summary>
+        public float understrengthPlanUpkeepFactor = 1.33f;
+
+        // ---- plans (staff hours) ----
+        /// <summary>Draft cost and upkeep multipliers per plan tier (Basic, Solid, Comprehensive).</summary>
+        public List<float> planTierDraftFactors = new List<float> { 1f, 2f, 3.5f };
+        public List<float> planTierUpkeepFactors = new List<float> { 1f, 1.75f, 3f };
+
+        /// <summary>Upkeep of an active plan, in staff hours a day: base + perMember x unit size.</summary>
+        public float planUpkeepBase = 1f;
+        public float planUpkeepPerMember = 0.2f;
+
+        /// <summary>Staff hours to draft a plan: base + perMember x unit size, locked when the draft starts.</summary>
+        public float planDraftBase = 6f;
+        public float planDraftPerMember = 1.5f;
+
+        /// <summary>A plan's readiness buffer, in days of upkeep (a PlanDef may set its own).</summary>
+        public float planBufferDays = 3f;
+
+        /// <summary>Staff work is offered while a plan's readiness is below this share of its buffer.</summary>
+        public float staffWorkWantedBelow = 0.75f;
+
+        /// <summary>A lapsed plan comes back into effect once refilled to this many days of readiness.</summary>
+        public float planReturnDays = 1f;
+
+        /// <summary>Plan slots an acting commander provides while no officer is on duty.</summary>
+        public int actingCommanderPlanSlots = 1;
 
         // ---- standing (the company's goodwill with the player) ----
         /// <summary>Standing never drops below this, so the company stays an ally (vanilla breaks an alliance at 0).</summary>
@@ -80,6 +106,9 @@ namespace PMC
                 yield return "commissionMinRank is not set";
             if (standingFloor < 1)
                 yield return "standingFloor below 1 would let the alliance break";
+            if (planTierDraftFactors == null || planTierDraftFactors.Count != PlanTierUtility.Count
+                || planTierUpkeepFactors == null || planTierUpkeepFactors.Count != PlanTierUtility.Count)
+                yield return "planTierDraftFactors and planTierUpkeepFactors need one entry per plan tier";
         }
     }
 }

@@ -13,14 +13,14 @@ namespace PMC
     }
 
     /// <summary>
-    /// Keeps a plan hediff's severity at the plan's strength, and removes the hediff once the plan has ended
-    /// or no longer reaches this pawn (not a member, or away from home for a home-only plan).
+    /// Keeps a plan hediff's severity at the plan's strength, and removes the hediff once no plan with it reaches
+    /// this pawn (ended, lapsed, shelved, not a member, or away from the plan's ground).
     /// </summary>
     public class HediffComp_PlanEffect : HediffComp
     {
-        private Plan Plan => PlanManager.Current?.PlanWithHediff(parent.def);
+        private Plan Plan => PlanManager.Current?.PlanFor(parent.def, Pawn);
 
-        public override bool CompShouldRemove => !PlanManager.Applies(Plan, Pawn);
+        public override bool CompShouldRemove => Plan == null;
 
         public override void CompPostTickInterval(ref float severityAdjustment, int delta)
         {
@@ -28,7 +28,7 @@ namespace PMC
                 return;
             Plan plan = Plan;
             if (plan != null)
-                parent.Severity = Mathf.Max(plan.Strength, 0.001f);
+                parent.Severity = plan.tier.Severity();
         }
 
         public override string CompTipStringExtra
@@ -39,9 +39,8 @@ namespace PMC
                 if (plan == null)
                     return null;
                 string forContract = plan.quest != null ? "PMC_PlanForContract".Translate(plan.quest.name.Named("QUEST")).Resolve() + " " : "";
-                return forContract + "PMC_PlanHediffTip".Translate((plan.backer?.LabelShort ?? "?").Named("PAWN"),
-                    plan.Strength.ToStringPercent("0").Named("STRENGTH"),
-                    (plan.endTick - Find.TickManager.TicksGame).ToStringTicksToPeriod().Named("LEFT"));
+                return forContract + "PMC_PlanHediffTip".Translate(plan.tier.LabelCap().Named("TIER"),
+                    plan.readinessDays.ToString("0.0").Named("READINESS"));
             }
         }
     }

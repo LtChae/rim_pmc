@@ -92,4 +92,19 @@
     </stages>
   </ThoughtDef>
 
+  <!-- A comprehensive morale plan (PMC_Plan_Morale at its top stage). -->
+  <ThoughtDef>
+    <defName>PMC_MoraleLookedAfter</defName>
+    <workerClass>PMC.ThoughtWorker_PlanComprehensive</workerClass>
+    <hediff>PMC_Plan_Morale</hediff>
+    <validWhileDespawned>true</validWhileDespawned>
+    <stages>
+      <li>
+        <label>looked after</label>
+        <description>Mail turns up on time, leave comes round fairly and someone remembered my birthday. The unit looks after its own.</description>
+        <baseMoodEffect>3</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+
 </Defs>

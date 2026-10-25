@@ -53,16 +53,24 @@ namespace PMC
         public static HediffDef PMC_Drilled;
         public static TimeAssignmentDef PMC_Drill;
         public static JobDef PMC_DrillJob;
-        public static JobDef PMC_DraftPlan;
-        public static JobDef PMC_ReviewPlan;
+        public static JobDef PMC_StaffWorkJob;
         public static WorkTypeDef PMC_StaffWork;
+        public static StatDef PMC_PlanningSpeed;
+        public static StatDef PMC_PlanningSpeedFactor;
         public static StatDef PMC_ShootingLearningFactor;
         public static StatDef PMC_MeleeLearningFactor;
+        public static MainButtonDef PMC_Unit;
 
         public static PlanDef PMC_DefensivePosture;
         public static PlanDef PMC_Logistics;
         public static PlanDef PMC_TrainingPlan;
         public static PlanDef PMC_OperationOrder;
+        public static PlanDef PMC_CasualtyCare;
+        public static PlanDef PMC_Morale;
+        public static PlanDef PMC_Intelligence;
+        public static PlanDef PMC_Personnel;
+        public static PlanDef PMC_FieldFortification;
+        public static PlanDef PMC_StormUnit;
 
         public static SupplyEntitlementDef PMC_StandardEntitlement;
         public static IncidentDef PMC_SupplyDropLost;

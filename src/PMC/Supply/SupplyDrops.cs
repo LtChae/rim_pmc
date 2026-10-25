@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace PMC
@@ -11,8 +12,8 @@ namespace PMC
     /// </summary>
     public static class SupplyDrops
     {
-        /// <summary>Scales every shortfall by the unit's standing with HQ.</summary>
-        public static float StandingFactor => Standing.SupplyFactor;
+        /// <summary>Scales every shortfall by the unit's standing with HQ. A Logistics plan narrows the loss from poor standing.</summary>
+        public static float StandingFactor => 1f - (1f - Standing.SupplyFactor) * PlanManager.StandingShortfallFactor();
 
         /// <summary>Delivers to every player home map that has a drop point. Returns the number of items dropped.</summary>
         public static int DeliverAll(bool sendLetter = true, bool instant = false)
@@ -76,15 +77,12 @@ namespace PMC
         {
             if (members <= 0)
                 return 0;
-            Dictionary<ThingDef, int> stock = CountIssuedStock(map);
             var things = new List<Thing>();
-            foreach (SupplyEntry line in Entitlement.Lines)
+            foreach (SupplyForecastLine line in Forecast(map, members))
             {
-                int authorized = GenMath.RoundRandom(line.perMember * members);
-                stock.TryGetValue(line.thing, out int have);
-                int shortfall = GenMath.RoundRandom((authorized - have) * StandingFactor);
+                int shortfall = GenMath.RoundRandom(line.wouldDrop);
                 if (shortfall > 0)
-                    MakeThings(line, shortfall, things);
+                    MakeThings(line.entry, shortfall, things);
             }
             if (things.Count == 0)
                 return 0;
@@ -111,6 +109,31 @@ namespace PMC
             return count;
         }
 
+        /// <summary>
+        /// What a drop to this map would bring now, per entitlement line: the authorized stock, the issued stock on
+        /// hand, and the shortfall after the standing factor (unrounded; the drop rounds it at random).
+        /// </summary>
+        public static List<SupplyForecastLine> Forecast(Map map, int members)
+        {
+            List<SupplyEntry> entitled = Entitlement.CurrentLines;
+            Dictionary<ThingDef, int> stock = CountIssuedStock(map, entitled);
+            float standing = StandingFactor;
+            var lines = new List<SupplyForecastLine>();
+            foreach (SupplyEntry entry in entitled)
+            {
+                float authorized = entry.perMember * members;
+                stock.TryGetValue(entry.thing, out int have);
+                lines.Add(new SupplyForecastLine
+                {
+                    entry = entry,
+                    authorized = authorized,
+                    onHand = have,
+                    wouldDrop = Mathf.Max(0f, (authorized - have) * standing)
+                });
+            }
+            return lines;
+        }
+
         private static void MakeThings(SupplyEntry line, int count, List<Thing> into)
         {
             while (count > 0)
@@ -135,7 +158,7 @@ namespace PMC
                 thing.SetColor(UniformColor, reportFailure: false);
         }
 
-        public static UnityEngine.Color UniformColor
+        public static Color UniformColor
         {
             get
             {
@@ -145,7 +168,10 @@ namespace PMC
         }
 
         /// <summary>Issued items already held by the unit on this map: on the ground, worn, equipped and carried.</summary>
-        public static Dictionary<ThingDef, int> CountIssuedStock(Map map)
+        public static Dictionary<ThingDef, int> CountIssuedStock(Map map) => CountIssuedStock(map, Entitlement.CurrentLines);
+
+        /// <param name="lines">The supplied lines whose loose stock on the map is counted.</param>
+        public static Dictionary<ThingDef, int> CountIssuedStock(Map map, List<SupplyEntry> lines)
         {
             var stock = new Dictionary<ThingDef, int>();
             void Add(Thing t)
@@ -156,7 +182,7 @@ namespace PMC
                 stock[t.def] = n + t.stackCount;
             }
 
-            foreach (SupplyEntry line in Entitlement.Lines)
+            foreach (SupplyEntry line in lines)
             {
                 foreach (Thing t in map.listerThings.ThingsOfDef(line.thing))
                     Add(t);
@@ -191,5 +217,14 @@ namespace PMC
                 .GroupBy(t => t.def)
                 .Select(g => "  - " + g.Key.LabelCap + " x" + g.Sum(t => t.stackCount)));
         }
+    }
+
+    /// <summary>One line of a supply forecast (see SupplyDrops.Forecast).</summary>
+    public class SupplyForecastLine
+    {
+        public SupplyEntry entry;
+        public float authorized;
+        public int onHand;
+        public float wouldDrop;
     }
 }

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
-  <!-- Staff work: only officers ever take these jobs. -->
+  <!-- Staff work: officers (and an acting commander) produce staff hours for the unit's plans. -->
   <WorkTypeDef>
     <defName>PMC_StaffWork</defName>
     <labelShort>staff</labelShort>
     <pawnLabel>Staff officer</pawnLabel>
     <gerundLabel>staff work</gerundLabel>
-    <description>Draft and review the unit's plans at an operations table. Only officers do staff work.</description>
+    <description>Draft the unit's plans and keep them current at an operations table. Only officers, or an acting commander, do staff work, and only while the plans need it.</description>
     <verb>Plan at</verb>
     <naturalPriority>101</naturalPriority>
     <disabledForSlaves>true</disabledForSlaves>
@@ -21,26 +21,12 @@
   </WorkTypeDef>
 
   <WorkGiverDef>
-    <defName>PMC_ReviewPlan</defName>
-    <label>review plans</label>
-    <giverClass>PMC.WorkGiver_ReviewPlan</giverClass>
+    <defName>PMC_DoStaffWork</defName>
+    <label>do staff work</label>
+    <giverClass>PMC.WorkGiver_StaffWork</giverClass>
     <workType>PMC_StaffWork</workType>
-    <verb>review plans at</verb>
-    <gerund>reviewing plans at</gerund>
-    <priorityInType>110</priorityInType>
-    <requiredCapacities>
-      <li>Manipulation</li>
-    </requiredCapacities>
-    <canBeDoneByMechs>false</canBeDoneByMechs>
-  </WorkGiverDef>
-
-  <WorkGiverDef>
-    <defName>PMC_DraftPlan</defName>
-    <label>draft plans</label>
-    <giverClass>PMC.WorkGiver_DraftPlan</giverClass>
-    <workType>PMC_StaffWork</workType>
-    <verb>draft a plan at</verb>
-    <gerund>drafting a plan at</gerund>
+    <verb>do staff work at</verb>
+    <gerund>doing staff work at</gerund>
     <priorityInType>100</priorityInType>
     <requiredCapacities>
       <li>Manipulation</li>

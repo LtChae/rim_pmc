@@ -36,7 +36,7 @@ namespace PMC
         {
             if (count <= 0)
                 return null;
-            return Generate(PMC_DefOf.PMC_Recruits, PMC_DefOf.PMC_Recruit, count, PMC_DefOf.PMC_Private, Tuning.recruitMaxCombatSkill);
+            return Generate(PMC_DefOf.PMC_Recruits, PMC_DefOf.PMC_Recruit, count, PMC_DefOf.PMC_Private, Tuning.recruitMaxCombatSkill + PlanManager.RecruitMaxSkillOffset());
         }
 
         private static Quest Generate(QuestScriptDef script, PawnKindDef kind, int count, RoyalTitleDef rank, int maxCombatSkill, Map map = null)

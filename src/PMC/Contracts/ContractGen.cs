@@ -76,11 +76,14 @@ namespace PMC
         /// <summary>Debug and self-test override for <see cref="RollBadIntel"/>: true or false forces the outcome, null rolls.</summary>
         public static bool? ForceBadIntel;
 
+        /// <summary>The chance of bad intel, lowered by an Intelligence estimate.</summary>
+        public static float BadIntelChance(ContractTuning tuning) => tuning.badIntelChance * PlanManager.BadIntelChanceFactor();
+
         /// <summary>Whether HQ's intel on this contract is wrong, and by how much the real enemy outweighs the briefing.</summary>
         public static bool RollBadIntel(ContractTuning tuning, out float factor)
         {
             factor = 1f;
-            if (!(ForceBadIntel ?? Rand.Chance(tuning.badIntelChance)))
+            if (!(ForceBadIntel ?? Rand.Chance(BadIntelChance(tuning))))
                 return false;
             factor = tuning.badIntelFactor.RandomInRange;
             return true;

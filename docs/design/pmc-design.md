@@ -1,6 +1,6 @@
 # PMC Unit — Design
 
-Status: **phases 1–7 implemented, plus rival companies and fortunes of war** (next is playtesting and tuning) (2026-10-18). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
+Status: **phases 1–8 implemented, plus rival companies and fortunes of war** (next is playtesting and tuning) (2026-10-22). Mod: **Rim PMC** (`Liegeman.RimPMC`, prefix `PMC_`, namespace `PMC`). Faction name and all numbers are placeholders until tuning.
 
 ## Vision
 
@@ -165,16 +165,203 @@ These are built on the vanilla permit workers and are almost entirely XML (`PMC_
 
 ## Plans (officers)
 
-- An officer works at an **operations table** to produce a plan.
-- **Plan types (working list):**
-  - **Defensive Posture:** combat bonuses on the home map.
-  - **Logistics:** work speed and supply improvements.
-  - **Operation Order:** ordered at the operations table for one accepted company contract that has ground to fight on. Combat bonuses (aiming, melee, move speed, mental break threshold, plus suppression under CE) apply only on that contract's maps: the position, the patrol waypoints, an enemy camp, or the home base for Defend the FOB. It stands down when the contract ends. Reviews are every 4 days and decay more slowly, because the backer may be out in the field.
-  - **Training:** faster Drill gain.
-- **Quality** comes from Intellectual + Social and scales the bonus. **Duration** is fixed per type.
-- **Limits:** one active plan per type, and each officer can back a set number of plans.
-- **Upkeep (periodic review):** the backing officer must spend some hours at the operations table every few days, or the plan decays. A plan ends if its officer dies, is captured or is demoted.
-- **Affects unit members only.** The bonus appears as a hediff on each member so players can see it.
+*Redesigned 2026-10-22 (phase 8), tiered 2026-10-25. Plans work like research: the unit's officers produce a shared pool of **staff hours**, which keeps the active plans running and drafts new ones. Plans belong to the unit, not to one officer. They're managed in the [Unit tab](#unit-tab), not at the table.*
+
+**Purpose.** Plans justify the officer corps: officers make the unit stronger from the operations table, without being risked in combat. Two axes: **more officers → more plans** (slots), **better officers → bigger plans** (more staff hours, so higher tiers are affordable).
+
+### Tiers
+
+Every plan is drafted at one of three tiers, chosen by the player: **Basic**, **Solid** or **Comprehensive**. A higher tier costs more to draft and to keep, and does more. There is no random or hidden quality: officer skill matters only through Planning speed. Tier effects are fixed numbers, shown on the catalog card for each tier.
+
+| Tier | Draft cost | Upkeep | Effect |
+|---|---|---|---|
+| Basic | ×1 | ×1 | Noticeable |
+| Solid | ×2 | ×1.75 | About Drill "sharp" for combat plans |
+| Comprehensive | ×3.5 | ×3 | Strong, plus an extra effect line on some plans |
+
+(`planTierDraftFactors`, `planTierUpkeepFactors` in `PMC_Command`.)
+
+- **Upgrade:** draft only the difference in draft cost (`DraftCost(new) − DraftCost(old)`, locked at start). The plan stays in effect at its old tier meanwhile, and an upgrade doesn't need a free slot or an empty reserve. It's the one draft in progress, like any other.
+- **Downgrade:** instant, no refund. It's the player's lever when labor runs short, instead of letting a plan lapse. It drops any upgrade under way for that plan.
+- **Acting commander:** may draft Basic only. Plans already at a higher tier keep it, and lapse if the labor isn't there.
+
+**Plan types and tier effects** (placeholders; member effects are the hediff stage for the tier, unit-wide effects are `PlanDef.tiers`). Combat stats are ones vanilla and CE both read; melee hit chance is in skill levels.
+
+| Plan | Basic | Solid | Comprehensive |
+|---|---|---|---|
+| **Defensive Posture** (home maps) | aiming ×0.96, melee +1 | aiming ×0.93, melee +1.5 | aiming ×0.9, melee +2, mental break threshold −0.04 |
+| **Operation Order** (the contract's maps) | aiming ×0.95, melee +1 | aiming ×0.92, melee +1.5, move +0.06 | aiming ×0.9, melee +2, move +0.12, break threshold −0.05 |
+| **Casualty Care** | tend quality +8%, surgery +4% | +15%, +8% | +22%, +12%, injury healing ×1.2 |
+| **Field Fortification** | construction speed +10%, success +3% | +20%, +5% | +30%, +8% |
+| **Training** | Drill gain ×1.25, drain ×0.85 | ×1.5, ×0.7 | ×1.8, ×0.55 |
+| **Morale** | recreation ×1.2 | ×1.4 | ×1.6, "looked after" +3 mood |
+| **Logistics** | drop interval ×0.85 | ×0.8, standing loss ×0.5 | ×0.75, standing loss ×0.5, nutrient bases ×1.5 |
+| **Intelligence estimate** | bad intel ×0.75, FOB warning +0.5 d | ×0.5, +1 d | ×0.25, +2 d |
+| **Personnel Requests** | recruit interval ×0.8, skill cap +1 | ×0.6, +2 | ×0.45, +3 |
+| **Storm Unit loadout** | a quarter of the rifles become SMGs and shotguns | half | three quarters |
+
+- **Operation Order:** drafted for one accepted company contract that has ground to fight on (chosen in the tab). It stands down when the contract ends. One order per contract, so a unit can run several. Its buffer is longer (below), because the officers may be in the field.
+- **Casualty Care, Field Fortification:** vanilla pawn stats (`MedicalTendQuality`, `MedicalSurgerySuccessChance`, `InjuryHealingFactor`, `ConstructionSpeed`, `ConstructSuccessChance`) on the hediff.
+- **Morale:** recreation isn't a pawn stat (`JoyGainFactor` belongs to the joy source, and `Need_Joy.GainJoy` only applies tolerance), so one small prefix on `GainJoy` scales it for members. The Comprehensive mood thought is `PMC_MoraleLookedAfter` (`ThoughtWorker_PlanComprehensive`).
+- **Logistics:** supply only. It absorbs the old Extra Rations request at Comprehensive. The standing loss is the gap between `Standing.SupplyFactor` and 1.
+- **Intelligence estimate:** pays off only if you take contracts, so it competes with Defensive Posture. **Personnel Requests:** only useful while slots are free, a growth plan.
+- **Storm Unit:** `supplyFactors` and `supplyExtras` on the tier; CE ammo follows any gun added or scaled.
+
+Each plan has an effect hediff on unit members only, with one stage per tier, so players can see it. Plans with unit-wide effects still show the hediff, for visibility.
+
+### Staff hours (the labor)
+
+- An officer doing **Staff work** at an operations table produces staff hours, like research. Rate = a new **Planning speed** stat (from Intellectual and Social, like `ResearchSpeed` from Intellectual) × the table's speed factor. Staff work gives Intellectual and Social XP.
+- 1 staff hour = 1 in-game hour (2,500 ticks) of work at Planning speed 1.0. An average officer with work to do gives about **6 staff hours a day**.
+- Only officers, and an acting commander, produce staff hours. Officers off the home maps (caravans, deployments, contract sites) produce none.
+- **Officers only work when there's work.** Staff work is offered while any plan's buffer is below 75% or a draft is in progress. When every buffer is full and nothing is being drafted, officers do other things. Unlike research, staff work never becomes a job that always has work.
+
+### Unit size drives the cost
+
+Let **N** be the unit's headcount: members who count toward capacity (soldiers and officers, never followers). This is the same headcount supply uses.
+
+| Cost | Formula (placeholders) | Why |
+|---|---|---|
+| **Upkeep** per active plan, staff hours a day | `(upkeepBase + upkeepPerMember × N × unitSizeScaling) × upkeepFactor × tier upkeep factor` (Basic: 1 + 0.2 N); × 1.33 while understrength | More people to brief, roster and coordinate |
+| **Draft cost** of a new plan, staff hours | `(draftBase + draftPerMember × N × unitSizeScaling) × draftFactor × tier draft factor` (Basic: 6 + 1.5 N) | A plan for a big unit is a bigger document |
+| **Plan slots** (plans active at once) | Sum of every officer's `planSlots` by rank (1, 1, 2, 2, 3) | More officers can run more lines of effort |
+
+The intended tension: officers scale both labor and slots, while N scales both costs. Small units have one or two slots but cheap drafts, so they can switch focus within a couple of days. Large units have many slots, but every plan is expensive to keep and slow to replace. Filling every slot takes skilled officers and good tables.
+
+Worked example, using the current `commandPoints` and `planSlots`, average officers (6 staff hours a day), and the placeholder formulas:
+
+| Unit | N | Slots | Staff hours/day | Upkeep per plan | Plans sustainable | Draft cost | Days to draft, no plans running | Days to draft a replacement, slots full |
+|---|---|---|---|---|---|---|---|---|
+| 2Lt + 3 soldiers | 4 | 1 | 6 | 1.8 | 1 (slot-limited, 4.2/day spare) | 12 | 2 | 3 |
+| Capt + Lt + 9 soldiers | 11 | 3 | 12 | 3.2 | 3 (2.4/day spare) | 22.5 | 2 | 9 |
+| Maj + Capt + Lt + 2Lt + 18 soldiers | 22 | 6 | 24 | 5.4 | 4 of 6 (2.4/day spare) | 39 | 2 | 16 |
+
+The last column is the real "time to adapt". At these placeholder numbers a large unit at its labor limit needs about 16 days to draft a replacement. That's probably too slow; dropping a plan to free labor brings it to about 5. Tune `draftPerMember` first.
+
+Per-type multipliers on upkeep and draft cost (`upkeepFactor`, `draftFactor` on the `PlanDef`) let a strong plan cost more than a cheap one. Plans whose value doesn't grow with the unit (Intelligence, Personnel) set `unitSizeScaling` to 0 and pay a flat cost instead (upkeep ×2.5, draft ×3 of the base).
+
+**With tiers** (the table above is Basic). Planning speed is (0.7 + 0.05 × Int) × (0.7 + 0.05 × Soc), so a 3/3 officer gives about 4.3 staff hours a day, 6/6 about 6, and 12/12 about 10:
+- **2Lt + 3 soldiers (N 4, 1 slot):** an average officer keeps a Solid plan (3.2/day) with spare for drafting. A skilled one can almost run Comprehensive (5.4).
+- **Capt + Lt + 9 soldiers (N 11, 3 slots):** average officers (12/day) buy three Basic plans (9.6), or one Comprehensive (9.6) with spare, or a Solid and a Basic. Skilled officers (about 20/day) run all three at Solid (16.8).
+
+Breadth against depth is the player's choice; more officers widen it, better officers deepen it.
+
+### Readiness and priority
+
+- Each active plan has a **readiness buffer**, measured in days of upkeep: 3 days for most plans, 5 for operation orders. Readiness drains continuously at the plan's upkeep rate, and staff hours refill it.
+- **Priority order.** The player orders the active plans in the tab. Staff hours go to the highest-priority plan below full, then the next, then to the current draft. If labor runs short, the bottom of the list starves first. This makes shortfalls predictable and gives the player one decision: what to let slip.
+- While readiness is above 0 the plan is **in effect** at its tier. When readiness hits 0 the plan **lapses**: it keeps its slot and its place in the list, but its effect is removed. It isn't lost. Once staff hours refill readiness to 1 day of upkeep, it comes back into effect. The 1-day threshold stops a barely-funded plan from flickering on and off.
+- A plan's effect is exactly its tier's numbers: on or off, with no strength or freshness term. An **understrength command** raises plan upkeep (`understrengthPlanUpkeepFactor`, ×1.33) instead of weakening effects, so the tier label always means what it says.
+- **Plans don't expire.** The fixed `durationDays` goes away. A plan ends only when the player cancels it or, for an operation order, when its contract ends.
+
+### Drafting
+
+- **One draft at a time**, like the current research project. The player picks it in the tab. A queue is possible later.
+- The draft cost is locked at the N when drafting starts, so recruits arriving mid-draft don't move the target.
+- The player picks the **tier** when drafting (see [Tiers](#tiers)). Who does the work doesn't change the result, only how fast it's done.
+- **Finished drafts** go active if a slot is free. Otherwise they wait **in reserve** (one at a time) until the player swaps one in for an active plan or a slot opens. Swapping is instant. This is how a unit changes focus without a gap: draft the replacement, then swap.
+- **Cancelling** an active plan frees its slot at once. Its work is lost. Cancelling a draft, or starting a different one, sets it aside with its progress; drafting it again resumes it. Only one draft is set aside at a time, so the next interrupted draft replaces it. *(Close to vanilla research, which keeps partial progress.)*
+- **One plan per type is active** at a time, except operation orders (one per contract). A draft of a type already active or in reserve is an upgrade, and must be a higher tier.
+- A set-aside draft resumes only at the same tier (and, for an upgrade, from the same tier).
+
+### Losing slots
+
+If officers are lost (killed, captured, demoted, away) and slots drop below the number of active plans, the lowest-priority plans past the slot line are **shelved**. They stay in the list, greyed out, get no staff hours and have no effect, and their readiness drains. They are never lost. When slots come back they're funded again and return to effect like any lapsed plan. A message names each shelved plan.
+
+### Zero officers
+
+With no officer on duty, the **acting commander** gives the unit 1 plan slot. They can do Staff work at their own Planning speed, so they produce staff hours like an officer, though an NCO's Intellectual and Social are usually lower. The top-priority plan can stay in effect, and the rest are shelved until a replacement officer arrives. They can also draft, but only at Basic.
+
+### What changes from the phase-2 plans
+
+| Phase 2 | Phase 8 |
+|---|---|
+| One officer backs each plan, per-officer `planSlots` | Plans belong to the unit. Slots are the sum of officer `planSlots` |
+| Plan ends when its backer dies, is captured or demoted | Losing an officer only shrinks slots and labor; lowest-priority plans are shelved |
+| Review every few days at the table | Continuous upkeep from the staff-hour pool, with a readiness buffer |
+| Missed reviews decay strength until the plan ends | An unfunded plan lapses (no effect) and comes back when refilled. It's never lost |
+| Fixed duration (10–15 days) | No expiry. Plans end only by cancelling, or when an operation order's contract ends |
+| Plan chosen from a menu on the operations table | Chosen in the Unit tab. The table is only a workstation |
+| No planning without an officer | The acting commander has 1 slot and does Staff work |
+| "Plan review overdue" alert | "Plan lapsed" alert (a plan is out of effect, shelved or not) |
+
+## Unit tab
+
+A main tab, like Research, named **Unit**. It's a `MainButtonDef` with our `MainTabWindow`, and a button worker that hides it until the colony has signed a service contract (`ServiceContract.Signed`). The button shows draft progress as a fill bar, as the Research button does (`MainButtonWorker.ButtonBarPercent`). No default hotkey.
+
+The window has three sub-tabs (`TabRecord`, as Research does for its Main and Anomaly tabs).
+
+### Plans sub-tab
+
+```
+┌ Staff hours ──────────────────────────────────────────────────────────────────┐
+│ Produced 18.4/day (last 3 days)   Upkeep 12.2/day   Spare 6.2/day   Slots 3/4   │
+│ Unit size 14: a basic plan takes 27 h to draft and 3.8/day to keep               │
+└──────────────────────────────────────────────────────────────────────────────────┘
+ Active plans (drag to reorder; top is funded first)
+ ▲▼ Defensive Posture   ████████░░  2.4 d   [Solid...]          6.7/day   [x]
+ ▲▼ Training plan       ██████░░░░  1.8 d   [Basic...]          3.8/day   [x]
+ ▲▼ Op order: Hold Ridge ███░░░░░░  2.0 d   [Comprehensive...] 11.4/day   [x]
+ ── slot line ───────────────────────────────────────────────────────────────────
+    (shelved plans appear here, greyed, reading "shelved"; a lapsed plan reads "lapsed" in red)
+    The tier button opens: upgrade to a higher tier (draft h, upkeep) / cut back to a lower one
+
+ Drafting: Logistics plan (solid)   ██████░░░░░░  16 / 54 h   about 6 days at current spare
+           (an upgrade reads "Training plan (basic to solid)")
+ Reserve:  —
+
+ Plan catalog
+   card: description; one line per tier: "Solid (54 h, 6.7/day): effects...";
+         where it works; buffer; "Draft..." button → tier menu
+         (or "Active: Solid..." / "In reserve: Basic..." → upgrade menu;
+          operation order: "Draft for..." → contract → tier)
+```
+
+- The catalog cards resemble research project cards: each tier's effects and its costs at the current unit size.
+- The operation order card lists the eligible accepted contracts. Choosing one starts that draft.
+- Hovering the summary breaks down staff hours by officer, and upkeep by plan.
+
+### Roster sub-tab
+
+```
+ Soldiers 11 / 13 slots   (understrength: no)   Unit size 14   Plan slots 4   Staff hours/day 18.4
+ ┌ Officers ───────────────────────────────────────────────────────────────────────┐
+ │ Capt  Okafor     command 5 (+1 Social)   plan slots 2   staff hours 8.1/day     │
+ │ Lt    Reyes      command 4               plan slots 1   staff hours 5.9/day     │
+ │ 2Lt   Hale       command 3               plan slots 1   staff hours 4.4/day     │
+ └──────────────────────────────────────────────────────────────────────────────────┘
+ Sergeant major  —
+ Sergeant        Brandt  ★ eligible for commission
+ Corporal        Ito, Vance  ★ promotion due
+ Private         Kerr, Lund, Mbeki, Osei, Park, Quinn, Rao, Sato, Tal
+ Away/held       Lund (caravan), Park (captured: not counted)
+ Camp followers  4 (not counted, not supplied)
+```
+
+- One row per rank, highest first, with each member's name (click to select or jump), Performance toward the next rank, and markers for "promotion due", "eligible for commission" and "acting commander".
+- **Capacity breakdown:** each officer's command points (rank plus Social bonus), the acting commander's points (and their 1 plan slot), the total, the slots used and free, and the overstretch state with its grace timer.
+- Members held captive show but are marked as not counted, per the status edge cases.
+
+### Supply sub-tab
+
+```
+ Next drop: in 2.3 days (day 14, 06h)   Drop point: orbital trade beacon (Home)
+ Headcount 14   Standing 82 → full supply   Logistics plan: interval ×0.84
+ ┌ Item ──────────────── Authorized ── On hand ── Next drop (if nothing changes) ┐
+ │ Protein base             630         410          220                         │
+ │ Vegetable base           630         702            0                         │
+ │ Collared shirt            14          13            1                         │
+ │ Flak vest                 14          14            0                         │
+ │ 5.56 ammo (CE)          2100        1900          200                         │
+ └────────────────────────────────────────────────────────────────────────────────┘
+ Last drop: day 9, 48 items (Home).   Quartermaster: in orbit
+```
+
+- **Timing:** the next drop tick, with the Logistics plan's interval factor shown when active.
+- **Contents:** a live preview of the shortfall per entitlement line (authorized, issued stock on hand, what would drop now after the standing factor). It's labeled as a forecast, since stock changes before the drop.
+- **Lost drop:** if a "supply drop lost" incident has fired, the row reads "Lost (letter of day X). Next drop day Y covers the shortfall", which the letter already told the player.
+- The understrength rule shows when it applies: "N soldiers beyond capacity not covered".
+- A one-line Quartermaster status (in orbit, or away until day X) sits at the bottom. It's cheap and belongs with logistics.
 
 ## Drill (soldiers)
 
@@ -202,7 +389,7 @@ These are built on the vanilla permit workers and are almost entirely XML (`PMC_
 - **Overstretch** only happens when capacity drops (an officer dies, is captured or is demoted). After a grace period, "Command understrength" applies until fixed:
   - no supply coverage for the excess
   - faster Drill drain
-  - weaker plans
+  - costlier plans (upkeep ×1.33)
   - a mood penalty
 
   HQ may send a replacement officer through a quest.
@@ -301,6 +488,7 @@ A colony serves the company only once it has signed a **service contract**. Ever
 5. **Redeployment:** the order, the transport choice (company shuttles or the unit's own), and the arrival check.
 6. **Starts:** scenario polish and the mid-game contract flow. A basic scenario exists from phase 1 for testing.
 7. **Scrip:** company scrip as pay and as the employer's trade currency, and the Quartermaster ship.
+8. **Unit tab:** in sub-phases. 8a the staff-hour pool and readiness model replace per-officer backing and reviews (Planning speed stat, priority funding, shelving, reserve draft, acting commander slot, "Plan lapsed" alert, and the new plan types). 8b the main tab with the Plans sub-tab, which takes over plan selection from the table. 8c the Roster and Supply sub-tabs, which are read-only views of existing state (plus a supply forecast helper split out of `SupplyDrops.Deliver`).
 
 ## To verify before implementing
 
@@ -317,6 +505,10 @@ A colony serves the company only once it has signed a **service contract**. Ever
 - [x] How other installed mods give royal titles to non-Empire factions. The only example is Mort's "The Corporation", which uses its own `royalTitleTags` and `RoyalTitleAwardWorker_Instant`. We studied the pattern only and copied nothing.
 - [ ] Which stats Combat Extended reads for aiming, melee and suppression.
 - [ ] How to detect issued items leaving the unit (trade, gifting, map abandonment) for equipment accountability.
+- [x] Unit tab plumbing. Research is a `MainButtonDef` (`tabWindowClass` `MainTabWindow_Research`, worker `MainButtonWorker_ToggleResearchTab`). `MainButtonWorker` has virtual `Visible`, `Disabled` and `ButtonBarPercent`, and `MainButtonsRoot` skips any button whose worker isn't `Visible`, so overriding it hides the tab. Sub-tabs are `TabRecord`s drawn by `TabDrawer.DrawTabs` above the content rect (`TabDrawer.TabHeight`). Drag-reordering uses `ReorderableWidget.NewGroup` (on Repaint) plus `Reorderable` per row; the callback's `to` is the insertion index before removal (`Page_ConfigureStartingPawns`). The roster uses clickable names (`CameraJumper.TryJumpAndSelect`), not portraits.
+- [ ] **To do (requested 2026-10-22):** pawns incapable of Intellectual work can't be officers. Officers exist to do staff work (`PMC_StaffWork` carries the `Intellectual` work tag), so a pawn with that tag disabled would hold slots but produce no staff hours. Block it in `MembershipActions.CanBeCommissioned` (with its own reason string), and decide what happens to an officer who later loses the capability (trait, gene or injury), and to PMC arrivals delivered as officers (`Dispatch`, the founding officer, the scenario's most sociable pawn).
+- [ ] Morale's recreation hook. `Need_Joy.GainJoy(float amount, JoyKindDef joyKind)` is the single gain point (`BabyPlayUtility` and `JoyUtility` read `JoyGainFactor` from the source thing). Check that popular joy mods still call it.
+- [x] A Planning speed stat. `StatWorker` multiplies every `skillNeedFactors` entry (`StatWorker.cs:374`), so Intellectual and Social both feed `PMC_PlanningSpeed`. The table has its own `PMC_PlanningSpeedFactor`, built like `ResearchSpeedFactor` (outdoors, temperature and room cleanliness parts), applied the way `JobDriver_Research` applies the bench factor.
 
 ## Decision log
 
@@ -392,6 +584,14 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-10-20 | Rations get their own niche against the packaged survival meal: lighter (0.2 kg), cheaper (12), deterioration 0.1, no food-kind variants. One escalating memory (`Thought_RationFatigue`) replaces the stacking −1: each ration a stage worse (−1 to −8), each day without one a stage better |
 | 2026-10-20 | Protein and vegetable nutrient bases: long-life raw cooking stock in the entitlement. Raw = "ate raw food"; cooked into a meal = −2 memory; nutrient paste is exempt (Harmony postfix) |
 | 2026-10-20 | Rations leave the supply entitlement, and the Quartermaster now sells them: the scenario's 60 cover the first days without a stove, after that they come from the Quartermaster (scrip, 40–80 in stock) or the emergency supplies permit. The entitlement feeds the unit with 45 protein and 45 vegetable base per member, which the cooks turn into meals |
+| 2026-10-22 | Plans become a unit-wide, research-like system. Officers at operations tables produce staff hours (a new Planning speed stat × table factor) into one pool. Plans belong to the unit; slots are the sum of officers' `planSlots`. Supersedes per-officer backing, periodic reviews and fixed plan durations |
+| 2026-10-22 | Plan upkeep and draft cost both grow with the unit's headcount (members, not followers), so small units switch focus fast and large units run many plans but adapt slowly |
+| 2026-10-22 | Each plan has a readiness buffer (3 days of upkeep, 5 for operation orders). Staff hours fund plans in a player-set priority order, then the single current draft. A plan at 0 readiness lapses (keeps its slot, no effect) and returns to full effect once refilled to 1 day of upkeep; it is never lost. Plans past the slot line are shelved and lapse until slots return. Plans end only by cancelling or when an operation order's contract ends |
+| 2026-10-22 | One finished draft can wait in reserve and be swapped in instantly. Cancelling a draft keeps its progress until another draft starts |
+| 2026-10-22 | The acting commander gives 1 plan slot and does Staff work (and may draft) |
+| 2026-10-22 | New plan types: Casualty Care (tend quality, surgery success) and Morale (recreation gain via a `Need_Joy.GainJoy` prefix, since there is no pawn joy-gain stat; mood thought as fallback). Also Intelligence estimate (bad intel ×0.5, FOB warning +1 day) and Personnel Requests (recruit interval ×0.6, combat skill cap +2). Logistics is split: Logistics becomes supply-only (drop interval ×0.8, half the standing shortfall), and Field Fortification takes construction speed and success. Fire Support Coordination was considered and dropped |
+| 2026-10-22 | A Unit main tab (hidden until signed) with Plans, Roster (members by rank, capacity breakdown) and Supply (next drop time, live shortfall forecast, lost drops, Quartermaster status) sub-tabs. Plans are chosen there, not at the table |
+| 2026-10-22 | Phase 8 built. Plan tuning lives in `PMC_Command` (upkeep 1 + 0.2 N, draft 6 + 1.5 N, 3-day buffer, return at 1 day, acting commander 1 slot). Planning speed is base 0.7 + 0.05 per level for Intellectual and for Social, multiplied, so 6/6 gives 1.0. Staff work is offered below 75% readiness, and a running job continues until every funded buffer is full, so officers don't bounce on and off the table. Shelved plans have no effect at once (they don't wait to drain). Plans reorder with arrows or by dragging |
 | 2026-10-22 | With Vanilla Apparel Expanded loaded, its one-piece military uniform replaces the issued collared shirt and pants, in the entitlement and on the starting contractors (`Compat/VanillaApparelExpanded`, loaded via LoadFolders `IfModActive`) |
 | 2026-10-22 | The unit colors are company-issued only: not buildable, deconstructible or tradeable, but they can be uninstalled and reinstalled. One set per unit. Each destroyed set costs 10 standing (`penaltyColorsLost`). A unit with no set anywhere (maps, caravans, transporters) gets a new minified set by drop pod in 1–2 days (`colorsReplacementDays`), unless one turns up first |
 | 2026-10-22 | Scenario starting contractors require the Violent work tag and carry only the issued rifle (a `PMC_IssuedRifle` tag patched onto `Gun_AssaultRifle`). Plain `AssaultRifle` let the price-weighted weapon generator pick the hellcat rifle. The scenario part works on pawns and kit still in the drop pods, since only quicktest drops instantly |
@@ -400,3 +600,4 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-10-23 | Reinforcement permits move up: squad at Captain, veterans at Major. They model the wider unit sending backup |
 | 2026-10-23 | Lieutenants want a floored room of 12, not 16. Performance pools halved (factors 1 to 1.5, cap 20, Deployment 90 per member-day). Patrol waypoints are 2–4 tiles apart and within 6 of the base, and Hold Position is placed near the contract's own base. The Quartermaster sells steel, components, medicine, chemfuel and cloth. Rations carry optimality −60 so colonists eat real meals first |
 | 2026-10-23 | Playtest round 3. The company start brings 400 scrip (not silver) and knows Microelectronics, so the Quartermaster's console and beacon are buildable. The colors work only under open sky, like a long-range scanner (`PlaceWorker_NotUnderRoof`, `canBeUsedUnderRoof` false, `CompUnitColors.CanUseNow` gates drops, the board, ceremonies, drill and the glow). The entitlement now includes about two days of field rations per member (3.5). No trader buys issued gear. Members in the full issued uniform, in the uniform color, get +3 "in company uniform". Two supply plans: Extra Rations (1.5x nutrient bases) and Storm Unit (half the rifles become SMGs and shotguns). `PMC_Recruit` is a cheap (40 power) uniform-helmet-rifle soldier in company raids, so site detection raids at the 52.5-point floor have a strategy. Empty patrol waypoints resolve on the world map (`PMC_PatrolCheckpoint`). Quest delay texts (Hold Position relief, FOB attack) gained their missing `{0}`. The ration draws at 0.8 size, and company scrip has a category icon |
+| 2026-10-25 | Plans get tiers: Basic, Solid and Comprehensive, chosen by the player (draft ×1/×2/×3.5, upkeep ×1/×1.75/×3). Random-feeling quality is gone: officer skill only sets Planning speed, so better officers afford higher tiers and more officers still give more slots. Tier effects are exact numbers per tier (no lerp). Upgrades draft the cost difference while the plan stays in effect; downgrades are instant with no refund. Understrength raises plan upkeep ×1.33 instead of weakening effects. The acting commander drafts Basic only. Extra Rations folds into Logistics (Comprehensive). Intelligence and Personnel have flat costs (`unitSizeScaling` 0). Plan melee hit offsets were in the wrong unit (percent, not skill levels) and are now +1/+1.5/+2. Comprehensive extras: mental break resistance (combat plans), injury healing (Casualty Care), a mood thought (Morale) |

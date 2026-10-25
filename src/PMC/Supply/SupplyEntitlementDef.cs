@@ -11,6 +11,13 @@ namespace PMC
         public float perMember = 1f;
     }
 
+    /// <summary>A plan tier's multiplier on one entitlement line (PlanTierEffects.supplyFactors).</summary>
+    public class SupplyFactor
+    {
+        public ThingDef thing;
+        public float factor = 1f;
+    }
+
     /// <summary>HQ's authorized stock per unit member, and how often it tops the unit up.</summary>
     public class SupplyEntitlementDef : Def
     {

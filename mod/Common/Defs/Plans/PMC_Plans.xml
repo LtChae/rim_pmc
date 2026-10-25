@@ -1,28 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
-  <!-- Staff plans. Strength = drafting quality x review freshness; effects scale with strength. -->
+  <!--
+    Staff plans, drafted and kept current with the unit's staff hours (Unit tab). Each runs at a tier the player picks:
+    basic, solid or comprehensive. Member effects are the hediff's stage for the tier; unit-wide effects are the
+    matching <tiers> entry (exactly three, an empty <li /> for none). Upkeep and draft cost come from PMC_Command
+    (tier factors included) x the factors here. All numbers are placeholders until playtesting.
+  -->
 
   <PMC.PlanDef>
     <defName>PMC_DefensivePosture</defName>
     <label>defensive posture</label>
     <description>Fields of fire, fallback lines and alarm drills for the home base. Members fight better while at home.</description>
     <hediff>PMC_Plan_DefensivePosture</hediff>
-    <workAmount>6000</workAmount>
-    <durationDays>12</durationDays>
-    <reviewIntervalDays>3</reviewIntervalDays>
     <homeMapOnly>true</homeMapOnly>
+    <tiers>
+      <li />
+      <li />
+      <li />
+    </tiers>
   </PMC.PlanDef>
 
   <PMC.PlanDef>
     <defName>PMC_Logistics</defName>
     <label>logistics plan</label>
-    <description>Duty rosters, work details and a tidier supply request. Members work faster, and HQ's supply drops come sooner.</description>
+    <description>A tidy, well-argued supply request. HQ's drops come sooner. A solid request also keeps poor standing from thinning the drops as much, and a comprehensive one argues the unit onto a heavier ration scale.</description>
     <hediff>PMC_Plan_Logistics</hediff>
-    <workAmount>5000</workAmount>
-    <durationDays>10</durationDays>
-    <reviewIntervalDays>3</reviewIntervalDays>
-    <supplyIntervalFactor>0.8</supplyIntervalFactor>
+    <tiers>
+      <li>
+        <supplyIntervalFactor>0.85</supplyIntervalFactor>
+      </li>
+      <li>
+        <supplyIntervalFactor>0.8</supplyIntervalFactor>
+        <standingShortfallFactor>0.5</standingShortfallFactor>
+      </li>
+      <li>
+        <supplyIntervalFactor>0.75</supplyIntervalFactor>
+        <standingShortfallFactor>0.5</standingShortfallFactor>
+        <supplyFactors>
+          <li>
+            <thing>PMC_ProteinBase</thing>
+            <factor>1.5</factor>
+          </li>
+          <li>
+            <thing>PMC_VegetableBase</thing>
+            <factor>1.5</factor>
+          </li>
+        </supplyFactors>
+      </li>
+    </tiers>
   </PMC.PlanDef>
 
   <PMC.PlanDef>
@@ -30,25 +56,189 @@
     <label>training plan</label>
     <description>A structured training cycle. Members gain Drill faster and lose it more slowly.</description>
     <hediff>PMC_Plan_Training</hediff>
-    <workAmount>4500</workAmount>
-    <durationDays>10</durationDays>
-    <reviewIntervalDays>3</reviewIntervalDays>
-    <drillGainFactor>1.5</drillGainFactor>
-    <drillDrainFactor>0.75</drillDrainFactor>
+    <tiers>
+      <li>
+        <drillGainFactor>1.25</drillGainFactor>
+        <drillDrainFactor>0.85</drillDrainFactor>
+      </li>
+      <li>
+        <drillGainFactor>1.5</drillGainFactor>
+        <drillDrainFactor>0.7</drillDrainFactor>
+      </li>
+      <li>
+        <drillGainFactor>1.8</drillGainFactor>
+        <drillDrainFactor>0.55</drillDrainFactor>
+      </li>
+    </tiers>
   </PMC.PlanDef>
 
+  <PMC.PlanDef>
+    <defName>PMC_CasualtyCare</defName>
+    <label>casualty care plan</label>
+    <description>Triage drills, an aid-station layout and evacuation routes. Members treat the wounded better and operate more safely. A comprehensive plan also gets the wounded treated sooner, so they heal faster.</description>
+    <hediff>PMC_Plan_CasualtyCare</hediff>
+    <tiers>
+      <li />
+      <li />
+      <li />
+    </tiers>
+  </PMC.PlanDef>
 
-  <!-- Operation order: drafted for one accepted company contract (chosen at the table). -->
+  <PMC.PlanDef>
+    <defName>PMC_Morale</defName>
+    <label>morale plan</label>
+    <description>Leave rotas, mail call and the odd unit event. Members get more out of their recreation, and under a comprehensive plan they feel looked after.</description>
+    <hediff>PMC_Plan_Morale</hediff>
+    <tiers>
+      <li>
+        <joyGainFactor>1.2</joyGainFactor>
+      </li>
+      <li>
+        <joyGainFactor>1.4</joyGainFactor>
+      </li>
+      <li>
+        <joyGainFactor>1.6</joyGainFactor>
+      </li>
+    </tiers>
+  </PMC.PlanDef>
+
+  <!-- One estimate serves a unit of any size, so its cost doesn't grow with the unit. -->
+  <PMC.PlanDef>
+    <defName>PMC_Intelligence</defName>
+    <label>intelligence estimate</label>
+    <description>Close liaison with HQ intelligence, backed by the unit's own reconnaissance. Contract briefings are less often wrong, and HQ warns of an attack on the base sooner.</description>
+    <hediff>PMC_Plan_Intelligence</hediff>
+    <unitSizeScaling>0</unitSizeScaling>
+    <upkeepFactor>2.5</upkeepFactor>
+    <draftFactor>3</draftFactor>
+    <tiers>
+      <li>
+        <badIntelChanceFactor>0.75</badIntelChanceFactor>
+        <fobWarningDaysOffset>0.5</fobWarningDaysOffset>
+      </li>
+      <li>
+        <badIntelChanceFactor>0.5</badIntelChanceFactor>
+        <fobWarningDaysOffset>1</fobWarningDaysOffset>
+      </li>
+      <li>
+        <badIntelChanceFactor>0.25</badIntelChanceFactor>
+        <fobWarningDaysOffset>2</fobWarningDaysOffset>
+      </li>
+    </tiers>
+  </PMC.PlanDef>
+
+  <PMC.PlanDef>
+    <defName>PMC_Personnel</defName>
+    <label>personnel requests</label>
+    <description>Manning reports and recruiting paperwork, filed on time. HQ sends recruits more often, and better ones. Only useful while the unit has free slots.</description>
+    <hediff>PMC_Plan_Personnel</hediff>
+    <unitSizeScaling>0</unitSizeScaling>
+    <upkeepFactor>2.5</upkeepFactor>
+    <draftFactor>3</draftFactor>
+    <tiers>
+      <li>
+        <recruitIntervalFactor>0.8</recruitIntervalFactor>
+        <recruitMaxSkillOffset>1</recruitMaxSkillOffset>
+      </li>
+      <li>
+        <recruitIntervalFactor>0.6</recruitIntervalFactor>
+        <recruitMaxSkillOffset>2</recruitMaxSkillOffset>
+      </li>
+      <li>
+        <recruitIntervalFactor>0.45</recruitIntervalFactor>
+        <recruitMaxSkillOffset>3</recruitMaxSkillOffset>
+      </li>
+    </tiers>
+  </PMC.PlanDef>
+
+  <PMC.PlanDef>
+    <defName>PMC_FieldFortification</defName>
+    <label>field fortification plan</label>
+    <description>Work plans, material estimates and defensive layouts. Members build faster and botch fewer jobs.</description>
+    <hediff>PMC_Plan_FieldFortification</hediff>
+    <tiers>
+      <li />
+      <li />
+      <li />
+    </tiers>
+  </PMC.PlanDef>
+
+  <PMC.PlanDef>
+    <defName>PMC_StormUnit</defName>
+    <label>storm unit loadout</label>
+    <description>A close-quarters equipment table. HQ issues part of the unit submachine guns and shotguns instead of assault rifles, with ammunition to match. The higher the tier, the more of the unit is re-equipped.</description>
+    <hediff>PMC_Plan_StormUnit</hediff>
+    <tiers>
+      <li>
+        <supplyFactors>
+          <li>
+            <thing>Gun_AssaultRifle</thing>
+            <factor>0.75</factor>
+          </li>
+        </supplyFactors>
+        <supplyExtras>
+          <li>
+            <thing>Gun_HeavySMG</thing>
+            <perMember>0.125</perMember>
+          </li>
+          <li>
+            <thing>Gun_PumpShotgun</thing>
+            <perMember>0.125</perMember>
+          </li>
+        </supplyExtras>
+      </li>
+      <li>
+        <supplyFactors>
+          <li>
+            <thing>Gun_AssaultRifle</thing>
+            <factor>0.5</factor>
+          </li>
+        </supplyFactors>
+        <supplyExtras>
+          <li>
+            <thing>Gun_HeavySMG</thing>
+            <perMember>0.25</perMember>
+          </li>
+          <li>
+            <thing>Gun_PumpShotgun</thing>
+            <perMember>0.25</perMember>
+          </li>
+        </supplyExtras>
+      </li>
+      <li>
+        <supplyFactors>
+          <li>
+            <thing>Gun_AssaultRifle</thing>
+            <factor>0.25</factor>
+          </li>
+        </supplyFactors>
+        <supplyExtras>
+          <li>
+            <thing>Gun_HeavySMG</thing>
+            <perMember>0.375</perMember>
+          </li>
+          <li>
+            <thing>Gun_PumpShotgun</thing>
+            <perMember>0.375</perMember>
+          </li>
+        </supplyExtras>
+      </li>
+    </tiers>
+  </PMC.PlanDef>
+
+  <!-- Operation order: drafted for one accepted company contract (chosen in the Unit tab). -->
   <PMC.PlanDef>
     <defName>PMC_OperationOrder</defName>
     <label>operation order</label>
     <description>Objectives, routes, fire support and casualty plans for one contract. Members fight better on that contract's ground: the position they hold, the waypoints they sweep, or the base they defend. The order stands down when the contract ends.</description>
     <hediff>PMC_Plan_OperationOrder</hediff>
-    <workAmount>4000</workAmount>
-    <durationDays>15</durationDays>
-    <reviewIntervalDays>4</reviewIntervalDays>
-    <decayPerDayOverdue>0.25</decayPerDayOverdue>
+    <bufferDays>5</bufferDays>
     <boundToContract>true</boundToContract>
+    <tiers>
+      <li />
+      <li />
+      <li />
+    </tiers>
   </PMC.PlanDef>
 
 </Defs>

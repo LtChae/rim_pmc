@@ -144,11 +144,11 @@
     </modExtensions>
   </ThingDef>
 
-  <!-- Staff work: officers draft and review plans here. -->
+  <!-- Staff work: officers produce staff hours for the unit's plans here. -->
   <ThingDef ParentName="BuildingBase">
     <defName>PMC_OperationsTable</defName>
     <label>operations table</label>
-    <description>A map table with orders, overlays and a field telephone. Officers draft the unit's plans here and come back to review them.</description>
+    <description>A map table with orders, overlays and a field telephone. Officers do their staff work here, drafting the unit's plans and keeping them current.</description>
     <thingClass>PMC.Building_OperationsTable</thingClass>
     <!--
       A standard 3x1 bench (like vanilla's): officer in front of the middle cell. _south is the source art
@@ -175,7 +175,13 @@
       <WorkToBuild>2400</WorkToBuild>
       <Mass>30</Mass>
       <Flammability>1.0</Flammability>
+      <PMC_PlanningSpeedFactor>1</PMC_PlanningSpeedFactor>
     </statBases>
+    <comps>
+      <li Class="CompProperties_ReportWorkSpeed">
+        <workSpeedStat>PMC_PlanningSpeedFactor</workSpeedStat>
+      </li>
+    </comps>
     <stuffCategories>
       <li>Metallic</li>
       <li>Woody</li>

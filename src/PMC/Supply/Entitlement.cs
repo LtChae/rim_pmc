@@ -22,29 +22,54 @@ namespace PMC
         /// </summary>
         public static bool CombatExtendedActive => ModLister.AnyModActiveNoSuffix(new[] { CombatExtendedPackageId });
 
-        /// <summary>Every line HQ supplies, per member.</summary>
+        /// <summary>Every line of the standard entitlement, per member, before any plan changes it.</summary>
         public static List<SupplyEntry> Lines
         {
             get
             {
                 if (resolved == null)
-                    resolved = Resolve();
+                    resolved = WithAmmo(Def.entries);
                 return resolved;
             }
         }
 
-        private static List<SupplyEntry> Resolve()
+        /// <summary>What HQ supplies right now: the entitlement as the active plans reshape it (PlanManager.ApplySupplyPlans).</summary>
+        public static List<SupplyEntry> CurrentLines
         {
-            var lines = new List<SupplyEntry>(Def.entries);
+            get
+            {
+                List<SupplyEntry> planned = PlanManager.ApplySupplyPlans(Def.entries);
+                return planned == null ? Lines : WithAmmo(planned);
+            }
+        }
+
+        /// <summary>
+        /// Copies the entries, merging repeats of the same thing and stuff, and adds CE ammo for every CE gun when CE is
+        /// loaded: ceRoundsPerWeapon rounds per gun authorized.
+        /// </summary>
+        public static List<SupplyEntry> WithAmmo(IEnumerable<SupplyEntry> entries)
+        {
+            var lines = new List<SupplyEntry>();
+            foreach (SupplyEntry entry in entries)
+                Merge(lines, entry.thing, entry.stuff, entry.perMember);
             if (!CombatExtendedActive)
                 return lines;
-            foreach (SupplyEntry entry in Def.entries)
+            foreach (SupplyEntry entry in entries)
             {
                 ThingDef ammo = CEAmmoFor(entry.thing);
                 if (ammo != null)
-                    lines.Add(new SupplyEntry { thing = ammo, perMember = entry.perMember * Def.ceRoundsPerWeapon });
+                    Merge(lines, ammo, null, entry.perMember * Def.ceRoundsPerWeapon);
             }
             return lines;
+        }
+
+        private static void Merge(List<SupplyEntry> lines, ThingDef thing, ThingDef stuff, float perMember)
+        {
+            SupplyEntry same = lines.Find(l => l.thing == thing && l.stuff == stuff);
+            if (same != null)
+                same.perMember += perMember;
+            else
+                lines.Add(new SupplyEntry { thing = thing, stuff = stuff, perMember = perMember });
         }
 
         /// <summary>

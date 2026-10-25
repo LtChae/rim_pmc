@@ -5,7 +5,7 @@ using Verse;
 namespace PMC
 {
     /// <summary>
-    /// Gives every weapon, apparel and ration def the "issued" marker comp, so vanilla and modded items
+    /// Gives every weapon, apparel and supplied def (the entitlement lines, and lines plans can add) the "issued" marker comp, so vanilla and modded items
     /// can be company property without per-def XML patches. Runs after defs load, before any game starts.
     /// </summary>
     [StaticConstructorOnStartup]
@@ -16,6 +16,17 @@ namespace PMC
             var supplied = new HashSet<ThingDef>();
             foreach (SupplyEntry line in Entitlement.Lines)
                 supplied.Add(line.thing);
+            // Lines a plan can add (and their CE ammo) must be markable too, or they never count as on hand.
+            foreach (PlanDef plan in DefDatabase<PlanDef>.AllDefsListForReading)
+            {
+                foreach (PlanTierEffects tier in plan.tiers ?? new List<PlanTierEffects>())
+                {
+                    if (tier.supplyExtras.NullOrEmpty())
+                        continue;
+                    foreach (SupplyEntry line in Entitlement.WithAmmo(tier.supplyExtras))
+                        supplied.Add(line.thing);
+                }
+            }
 
             int count = 0;
             foreach (ThingDef def in DefDatabase<ThingDef>.AllDefsListForReading)

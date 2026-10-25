@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- The Unit tab: plans, roster and supply. Hidden until the colony signs a service contract. -->
+  <MainButtonDef>
+    <defName>PMC_Unit</defName>
+    <label>unit</label>
+    <description>Run the unit's plans, and see its roster and supply.</description>
+    <workerClass>PMC.MainButtonWorker_UnitTab</workerClass>
+    <tabWindowClass>PMC.MainTabWindow_Unit</tabWindowClass>
+    <order>61</order>
+  </MainButtonDef>
+
+</Defs>

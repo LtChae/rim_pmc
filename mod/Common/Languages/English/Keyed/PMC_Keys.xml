@@ -66,31 +66,152 @@
   <PMC_DrillGizmoTip>Drill: {LEVEL}\nTarget: {TARGET}\n\nDrag to set the target. Below it, this member drills in free time. In Drill hours they drill until full.</PMC_DrillGizmoTip>
 
   <!-- Plans -->
-  <PMC_PlanStarted>{PAWN_labelShort} has finished the {PLAN} (quality {QUALITY}). {PAWN_pronoun} will need to review it every few days.</PMC_PlanStarted>
-  <PMC_PlanEnded_BackerLost>The {PLAN} has lapsed: {PAWN} can no longer back it.</PMC_PlanEnded_BackerLost>
-  <PMC_PlanEnded_BackerNotOfficer>The {PLAN} has lapsed: {PAWN} is no longer an officer.</PMC_PlanEnded_BackerNotOfficer>
-  <PMC_PlanEnded_BackerCaptured>The {PLAN} has lapsed: {PAWN} is held captive.</PMC_PlanEnded_BackerCaptured>
-  <PMC_PlanEnded_Expired>The {PLAN} has run its course.</PMC_PlanEnded_Expired>
-  <PMC_PlanEnded_Decayed>The {PLAN} has lapsed: {PAWN} never reviewed it.</PMC_PlanEnded_Decayed>
+  <PMC_PlanTier_Basic>basic</PMC_PlanTier_Basic>
+  <PMC_PlanTier_Solid>solid</PMC_PlanTier_Solid>
+  <PMC_PlanTier_Comprehensive>comprehensive</PMC_PlanTier_Comprehensive>
+  <PMC_PlanStarted>The {PLAN} is in effect ({TIER}). Staff work keeps it current.</PMC_PlanStarted>
+  <PMC_PlanReserved>The {PLAN} is finished ({TIER}), but every plan slot is taken. It waits in reserve: swap it in from the Unit tab.</PMC_PlanReserved>
+  <PMC_PlanUpgraded>The {PLAN} is now {TIER}.</PMC_PlanUpgraded>
+  <PMC_PlanDowngraded>The {PLAN} is cut back to {TIER}.</PMC_PlanDowngraded>
+  <PMC_PlanUpgradeLabel>{FROM} to {TO}</PMC_PlanUpgradeLabel>
+  <PMC_PlanActingBasicOnly>an acting commander can only draft basic plans</PMC_PlanActingBasicOnly>
+  <PMC_PlanLapsedMessage>The {PLAN} has lapsed for lack of staff work. It comes back once it is refilled.</PMC_PlanLapsedMessage>
+  <PMC_PlanShelved>The {PLAN} is shelved: the unit no longer has the officers to run it.</PMC_PlanShelved>
+  <PMC_PlanSwapped>The {PLAN} replaces the {OLD}.</PMC_PlanSwapped>
   <PMC_PlanEnded_Cancelled>The {PLAN} was cancelled.</PMC_PlanEnded_Cancelled>
   <PMC_PlanEnded_ContractOver>The {PLAN} has stood down: its contract is over.</PMC_PlanEnded_ContractOver>
-  <PMC_PlanHediffTip>Backed by {PAWN}. Strength {STRENGTH}, {LEFT} left.</PMC_PlanHediffTip>
-  <PMC_PlanAlreadyActive>already in effect</PMC_PlanAlreadyActive>
-  <PMC_PlanAlreadyOrdered>already being drafted</PMC_PlanAlreadyOrdered>
+  <PMC_PlanHediffTip>{TIER} plan, {READINESS} days of readiness left.</PMC_PlanHediffTip>
+  <PMC_PlanAlreadyActive>already in effect at this tier or higher</PMC_PlanAlreadyActive>
+  <PMC_PlanAlreadyDrafting>already being drafted</PMC_PlanAlreadyDrafting>
+  <PMC_PlanReserveFull>a finished plan is waiting in reserve</PMC_PlanReserveFull>
   <PMC_PlanNoContract>no accepted contract to plan for</PMC_PlanNoContract>
   <PMC_PlanForContract>For "{QUEST}".</PMC_PlanForContract>
-  <PMC_CommandDraftPlan>Draft plan...</PMC_CommandDraftPlan>
-  <PMC_CommandDraftPlanDesc>Order a plan to be drafted here. An officer with a free plan slot drafts it as staff work and becomes its backer.</PMC_CommandDraftPlanDesc>
-  <PMC_CommandCancelPlanOrder>Cancel {PLAN}</PMC_CommandCancelPlanOrder>
-  <PMC_CommandCancelPlan>End {PLAN}</PMC_CommandCancelPlan>
-  <PMC_CommandCancelPlanDesc>Call off this plan now. Its effects end immediately.</PMC_CommandCancelPlanDesc>
   <PMC_PlanDrafting>Drafting: {PLAN} ({PROGRESS})</PMC_PlanDrafting>
-  <PMC_PlanReviewOverdue>review overdue</PMC_PlanReviewOverdue>
-  <PMC_PlanReviewIn>review in {TIME}</PMC_PlanReviewIn>
-  <PMC_AlertPlanReviewOverdue>Plan review overdue</PMC_AlertPlanReviewOverdue>
-  <PMC_AlertPlanReviewOverdueDesc>These plans are past their review date and are weakening every day:\n\n{LIST}\n\nThe backing officer reviews a plan at any operations table as staff work. Make sure they have Staff work enabled and time to do it, or the plan will lapse.</PMC_AlertPlanReviewOverdueDesc>
-  <PMC_AlertPlanReviewOverdueLine>{PLAN} ({PAWN}, strength {STRENGTH})</PMC_AlertPlanReviewOverdueLine>
-  <PMC_PlanActiveLine>{PLAN}: {PAWN}, strength {STRENGTH}, {REVIEW}</PMC_PlanActiveLine>
+  <PMC_PlansInEffect>Plans in effect: {COUNT} of {ACTIVE} (slots: {SLOTS})</PMC_PlansInEffect>
+  <PMC_CommandOpenUnitTab>Unit plans</PMC_CommandOpenUnitTab>
+  <PMC_CommandOpenUnitTabDesc>Open the Unit tab to choose, order and draft the unit's plans. Officers do the staff work here.</PMC_CommandOpenUnitTabDesc>
+  <PMC_AlertPlanLapsed>Plan out of effect</PMC_AlertPlanLapsed>
+  <PMC_AlertPlanLapsedDesc>These plans are giving no benefit:\n\n{LIST}\n\nA lapsed plan ran out of readiness: officers need time for staff work at an operations table, or fewer plans to keep. A shelved plan sits past the slot line, because the unit has lost officers; reorder the plans or cancel one.</PMC_AlertPlanLapsedDesc>
+  <PMC_PlanStateShelved>shelved</PMC_PlanStateShelved>
+  <PMC_PlanStateLapsed>lapsed</PMC_PlanStateLapsed>
+
+  <!-- Unit tab -->
+  <PMC_UnitTabPlans>Plans</PMC_UnitTabPlans>
+  <PMC_UnitTabRoster>Roster</PMC_UnitTabRoster>
+  <PMC_UnitTabSupply>Supply</PMC_UnitTabSupply>
+  <PMC_UnitDays>{0} d</PMC_UnitDays>
+  <PMC_UnitHours>{0} h</PMC_UnitHours>
+  <PMC_UnitPerDay>{0}/day</PMC_UnitPerDay>
+
+  <PMC_PlansProduced>Produced {0}/day</PMC_PlansProduced>
+  <PMC_PlansProducedTip>Staff hours produced over the last three days, by who did the work.</PMC_PlansProducedTip>
+  <PMC_PlansNoWorkers>No staff work done lately.</PMC_PlansNoWorkers>
+  <PMC_PlansUpkeep>Upkeep {0}/day</PMC_PlansUpkeep>
+  <PMC_PlansUpkeepTip>Staff hours a day the funded plans need to stay current.</PMC_PlansUpkeepTip>
+  <PMC_PlansSpare>Spare {0}/day</PMC_PlansSpare>
+  <PMC_PlansSlots>Slots {0} / {1}</PMC_PlansSlots>
+  <PMC_PlansSlotsTip>Plans the unit can run at once: the plan slots of every officer on duty, or one for an acting commander.</PMC_PlansSlotsTip>
+  <PMC_PlansUnitSize>Unit size {SIZE}: a basic plan takes {COST} staff hours to draft and {UPKEEP} a day to keep. Solid and comprehensive plans cost more.</PMC_PlansUnitSize>
+  <PMC_PlansActive>Active plans (top is funded first)</PMC_PlansActive>
+  <PMC_PlansNoneActive>No plans yet. Draft one from the catalog.</PMC_PlansNoneActive>
+  <PMC_PlansSlotLine>slot line: plans below are shelved</PMC_PlansSlotLine>
+  <PMC_PlansMoveUp>Fund this plan earlier.</PMC_PlansMoveUp>
+  <PMC_PlansMoveDown>Fund this plan later.</PMC_PlansMoveDown>
+  <PMC_PlansCancel>Cancel this plan. Its slot frees at once, and its work is lost.</PMC_PlansCancel>
+  <PMC_PlansCancelConfirm>Cancel the {PLAN}? Its work is lost, and redrafting it takes the full cost again.</PMC_PlansCancelConfirm>
+  <PMC_PlansTipReadiness>Readiness: {0} of {1} days.</PMC_PlansTipReadiness>
+  <PMC_PlansTipShelved>Shelved: past the slot line, so it gets no staff hours and has no effect.</PMC_PlansTipShelved>
+  <PMC_PlansTipLapsed>Lapsed: no effect until staff work refills it to {0} days.</PMC_PlansTipLapsed>
+  <PMC_PlansTipUnderstrength>The command is understrength: plans take {0} of their normal upkeep.</PMC_PlansTipUnderstrength>
+  <PMC_PlansTierButtonTip>Upgrade this plan (for the difference in drafting cost; it stays in effect meanwhile), or cut it back at once to save upkeep.</PMC_PlansTierButtonTip>
+  <PMC_PlansTierDraft>{TIER}: draft {COST} h, upkeep {UPKEEP}</PMC_PlansTierDraft>
+  <PMC_PlansTierUpgrade>Upgrade to {TIER}: draft {COST} h, upkeep {UPKEEP}</PMC_PlansTierUpgrade>
+  <PMC_PlansTierDowngrade>Cut back to {TIER}: upkeep {UPKEEP}, at once</PMC_PlansTierDowngrade>
+  <PMC_PlansTierNone>No other tier available</PMC_PlansTierNone>
+  <PMC_PlansTipDrag>Drag or use the arrows to reorder. Staff hours go to the top plan first.</PMC_PlansTipDrag>
+  <PMC_PlansDrafting>Drafting</PMC_PlansDrafting>
+  <PMC_PlansNoDraft>Nothing is being drafted. Pick a plan from the catalog.</PMC_PlansNoDraft>
+  <PMC_PlansDraftProgress>{0} / {1} h</PMC_PlansDraftProgress>
+  <PMC_PlansCancelDraft>Stop drafting. The progress is kept until another draft is set aside.</PMC_PlansCancelDraft>
+  <PMC_PlansDraftEta>About {0} days at the current spare staff hours.</PMC_PlansDraftEta>
+  <PMC_PlansDraftNoSpare>No spare staff hours: the active plans take it all.</PMC_PlansDraftNoSpare>
+  <PMC_PlansSuspended>Set aside: {PLAN} ({DONE} / {COST} h). Draft it again to resume.</PMC_PlansSuspended>
+  <PMC_PlansReserve>Reserve</PMC_PlansReserve>
+  <PMC_PlansNoReserve>No finished plan is waiting.</PMC_PlansNoReserve>
+  <PMC_PlansSwapIn>Swap in for...</PMC_PlansSwapIn>
+  <PMC_PlansDiscard>Discard</PMC_PlansDiscard>
+  <PMC_PlansCatalog>Plan catalog</PMC_PlansCatalog>
+  <PMC_PlansCardTier>{TIER} ({COST} h, {UPKEEP}):</PMC_PlansCardTier>
+  <PMC_PlansCardBuffer>Readiness buffer {BUFFER} days</PMC_PlansCardBuffer>
+  <PMC_PlansCardDraft>Draft</PMC_PlansCardDraft>
+  <PMC_PlansCardDraftFor>Draft for...</PMC_PlansCardDraftFor>
+  <PMC_PlansCardResume>Resume</PMC_PlansCardResume>
+  <PMC_PlansCardActive>Active: {TIER}</PMC_PlansCardActive>
+  <PMC_PlansCardInReserve>In reserve: {TIER}</PMC_PlansCardInReserve>
+  <PMC_PlansCardDrafting>Drafting: {TIER}</PMC_PlansCardDrafting>
+  <PMC_PlansCardReplacesDraft>Sets the {PLAN} aside, keeping its progress.</PMC_PlansCardReplacesDraft>
+  <PMC_PlanEffectsAt>{0}:</PMC_PlanEffectsAt>
+  <PMC_PlanEffectSupplyFactor>{THING} issued x{FACTOR}</PMC_PlanEffectSupplyFactor>
+  <PMC_PlanEffectSupplyExtra>{THING} for {SHARE} of the unit</PMC_PlanEffectSupplyExtra>
+  <PMC_PlanEffectDrillGain>Drill gain x{0}</PMC_PlanEffectDrillGain>
+  <PMC_PlanEffectDrillDrain>Drill loss x{0}</PMC_PlanEffectDrillDrain>
+  <PMC_PlanEffectSupplyInterval>time between supply drops x{0}</PMC_PlanEffectSupplyInterval>
+  <PMC_PlanEffectStandingShortfall>supply lost to poor standing x{0}</PMC_PlanEffectStandingShortfall>
+  <PMC_PlanEffectBadIntel>chance of bad intel x{0}</PMC_PlanEffectBadIntel>
+  <PMC_PlanEffectRecruitInterval>time between recruits x{0}</PMC_PlanEffectRecruitInterval>
+  <PMC_PlanEffectJoy>recreation gain x{0}</PMC_PlanEffectJoy>
+  <PMC_PlanEffectFobWarning>attack warning +{0} days</PMC_PlanEffectFobWarning>
+  <PMC_PlanEffectRecruitSkill>recruit skill cap +{0}</PMC_PlanEffectRecruitSkill>
+  <PMC_PlanEffectHomeOnly>(on home maps)</PMC_PlanEffectHomeOnly>
+  <PMC_PlanEffectContractOnly>(on the contract's ground)</PMC_PlanEffectContractOnly>
+
+  <PMC_RosterHeader>Soldiers {USED} / {TOTAL} slots   Unit size {SIZE}   Plan slots {SLOTS}   Staff hours {HOURS}/day</PMC_RosterHeader>
+  <PMC_RosterCapacityOk>Command at strength: {0} free slots.</PMC_RosterCapacityOk>
+  <PMC_RosterOverstretched>Overstretched by {0}: understrength in {1} unless capacity returns.</PMC_RosterOverstretched>
+  <PMC_RosterUnderstrength>Understrength: {0} soldiers beyond capacity. They go unsupplied, Drill fades faster and plans weaken.</PMC_RosterUnderstrength>
+  <PMC_RosterOfficers>Command</PMC_RosterOfficers>
+  <PMC_RosterNoOfficers>No officer on duty, and no NCO senior enough to stand in.</PMC_RosterNoOfficers>
+  <PMC_RosterCommandPoints>command {0}</PMC_RosterCommandPoints>
+  <PMC_RosterCommandPointsSocial>command {0} (+{1} Social)</PMC_RosterCommandPointsSocial>
+  <PMC_RosterActingPoints>command {0} (acting)</PMC_RosterActingPoints>
+  <PMC_RosterPlanSlots>plan slots {0}</PMC_RosterPlanSlots>
+  <PMC_RosterStaffHours>staff hours {0}/day</PMC_RosterStaffHours>
+  <PMC_RosterActingCommander>Acting commander</PMC_RosterActingCommander>
+  <PMC_RosterRanks>Enlisted</PMC_RosterRanks>
+  <PMC_RosterPromotionDue>Promotion due</PMC_RosterPromotionDue>
+  <PMC_RosterCommissionEligible>Eligible for a commission</PMC_RosterCommissionEligible>
+  <PMC_RosterPerformanceNext>Performance {HAVE} / {COST} toward {RANK}.</PMC_RosterPerformanceNext>
+  <PMC_RosterPerformance>Performance {0}.</PMC_RosterPerformance>
+  <PMC_RosterAwayHeld>Away or held</PMC_RosterAwayHeld>
+  <PMC_RosterAwayCaravan>with a caravan</PMC_RosterAwayCaravan>
+  <PMC_RosterAwayTransit>in transit</PMC_RosterAwayTransit>
+  <PMC_RosterAwayMap>at {0}</PMC_RosterAwayMap>
+  <PMC_RosterHeld>held captive: not counted</PMC_RosterHeld>
+  <PMC_RosterFollowers>Camp followers: {0} (not counted, not supplied)</PMC_RosterFollowers>
+
+  <PMC_SupplyTiming>Next drop</PMC_SupplyTiming>
+  <PMC_SupplyNextDrop>Due in {IN} ({DATE}).</PMC_SupplyNextDrop>
+  <PMC_SupplyNextLost>This drop will not come (see HQ's letter). The one after covers the shortfall.</PMC_SupplyNextLost>
+  <PMC_SupplyInterval>Drops every {0} days (standard {1}).</PMC_SupplyInterval>
+  <PMC_SupplyLogisticsFactor>Logistics plan: x{0}</PMC_SupplyLogisticsFactor>
+  <PMC_SupplyLastDrop>Last drop: {DATE}, {COUNT} items.</PMC_SupplyLastDrop>
+  <PMC_SupplySize>What drives it</PMC_SupplySize>
+  <PMC_SupplyHeadcount>Headcount: {0} members (followers are never supplied).</PMC_SupplyHeadcount>
+  <PMC_SupplyStanding>Standing {STANDING}: drops cover {FACTOR} of the shortfall.</PMC_SupplyStanding>
+  <PMC_SupplyStandingLogistics>(without the logistics plan: {0})</PMC_SupplyStandingLogistics>
+  <PMC_SupplyUnderstrength>Understrength: {0} soldiers beyond capacity are not covered.</PMC_SupplyUnderstrength>
+  <PMC_SupplyForecast>Forecast</PMC_SupplyForecast>
+  <PMC_SupplyNoDropPoint>No drop point: HQ needs a powered orbital trade beacon, a ship landing beacon or the unit colors on a home map.</PMC_SupplyNoDropPoint>
+  <PMC_SupplyForecastFor>{MAP}: drops at the {POINT}, {COUNT} members</PMC_SupplyForecastFor>
+  <PMC_SupplyColItem>Item</PMC_SupplyColItem>
+  <PMC_SupplyColAuthorized>Authorized</PMC_SupplyColAuthorized>
+  <PMC_SupplyColOnHand>On hand</PMC_SupplyColOnHand>
+  <PMC_SupplyColNextDrop>Next drop</PMC_SupplyColNextDrop>
+  <PMC_SupplyForecastNote>A forecast: what a drop would bring now. Stock used or lost before the drop changes it.</PMC_SupplyForecastNote>
+  <PMC_SupplyQuartermaster>Quartermaster</PMC_SupplyQuartermaster>
+  <PMC_SupplyQuartermasterInOrbit>In orbit. Call it from a comms console; trading needs an orbital trade beacon.</PMC_SupplyQuartermasterInOrbit>
+  <PMC_SupplyQuartermasterAway>Called away by HQ until {0}.</PMC_SupplyQuartermasterAway>
+  <PMC_SupplyQuartermasterNone>Not in orbit.</PMC_SupplyQuartermasterNone>
 
   <!-- Command -->
   <PMC_StandingLost>Standing with HQ fell ({REASON}): {BEFORE} to {AFTER}.</PMC_StandingLost>
@@ -117,7 +238,7 @@
   <PMC_AlertUnderstrength>Command understrength</PMC_AlertUnderstrength>
   <PMC_AlertCommandCounts>{USED} soldiers for {TOTAL} command slots.</PMC_AlertCommandCounts>
   <PMC_AlertOverstretchedDesc>{COUNTS}\n\nThe unit has lost command capacity. If it is not restored within {LEFT}, the command becomes understrength.</PMC_AlertOverstretchedDesc>
-  <PMC_AlertUnderstrengthDesc>{COUNTS}\n\nWhile the command is understrength:\n  - HQ does not supply soldiers beyond capacity\n  - Drill fades at {DRAIN} of the normal rate\n  - plans work at {PLANS} strength\n  - unit members are unsettled</PMC_AlertUnderstrengthDesc>
+  <PMC_AlertUnderstrengthDesc>{COUNTS}\n\nWhile the command is understrength:\n  - HQ does not supply soldiers beyond capacity\n  - Drill fades at {DRAIN} of the normal rate\n  - plans cost {PLANS} of their normal upkeep\n  - unit members are unsettled</PMC_AlertUnderstrengthDesc>
 
   <!-- Contracts -->
   <PMC_StandingReason_ContractFailed>a contract failed</PMC_StandingReason_ContractFailed>

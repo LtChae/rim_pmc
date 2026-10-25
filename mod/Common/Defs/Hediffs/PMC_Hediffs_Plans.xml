@@ -1,19 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
-  <!-- Plan effects on unit members. Severity = plan strength (managed by HediffComp_PlanEffect). -->
+  <!--
+    Plan effects on unit members: one stage per plan tier (basic, solid, comprehensive). Severity is set from the
+    plan's tier by HediffComp_PlanEffect. MeleeHitChance offsets are in skill levels (vanilla's unit), not percent.
+  -->
 
   <HediffDef Abstract="True" Name="PMC_PlanHediffBase">
     <hediffClass>HediffWithComps</hediffClass>
     <defaultLabelColor>(0.55, 0.7, 0.85)</defaultLabelColor>
     <isBad>false</isBad>
     <everCurableByItem>false</everCurableByItem>
-    <initialSeverity>0.5</initialSeverity>
+    <initialSeverity>0.34</initialSeverity>
     <minSeverity>0.001</minSeverity>
     <maxSeverity>1</maxSeverity>
     <comps>
       <li Class="PMC.HediffCompProperties_PlanEffect" />
     </comps>
+  </HediffDef>
+
+  <!-- For plans whose effects are unit-wide (shown on the plan card): the hediff only marks the tier. -->
+  <HediffDef Abstract="True" Name="PMC_PlanHediffUnitWide" ParentName="PMC_PlanHediffBase">
+    <stages>
+      <li>
+        <minSeverity>0</minSeverity>
+        <label>basic</label>
+      </li>
+      <li>
+        <minSeverity>0.5</minSeverity>
+        <label>solid</label>
+      </li>
+      <li>
+        <minSeverity>0.9</minSeverity>
+        <label>comprehensive</label>
+      </li>
+    </stages>
   </HediffDef>
 
   <HediffDef ParentName="PMC_PlanHediffBase">
@@ -23,86 +44,135 @@
     <stages>
       <li>
         <minSeverity>0</minSeverity>
-        <label>hasty</label>
+        <label>basic</label>
         <statFactors>
-          <AimingDelayFactor>0.97</AimingDelayFactor>
+          <AimingDelayFactor>0.96</AimingDelayFactor>
         </statFactors>
         <statOffsets>
-          <MeleeHitChance>0.01</MeleeHitChance>
+          <MeleeHitChance>1</MeleeHitChance>
         </statOffsets>
       </li>
       <li>
         <minSeverity>0.5</minSeverity>
-        <label>sound</label>
+        <label>solid</label>
         <statFactors>
-          <AimingDelayFactor>0.94</AimingDelayFactor>
+          <AimingDelayFactor>0.93</AimingDelayFactor>
         </statFactors>
         <statOffsets>
-          <MeleeHitChance>0.03</MeleeHitChance>
+          <MeleeHitChance>1.5</MeleeHitChance>
         </statOffsets>
       </li>
       <li>
-        <minSeverity>0.8</minSeverity>
-        <label>thorough</label>
+        <minSeverity>0.9</minSeverity>
+        <label>comprehensive</label>
         <statFactors>
           <AimingDelayFactor>0.9</AimingDelayFactor>
         </statFactors>
         <statOffsets>
-          <MeleeHitChance>0.05</MeleeHitChance>
+          <MeleeHitChance>2</MeleeHitChance>
+          <MentalBreakThreshold>-0.04</MentalBreakThreshold>
         </statOffsets>
       </li>
     </stages>
   </HediffDef>
 
-  <HediffDef ParentName="PMC_PlanHediffBase">
+  <HediffDef ParentName="PMC_PlanHediffUnitWide">
     <defName>PMC_Plan_Logistics</defName>
     <label>logistics plan</label>
-    <description>This member works to a sensible roster.</description>
+    <description>This member's unit files a tidy supply request: HQ's drops come sooner and suffer less from poor standing.</description>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_PlanHediffBase">
+    <defName>PMC_Plan_CasualtyCare</defName>
+    <label>casualty care plan</label>
+    <description>This member has run the unit's triage drills and knows the aid station.</description>
     <stages>
       <li>
         <minSeverity>0</minSeverity>
-        <label>hasty</label>
+        <label>basic</label>
         <statOffsets>
-          <WorkSpeedGlobal>0.03</WorkSpeedGlobal>
+          <MedicalTendQuality>0.08</MedicalTendQuality>
+          <MedicalSurgerySuccessChance>0.04</MedicalSurgerySuccessChance>
         </statOffsets>
       </li>
       <li>
         <minSeverity>0.5</minSeverity>
-        <label>sound</label>
+        <label>solid</label>
         <statOffsets>
-          <WorkSpeedGlobal>0.06</WorkSpeedGlobal>
+          <MedicalTendQuality>0.15</MedicalTendQuality>
+          <MedicalSurgerySuccessChance>0.08</MedicalSurgerySuccessChance>
         </statOffsets>
       </li>
       <li>
-        <minSeverity>0.8</minSeverity>
-        <label>thorough</label>
+        <minSeverity>0.9</minSeverity>
+        <label>comprehensive</label>
         <statOffsets>
-          <WorkSpeedGlobal>0.1</WorkSpeedGlobal>
+          <MedicalTendQuality>0.22</MedicalTendQuality>
+          <MedicalSurgerySuccessChance>0.12</MedicalSurgerySuccessChance>
+        </statOffsets>
+        <statFactors>
+          <InjuryHealingFactor>1.2</InjuryHealingFactor>
+        </statFactors>
+      </li>
+    </stages>
+  </HediffDef>
+
+  <!-- Morale scales recreation gain in code (Need_Joy.GainJoy prefix); the comprehensive tier adds PMC_MoraleLookedAfter. -->
+  <HediffDef ParentName="PMC_PlanHediffUnitWide">
+    <defName>PMC_Plan_Morale</defName>
+    <label>morale plan</label>
+    <description>Leave rotas and mail call are running: this member gets more out of recreation.</description>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_PlanHediffUnitWide">
+    <defName>PMC_Plan_Intelligence</defName>
+    <label>intelligence estimate</label>
+    <description>This member's unit has a current intelligence estimate: briefings are more reliable and attacks on the base are spotted sooner.</description>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_PlanHediffUnitWide">
+    <defName>PMC_Plan_Personnel</defName>
+    <label>personnel requests</label>
+    <description>This member's unit keeps its manning reports current: HQ sends recruits more often, and better ones.</description>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_PlanHediffBase">
+    <defName>PMC_Plan_FieldFortification</defName>
+    <label>field fortification plan</label>
+    <description>This member works from proper construction plans and material estimates.</description>
+    <stages>
+      <li>
+        <minSeverity>0</minSeverity>
+        <label>basic</label>
+        <statOffsets>
+          <ConstructionSpeed>0.1</ConstructionSpeed>
+          <ConstructSuccessChance>0.03</ConstructSuccessChance>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.5</minSeverity>
+        <label>solid</label>
+        <statOffsets>
+          <ConstructionSpeed>0.2</ConstructionSpeed>
+          <ConstructSuccessChance>0.05</ConstructSuccessChance>
+        </statOffsets>
+      </li>
+      <li>
+        <minSeverity>0.9</minSeverity>
+        <label>comprehensive</label>
+        <statOffsets>
+          <ConstructionSpeed>0.3</ConstructionSpeed>
+          <ConstructSuccessChance>0.08</ConstructSuccessChance>
         </statOffsets>
       </li>
     </stages>
   </HediffDef>
 
-  <HediffDef ParentName="PMC_PlanHediffBase">
+  <HediffDef ParentName="PMC_PlanHediffUnitWide">
     <defName>PMC_Plan_Training</defName>
     <label>training plan</label>
     <description>This member follows a structured training cycle: Drill builds faster and fades more slowly.</description>
-    <stages>
-      <li>
-        <minSeverity>0</minSeverity>
-        <label>hasty</label>
-      </li>
-      <li>
-        <minSeverity>0.5</minSeverity>
-        <label>sound</label>
-      </li>
-      <li>
-        <minSeverity>0.8</minSeverity>
-        <label>thorough</label>
-      </li>
-    </stages>
   </HediffDef>
-
 
   <HediffDef ParentName="PMC_PlanHediffBase">
     <defName>PMC_Plan_OperationOrder</defName>
@@ -111,40 +181,44 @@
     <stages>
       <li>
         <minSeverity>0</minSeverity>
-        <label>hasty</label>
+        <label>basic</label>
         <statFactors>
-          <AimingDelayFactor>0.96</AimingDelayFactor>
+          <AimingDelayFactor>0.95</AimingDelayFactor>
         </statFactors>
         <statOffsets>
-          <MeleeHitChance>0.02</MeleeHitChance>
-          <MentalBreakThreshold>-0.02</MentalBreakThreshold>
+          <MeleeHitChance>1</MeleeHitChance>
         </statOffsets>
       </li>
       <li>
         <minSeverity>0.5</minSeverity>
-        <label>sound</label>
+        <label>solid</label>
         <statFactors>
           <AimingDelayFactor>0.92</AimingDelayFactor>
-          <MoveSpeed>1.03</MoveSpeed>
         </statFactors>
         <statOffsets>
-          <MeleeHitChance>0.04</MeleeHitChance>
-          <MentalBreakThreshold>-0.04</MentalBreakThreshold>
+          <MeleeHitChance>1.5</MeleeHitChance>
+          <MoveSpeed>0.06</MoveSpeed>
         </statOffsets>
       </li>
       <li>
-        <minSeverity>0.8</minSeverity>
-        <label>thorough</label>
+        <minSeverity>0.9</minSeverity>
+        <label>comprehensive</label>
         <statFactors>
-          <AimingDelayFactor>0.88</AimingDelayFactor>
-          <MoveSpeed>1.05</MoveSpeed>
+          <AimingDelayFactor>0.9</AimingDelayFactor>
         </statFactors>
         <statOffsets>
-          <MeleeHitChance>0.06</MeleeHitChance>
-          <MentalBreakThreshold>-0.06</MentalBreakThreshold>
+          <MeleeHitChance>2</MeleeHitChance>
+          <MoveSpeed>0.12</MoveSpeed>
+          <MentalBreakThreshold>-0.05</MentalBreakThreshold>
         </statOffsets>
       </li>
     </stages>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_PlanHediffUnitWide">
+    <defName>PMC_Plan_StormUnit</defName>
+    <label>storm unit loadout</label>
+    <description>This member's unit is equipped for close quarters: HQ issues submachine guns and shotguns to part of it.</description>
   </HediffDef>
 
 </Defs>

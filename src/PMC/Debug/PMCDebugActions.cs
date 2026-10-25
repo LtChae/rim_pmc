@@ -64,43 +64,44 @@ namespace PMC
         [DebugAction(Category, "Drill -25%", actionType = DebugActionType.ToolMapForPawns, allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void DrillDown(Pawn p) => DrillRules.SetLevel(p, DrillRules.Level(p) - 0.25f);
 
-        [DebugAction(Category, "Complete plan orders (first officer backs them)", allowedGameStates = AllowedGameStates.PlayingOnMap)]
-        private static void CompletePlanOrders()
+        [DebugAction(Category, "Fill plan readiness and finish draft", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void FillPlans()
         {
-            Pawn officer = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.Find(Membership.IsOfficer);
-            if (officer == null)
+            PlanManager manager = PlanManager.Current;
+            Pawn worker = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.Find(PlanManager.CanDoStaffWork);
+            if (manager == null || worker == null)
             {
-                Messages.Message("no officer to back the plan", MessageTypeDefOf.RejectInput, false);
+                Messages.Message("no officer or acting commander to do the work", MessageTypeDefOf.RejectInput, false);
                 return;
             }
-            foreach (Building_OperationsTable table in Building_OperationsTable.AllTables())
-            {
-                if (table.orderedPlan != null)
-                    table.DoDraftWork(officer, table.orderedPlan.workAmount);
-            }
+            manager.AddStaffHours(worker, 10000f);
+            manager.Upkeep();
         }
 
-        [DebugAction(Category, "Make plan reviews overdue (1 day)", allowedGameStates = AllowedGameStates.PlayingOnMap)]
-        private static void MakeReviewsOverdue()
+        [DebugAction(Category, "Drain plan readiness to 0", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void DrainPlans()
         {
             PlanManager manager = PlanManager.Current;
             if (manager == null)
                 return;
             foreach (Plan plan in manager.ActivePlans)
-                plan.lastReviewTick = Find.TickManager.TicksGame - plan.def.ReviewIntervalTicks - GenDate.TicksPerDay;
+                plan.readinessDays = 0f;
+            manager.Upkeep();
         }
 
         [DebugAction(Category, "Log plans", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void LogPlans()
         {
             PlanManager manager = PlanManager.Current;
-            if (manager == null || manager.ActivePlans.Count == 0)
-            {
-                Log.Message("[PMC] no active plans");
+            if (manager == null)
                 return;
-            }
+            Log.Message($"[PMC] plans: unit size {manager.UnitSize}, slots {manager.Slots}, produced {manager.ProducedPerDay():0.0}/day, upkeep {manager.TotalUpkeepPerDay():0.0}/day");
             foreach (Plan plan in manager.ActivePlans)
-                Log.Message($"[PMC] plan {plan.def.defName}: backer {plan.backer?.LabelShort}, quality {plan.quality:0.00}, strength {plan.Strength:0.00}, overdue {plan.DaysOverdue:0.0}d");
+                Log.Message($"[PMC]   {plan.Label}: {plan.tier}, readiness {plan.readinessDays:0.00}d, in effect {plan.inEffect}, shelved {manager.IsShelved(plan)}");
+            if (manager.Draft != null)
+                Log.Message($"[PMC]   drafting {manager.Draft.Label}: {manager.Draft.progress:0.0} / {manager.Draft.cost:0.0} h");
+            if (manager.Reserve != null)
+                Log.Message($"[PMC]   reserve {manager.Reserve.Label}");
         }
 
         [DebugAction(Category, "Run self-test (changes this colony!)", allowedGameStates = AllowedGameStates.PlayingOnMap)]

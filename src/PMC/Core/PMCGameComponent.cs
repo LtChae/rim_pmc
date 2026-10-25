@@ -17,6 +17,8 @@ namespace PMC
         private int nextSupplyTick;
         private int nextContractTick;
         private string lostDropReason;
+        private int lastDropTick = -1;
+        private int lastDropCount;
         private int quartermasterAwayUntil = -1;
         private bool quartermasterReturning;
         private FoodPolicy followerFoodPolicy;
@@ -64,6 +66,8 @@ namespace PMC
                 LongEventHandler.ExecuteWhenFinished(PMCSelfTest.RunMigrationCheck);
         }
 
+        public override void GameComponentOnGUI() => PMCSelfTest.OnGUI();
+
         public override void GameComponentTick()
         {
             int now = Find.TickManager.TicksGame;
@@ -95,7 +99,7 @@ namespace PMC
         }
 
         /// <summary>A Logistics plan shortens the interval for drops scheduled while it stands; low standing lengthens it.</summary>
-        private static int SupplyIntervalTicks => (int)(Entitlement.Def.intervalDays * GenDate.TicksPerDay * PlanManager.SupplyIntervalFactor() / Standing.SupplyFactor);
+        private static int SupplyIntervalTicks => (int)(Entitlement.Def.intervalDays * GenDate.TicksPerDay * PlanManager.SupplyIntervalFactor() / SupplyDrops.StandingFactor);
 
         public static int CurrentSupplyIntervalTicks => SupplyIntervalTicks;
 
@@ -109,6 +113,11 @@ namespace PMC
 
         public void MarkNextDropLost(string reasonKey) => lostDropReason = reasonKey;
 
+        /// <summary>When the last scheduled drop came down (-1 if none yet), and how many items it brought.</summary>
+        public int LastDropTick => lastDropTick;
+
+        public int LastDropCount => lastDropCount;
+
         /// <summary>
         /// The drop that is due: delivered, or skipped with a reminder if it was lost. Either way the next one is
         /// scheduled, and since drops top up to entitlement, it makes up the shortfall. Returns the items dropped.
@@ -117,7 +126,15 @@ namespace PMC
         {
             nextSupplyTick = Find.TickManager.TicksGame + SupplyIntervalTicks;
             if (lostDropReason == null)
-                return SupplyDrops.DeliverAll(instant: instant);
+            {
+                int count = SupplyDrops.DeliverAll(instant: instant);
+                if (count > 0)
+                {
+                    lastDropTick = Find.TickManager.TicksGame;
+                    lastDropCount = count;
+                }
+                return count;
+            }
             Messages.Message("PMC_SupplyDropLostDue".Translate(lostDropReason.Translate()), MessageTypeDefOf.NegativeEvent);
             lostDropReason = null;
             return 0;
@@ -326,7 +343,7 @@ namespace PMC
         /// A pawn that won't be saved (discarded, or never placed anywhere) would leave a dangling reference that
         /// fails to resolve on load.
         /// </summary>
-        private static bool WillBeSaved(Pawn pawn) =>
+        public static bool WillBeSaved(Pawn pawn) =>
             pawn != null && !pawn.Discarded && (pawn.Spawned || pawn.ParentHolder != null || pawn.IsWorldPawn());
 
         public override void ExposeData()
@@ -344,6 +361,8 @@ namespace PMC
             Scribe_Values.Look(ref nextSupplyTick, "nextSupplyTick");
             Scribe_Values.Look(ref nextContractTick, "nextContractTick");
             Scribe_Values.Look(ref lostDropReason, "lostDropReason");
+            Scribe_Values.Look(ref lastDropTick, "lastDropTick", -1);
+            Scribe_Values.Look(ref lastDropCount, "lastDropCount");
             Scribe_Values.Look(ref quartermasterAwayUntil, "quartermasterAwayUntil", -1);
             Scribe_Values.Look(ref quartermasterReturning, "quartermasterReturning");
             Scribe_References.Look(ref followerFoodPolicy, "followerFoodPolicy");

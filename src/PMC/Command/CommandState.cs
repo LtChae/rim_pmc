@@ -185,17 +185,20 @@ namespace PMC
             replacementDueTick = pendingReplacement != null ? NotScheduled : now + GenDate.TicksPerHour * 6;
         }
 
+        /// <summary>Days between recruit deliveries, shortened by a Personnel Requests plan.</summary>
+        private static int RecruitIntervalTicks() => (int)(Tuning.recruitIntervalDays.RandomInRange * PlanManager.RecruitIntervalFactor() * GenDate.TicksPerDay);
+
         /// <summary>While the unit has free slots and good standing, HQ now and then sends raw recruits to fill them.</summary>
         private void UpdateRecruits(int now)
         {
             if (nextRecruitTick == NotScheduled)
             {
-                nextRecruitTick = now + (int)(Tuning.recruitIntervalDays.RandomInRange * GenDate.TicksPerDay);
+                nextRecruitTick = now + RecruitIntervalTicks();
                 return;
             }
             if (now < nextRecruitTick)
                 return;
-            nextRecruitTick = now + (int)(Tuning.recruitIntervalDays.RandomInRange * GenDate.TicksPerDay);
+            nextRecruitTick = now + RecruitIntervalTicks();
             int free = Capacity.Free();
             bool commanded = AnyOfficerOnDuty() || ActingCommander != null;
             if (free > 0 && commanded && Standing.Value >= Tuning.recruitMinStanding)
@@ -279,7 +282,8 @@ namespace PMC
 
         public static float DrillDrainFactor => Current?.Understrength == true ? Tuning.understrengthDrillDrainFactor : 1f;
 
-        public static float PlanFactor => Current?.Understrength == true ? Tuning.understrengthPlanFactor : 1f;
+        /// <summary>Plan upkeep multiplier: plans cost more staff work while the command is understrength.</summary>
+        public static float PlanUpkeepFactor => Current?.Understrength == true ? Tuning.understrengthPlanUpkeepFactor : 1f;
 
         public void ExposeData()
         {

@@ -4,8 +4,10 @@
 
 # Method signatures dictated by the RimWorld API (overrides must match the base declaration exactly).
 public override void DoSettingsWindowContents(Rect inRect)
+public override void DoWindowContents(Rect inRect)
 public override IEnumerable<string> ConfigErrors()
 public override string TransformLabel(string label)
+public override void PostSpawnSetup(bool respawningAfterLoad)
 public override bool AppliesToPawn(Pawn p, out string reason, TargetInfo selectedTarget, LordJob_Ritual ritual = null,
 
 # Harmony target attributes: they only name the vanilla method being patched, so they are identical in every mod patching it.
