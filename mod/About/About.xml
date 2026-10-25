@@ -7,7 +7,9 @@
   <supportedVersions>
     <li>1.6</li>
   </supportedVersions>
-  <description>Run your colony as a unit of a private military company. HQ supplies rations, uniforms and weapons; your soldiers earn Performance, climb an enlisted and officer rank ladder, and fulfil contracts. Requires Royalty.</description>
+  <description>Run your colony as a unit of a private military company. HQ supplies rations, uniforms and weapons; your soldiers earn Performance, climb an enlisted and officer rank ladder, and fulfil contracts. Requires Royalty.
+
+Icons from game-icons.net under CC BY 3.0: "Divided square" and "Rank 1" by Skoll, "Star medal" and "Stars stack" by Delapouite, "Knife fork" by Lorc. Full credits in About/Credits.md.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

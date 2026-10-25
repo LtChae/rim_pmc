@@ -4,13 +4,14 @@
   <!--
     Company scrip: what the employer pays its contractors in. It's worth a silver apiece, but only the employer's
     traders take it (they use it as their currency); every other trader refuses it. Its own category keeps it out of
-    vanilla traders' category stock. Placeholder graphic references a vanilla texPath until original art exists.
+    vanilla traders' category stock.
   -->
   <ThingCategoryDef>
     <defName>PMC_Currency</defName>
     <label>company scrip</label>
     <parent>Items</parent>
     <resourceReadoutRoot>true</resourceReadoutRoot>
+    <iconPath>UI/Icons/ThingCategories/PMC_Currency</iconPath>
   </ThingCategoryDef>
 
   <ThingDef ParentName="ResourceBase">

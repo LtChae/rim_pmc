@@ -53,7 +53,7 @@
     <countsTowardsPreceptLimit>false</countsTowardsPreceptLimit>
     <selectionWeight>1.0</selectionWeight>
     <ritualPatternBase>PMC_Enlistment</ritualPatternBase>
-    <iconPath>UI/Icons/Rituals/AnytimeRitual</iconPath>
+    <iconPath>PMC/UI/Rituals/Enlistment</iconPath>
     <usesIdeoVisualEffects>false</usesIdeoVisualEffects>
     <mergeRitualGizmosFromAllIdeos>true</mergeRitualGizmosFromAllIdeos>
     <useRepeatPenalty>false</useRepeatPenalty>
@@ -388,7 +388,7 @@
     <countsTowardsPreceptLimit>false</countsTowardsPreceptLimit>
     <selectionWeight>1.0</selectionWeight>
     <ritualPatternBase>PMC_Commissioning</ritualPatternBase>
-    <iconPath>UI/Icons/Rituals/BestowCeremony</iconPath>
+    <iconPath>PMC/UI/Rituals/Commissioning</iconPath>
     <usesIdeoVisualEffects>false</usesIdeoVisualEffects>
     <mergeRitualGizmosFromAllIdeos>true</mergeRitualGizmosFromAllIdeos>
     <useRepeatPenalty>false</useRepeatPenalty>
@@ -563,7 +563,7 @@
     <countsTowardsPreceptLimit>false</countsTowardsPreceptLimit>
     <selectionWeight>1.0</selectionWeight>
     <ritualPatternBase>PMC_PromotionBoard</ritualPatternBase>
-    <iconPath>UI/Icons/Rituals/BestowCeremony</iconPath>
+    <iconPath>PMC/UI/Rituals/PromotionBoard</iconPath>
     <usesIdeoVisualEffects>false</usesIdeoVisualEffects>
     <mergeRitualGizmosFromAllIdeos>true</mergeRitualGizmosFromAllIdeos>
     <useRepeatPenalty>false</useRepeatPenalty>

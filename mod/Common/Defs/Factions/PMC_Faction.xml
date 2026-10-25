@@ -28,7 +28,7 @@
     <royalTitleInheritanceWorkerClass>RoyalTitleInheritanceWorker</royalTitleInheritanceWorkerClass>
     <royalTitleInheritanceRelations />
 
-    <factionIconPath>World/WorldObjects/Expanding/Town</factionIconPath>
+    <factionIconPath>PMC/UI/FactionIcon</factionIconPath>
     <settlementTexturePath>World/WorldObjects/DefaultSettlement</settlementTexturePath>
     <techLevel>Industrial</techLevel>
     <factionNameMaker>PMC_NamerFaction</factionNameMaker>
