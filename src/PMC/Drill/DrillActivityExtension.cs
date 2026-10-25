@@ -11,7 +11,7 @@ namespace PMC
     public class DrillActivityExtension : DefModExtension
     {
         /// <summary>Drill gained per in-game hour of activity, before unit modifiers.</summary>
-        public float drillPerHour = 0.12f;
+        public float drillPerHour = 0.07f;
 
         public SkillDef skill;
         public float xpPerTick;

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    Staff hours an officer produces per hour of staff work (x the table's planning speed factor).
+    Intellectual and Social both feed it; skillNeedFactors multiply, so 6/6 gives about 1.0.
+  -->
+  <StatDef>
+    <defName>PMC_PlanningSpeed</defName>
+    <label>planning speed</label>
+    <description>How fast this person turns staff work into plans: briefings, rosters, orders and estimates. Each point is one staff hour per hour of work at an operations table.</description>
+    <category>PawnWork</category>
+    <defaultBaseValue>1</defaultBaseValue>
+    <minValue>0.1</minValue>
+    <toStringStyle>PercentZero</toStringStyle>
+    <statFactors>
+      <li>WorkSpeedGlobal</li>
+    </statFactors>
+    <skillNeedFactors>
+      <li Class="SkillNeed_BaseBonus">
+        <skill>Intellectual</skill>
+        <baseValue>0.7</baseValue>
+        <bonusPerLevel>0.05</bonusPerLevel>
+      </li>
+      <li Class="SkillNeed_BaseBonus">
+        <skill>Social</skill>
+        <baseValue>0.7</baseValue>
+        <bonusPerLevel>0.05</bonusPerLevel>
+      </li>
+    </skillNeedFactors>
+    <capacityFactors>
+      <li>
+        <capacity>Manipulation</capacity>
+        <weight>0.3</weight>
+        <max>1.1</max>
+      </li>
+      <li>
+        <capacity>Talking</capacity>
+        <weight>0.5</weight>
+        <max>1.1</max>
+      </li>
+      <li>
+        <capacity>Sight</capacity>
+        <weight>0.4</weight>
+        <max>1.1</max>
+      </li>
+    </capacityFactors>
+    <displayPriorityInCategory>4510</displayPriorityInCategory>
+  </StatDef>
+
+  <!-- The operations table's speed for staff work: indoors, a tidy room and a fair temperature help. -->
+  <StatDef>
+    <defName>PMC_PlanningSpeedFactor</defName>
+    <label>planning speed factor</label>
+    <description>The speed at which officers do staff work here is multiplied by this value.</description>
+    <category>Building</category>
+    <defaultBaseValue>1</defaultBaseValue>
+    <minValue>0.25</minValue>
+    <toStringStyle>PercentZero</toStringStyle>
+    <showIfUndefined>false</showIfUndefined>
+    <parts>
+      <li Class="StatPart_Outdoors">
+        <factorIndoors>1.00</factorIndoors>
+        <factorOutdoors>0.75</factorOutdoors>
+      </li>
+      <li Class="StatPart_WorkTableTemperature" />
+      <li Class="StatPart_RoomStat">
+        <roomStat>ResearchSpeedFactor</roomStat>
+        <customLabel>Room cleanliness</customLabel>
+      </li>
+    </parts>
+    <displayPriorityInCategory>1001</displayPriorityInCategory>
+  </StatDef>
+
+  <!-- Learning-rate multipliers for single combat skills, in the manner of vanilla AnimalsLearningFactor. High Drill
+       raises them; Patch_SkillLearnRate applies them to indirect XP. -->
+  <StatDef>
+    <defName>PMC_ShootingLearningFactor</defName>
+    <label>shooting learning factor</label>
+    <description>A multiplier on how fast this person learns the Shooting skill.</description>
+    <category>PawnHealth</category>
+    <defaultBaseValue>1.0</defaultBaseValue>
+    <toStringStyle>PercentZero</toStringStyle>
+    <showOnAnimals>false</showOnAnimals>
+    <showOnDrones>false</showOnDrones>
+    <hideAtValue>1</hideAtValue>
+    <minValue>0</minValue>
+    <displayPriorityInCategory>3501</displayPriorityInCategory>
+  </StatDef>
+
+  <StatDef>
+    <defName>PMC_MeleeLearningFactor</defName>
+    <label>melee learning factor</label>
+    <description>A multiplier on how fast this person learns the Melee skill.</description>
+    <category>PawnHealth</category>
+    <defaultBaseValue>1.0</defaultBaseValue>
+    <toStringStyle>PercentZero</toStringStyle>
+    <showOnAnimals>false</showOnAnimals>
+    <showOnDrones>false</showOnDrones>
+    <hideAtValue>1</hideAtValue>
+    <minValue>0</minValue>
+    <displayPriorityInCategory>3502</displayPriorityInCategory>
+  </StatDef>
+
+</Defs>

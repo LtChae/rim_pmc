@@ -114,13 +114,13 @@ Use the existing `RoyalTitleDef` fields:
 
 | Field | Use |
 |---|---|
-| `bedroomRequirements` | None below Sergeant. Sergeant and up: private bedroom. Officers: officer quarters |
+| `bedroomRequirements` | None below Sergeant. Sergeant and up: private bedroom (9 cells). Lieutenants: a floored room of 12. Captain and up: a floored room of 16 |
 | `throneRoomRequirements` | Office requirement for officers only (to verify: how it ties to the throne assignment) |
 | `requiredApparel`, `requiredMinimumApparelQuality` | Uniform standards, officers only |
 | `disabledWorkTags` | Officers don't do menial labor |
-| `grantedAbilities`, `speechCooldown` | Non-com tactical abilities and officer rally speeches |
+| `grantedAbilities`, `speechCooldown` | NCO tactical orders (built): Sergeant "Charge", Sergeant Major "Charge" and "Hold the line". Officer rally speeches (later) |
 | `decreeMtbDays`, `decreeTags` | Orders from HQ (small tasks) |
-| `permits`, `permitPointsAwarded` | Support permits, officer ranks only |
+| `permits`, `permitPointsAwarded` | Support permits: 1 point at Sergeant (light mortar), the rest from officer ranks |
 | `maxPsylinkLevel` | 0. No psylinks from PMC ranks |
 | `foodRequirement` | None. Rations are fine |
 
@@ -142,17 +142,20 @@ Use the existing `RoyalTitleDef` fields:
 
 ## Support permits
 
-These are built on the vanilla permit workers and are almost entirely XML (`PMC_Permits.xml`). Every worker uses the permit's own faction, so PMC permits spend Performance and bring company people. **Permits are an officer privilege.** Enlisted ranks award no permit points and every permit opens at an officer rank. A 2nd Lieutenant gets 2 points and each later officer rank 1 more (6 at Colonel), and officers pick permits in the Permits card as with the Empire. Off cooldown a permit is free. On cooldown it costs Performance.
+These are built on the vanilla permit workers and are almost entirely XML (`PMC_Permits.xml`). Every worker uses the permit's own faction, so PMC permits spend Performance and bring company people. **Permits are a command privilege.** A Sergeant gets 1 point, which opens the light mortar. Every other permit opens at an officer rank. A 2nd Lieutenant and each later officer rank add 1 point (6 in total at Colonel). Points add up along the ladder (`Pawn_RoyaltyTracker.GetPermitPoints`), so a commissioned sergeant keeps theirs. Permits are picked in the Permits card as with the Empire. Off cooldown a permit is free. On cooldown it costs Performance.
+
+**Reinforcements open at Captain.** They stand for the wider unit (other platoons, the battalion reserve) sending temporary backup. That is a captain's or major's call, not a junior officer's.
 
 | Permit | Vanilla worker | Opens at | Points |
 |---|---|---|---|
+| Light mortar: 3 small shells | `RoyalTitlePermitWorker_OrbitalStrike` | Sergeant | 1 |
+| Fire mission: 8-shell barrage (needs the mortar) | `RoyalTitlePermitWorker_OrbitalStrike` | Major | 2 |
 | Emergency supplies: rations and medicine (also the way to feed followers) | `RoyalTitlePermitWorker_DropResources` | 2nd Lieutenant | 1 |
-| Reinforcement squad: 4 contractors | `RoyalTitlePermitWorker_CallAid` | 2nd Lieutenant | 1 |
-| Veteran section: 5 veterans (needs the squad) | `RoyalTitlePermitWorker_CallAid` | Captain | 2 |
 | Engineer detail: 3 engineers for 5 days, no combat | `RoyalTitlePermitWorker_CallLaborers` | Lieutenant | 1 |
 | Special weapons: rocket launcher, LMG, grenades | `RoyalTitlePermitWorker_DropResources` | Lieutenant | 1 |
 | Company transport | `RoyalTitlePermitWorker_CallShuttle` | Captain | 1 |
-| Fire mission: 8-shell barrage | `RoyalTitlePermitWorker_OrbitalStrike` | Major | 2 |
+| Reinforcement squad: 4 contractors | `RoyalTitlePermitWorker_CallAid` | Captain | 1 |
+| Veteran section: 5 veterans (needs the squad) | `RoyalTitlePermitWorker_CallAid` | Major | 2 |
 
 - Permits need no comms console.
 - The Permits card opens on the company for a member who holds no title in the faction vanilla picks (the Empire). Without the Empire, vanilla would hide the tab entirely.
@@ -185,10 +188,15 @@ These are built on the vanilla permit workers and are almost entirely XML (`PMC_
 
   All activities fill the same meter, so there is one bar per soldier, not one per discipline.
 - **Bonuses** are combat stats, scaled by Drill level, through a hediff or stat part. Drill and Plan bonuses use only stats that both vanilla and Combat Extended read: aiming time, melee hit chance, move speed and mental break threshold. CE-only extras, such as suppression resistance, are added through a CE-conditional patch.
+- **Learning:** the "sharp" and "razor-sharp" stages also speed up Shooting and Melee learning (×1.15 and ×1.3). These are two new stats, `PMC_ShootingLearningFactor` and `PMC_MeleeLearningFactor`, applied by a postfix on `SkillRecord.LearnRateFactor`. That is where vanilla applies `AnimalsLearningFactor`, and like it they affect indirect XP only.
+- **Drill takes real time.** Ranges and dummies give 7% an hour and the colors formation 5%. Drain is 5%, 12% and 20% a day in the low, middle and high bands, after a 6-hour hold. Holding "sharp" costs about 1.5 range-hours a day, and holding "razor-sharp" about 3.
+- **Drill hours mean drilling.** As with Meditate hours, a member in a Drill hour drills the whole time, even with a full meter. The meter caps, but skills keep training.
+- **Ranges and dummies come first.** They train a skill, so they outscore the colors formation (+3 score), and the formation is only the fallback.
 
 ## Officer capacity and replacements
 
-- **Capacity** is the sum of each officer's command points. Points come from rank, with a possible bonus from Social.
+- **Capacity** is the sum of each officer's command points. Points come from rank, with a possible bonus from Social for officers.
+- **Sergeants and Sergeant Majors provide 1 command point**, and like officers they don't use a slot themselves. An NCO who is acting commander gives the acting points in place of their own.
 - **Hard cap at enlistment.** The enlistment ritual can't start without a free slot.
 - **Overstretch** only happens when capacity drops (an officer dies, is captured or is demoted). After a grace period, "Command understrength" applies until fixed:
   - no supply coverage for the excess
@@ -204,14 +212,14 @@ These are built on the vanilla permit workers and are almost entirely XML (`PMC_
 
 The PMC is the quest giver. HQ offers a contract from the pool (`PMC_Contracts.xml`) every 4–7 days, with the company leader as asker:
 - **Assault:** vanilla opportunity sites (bandit camps, outposts) work as they are once the PMC is the giver.
-- **Patrol:** new (`PMC_Patrol`). 2–3 waypoints, each 2–6 tiles from the previous one, must be swept within 14 days. Each waypoint may hold a vanilla quest threat (ambush, manhunters, outpost, sleeping mechanoids; the `ItemStashQuestThreat` tag) or nothing, and at least one holds a threat. A waypoint counts as swept once nothing hostile is left on its map, so an empty one is swept as soon as the patrol arrives. Running out of time fails the contract.
-- **Hold Position:** new (`PMC_HoldPosition`). A contested position appears 2–8 tiles away, owned by a hostile faction. A detachment must reach it within 6 days and hold it for 1.5–2.5 days after arriving. The enemy raids it every 10–16 hours, starting 2–4 hours after arrival. The site map has a ring of sandbags at the center. Leaving early or never arriving fails the contract.
+- **Patrol:** new (`PMC_Patrol`). 2–3 waypoints, each 2–4 tiles from the previous one and none more than 6 from the base, must be swept within 14 days. Each waypoint may hold a vanilla quest threat (ambush, manhunters, outpost, sleeping mechanoids; the `ItemStashQuestThreat` tag) or nothing, and at least one holds a threat. A threat waypoint is a site, swept once nothing hostile is left on its map. An empty waypoint is a world object (`PMC_PatrolCheckpoint`) that looks the same, and the first caravan to reach it sweeps it on the world map without building a map. Running out of time fails the contract.
+- **Hold Position:** new (`PMC_HoldPosition`). A contested position appears 2–6 tiles from the contract's base, owned by a hostile faction. A detachment must reach it within 6 days and hold it for 1.5–2.5 days after arriving. The enemy raids it every 10–16 hours, starting 2–4 hours after arrival. The site map has a ring of sandbags at the center. Leaving early or never arriving fails the contract.
 - **Defend the FOB:** new (`PMC_DefendFOB`). HQ warns of an attack on the home base. After 1–2.5 days, 1–3 waves from a hostile faction arrive a few hours apart. Defeating every wave wins. Losing the base fails the contract.
 - **Deployment:** new (`PMC_Deployment`), replacing vanilla PawnLend in the pool. HQ asks for 25–50% of the healthy adult members on the base (at least 1, never all) for 5–12 days. A company shuttle waits up to a day, and only members may board it. The detachment comes back by drop pod. The shuttle being destroyed or leaving without them fails the contract. If the whole detachment dies, the contract ends with no pay and no penalty.
 - **Rewards:** Performance, replacement troops, company scrip (see [Scrip and the Quartermaster](#scrip-and-the-quartermaster)).
 
 Our own contracts pay the same way:
-- **Performance pool.** The pool is vanilla's favor for the quest's reward value times a factor (2 for the FOB and Deployment, 2.5 for Patrol, 3 for Hold Position), clamped to 2–40. On success, it's split evenly (rounded up, at least 1 each) among the members who took part: those on the home base (FOB), at the position (Hold Position), on any waypoint when it was swept (Patrol), or deployed (Deployment). Followers get nothing. The pool is listed in every reward option.
+- **Performance pool.** The pool is vanilla's favor for the quest's reward value times a factor (1 for the FOB and Deployment, 1.25 for Patrol, 1.5 for Hold Position), clamped to 2–20. Deployment's reward value is 90 per member-day. An early FOB pays about 4 and a 2-member, 11-day deployment about 10, so a contract is worth roughly one enlisted promotion. On success, it's split evenly (rounded up, at least 1 each) among the members who took part: those on the home base (FOB), at the position (Hold Position), on any waypoint when it was swept, or in the caravan that swept an empty one (Patrol), or deployed (Deployment). Followers get nothing. The pool is listed in every reward option.
 - **Reward choice.** The player also picks scrip or goodwill (standing). Scrip replaces vanilla's item reward. Goodwill is only offered while standing is 92 or less. Favor is never offered as a reward to a single accepter.
 - **Failure** after acceptance costs standing (6 for Deployment, 8 for the FOB and Patrol, 10 for Hold Position). Ignoring an offer costs nothing.
 
@@ -386,3 +394,7 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-10-22 | With Vanilla Apparel Expanded loaded, its one-piece military uniform replaces the issued collared shirt and pants, in the entitlement and on the starting contractors (`Compat/VanillaApparelExpanded`, loaded via LoadFolders `IfModActive`) |
 | 2026-10-22 | The unit colors are company-issued only: not buildable, deconstructible or tradeable, but they can be uninstalled and reinstalled. One set per unit. Each destroyed set costs 10 standing (`penaltyColorsLost`). A unit with no set anywhere (maps, caravans, transporters) gets a new minified set by drop pod in 1–2 days (`colorsReplacementDays`), unless one turns up first |
 | 2026-10-22 | Scenario starting contractors require the Violent work tag and carry only the issued rifle (a `PMC_IssuedRifle` tag patched onto `Gun_AssaultRifle`). Plain `AssaultRifle` let the price-weighted weapon generator pick the hellcat rifle. The scenario part works on pawns and kit still in the drop pods, since only quicktest drops instantly |
+| 2026-10-23 | Playtest round 2. Drill is slower to build and harder to hold: 7%/h at ranges and dummies, 5%/h at the colors, drain 5/12/20% a day after a 6 h hold. Members drill through their Drill hours even when full (like Meditate), and prefer ranges and dummies over the colors. The upper Drill stages speed up Shooting and Melee learning (new per-skill learning-factor stats). The Drill hediff's melee hit offsets were in the wrong unit (0.02 instead of skill levels) and are now +1/+2/+3 |
+| 2026-10-23 | Sergeants and Sergeant Majors provide 1 command point and cover their own slot. Sergeants get 1 permit point and a light mortar permit, the prerequisite for the Major's fire mission. NCO ranks grant tactical orders: Charge (Sergeant) and Hold the line (Sergeant Major), short aura buffs on a 1-day cooldown built on Core ability and hediff classes. A 2nd Lieutenant's own permit points drop from 2 to 1 (still 2 in total with the sergeant point) |
+| 2026-10-23 | Reinforcement permits move up: squad at Captain, veterans at Major. They model the wider unit sending backup |
+| 2026-10-23 | Lieutenants want a floored room of 12, not 16. Performance pools halved (factors 1 to 1.5, cap 20, Deployment 90 per member-day). Patrol waypoints are 2–4 tiles apart and within 6 of the base, and Hold Position is placed near the contract's own base. The Quartermaster sells steel, components, medicine, chemfuel and cloth. Rations carry optimality −60 so colonists eat real meals first |

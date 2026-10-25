@@ -14,10 +14,10 @@ namespace PMC
     {
         public RankTrack track = RankTrack.Enlisted;
 
-        /// <summary>Soldier slots this officer provides. Ignored for enlisted ranks.</summary>
+        /// <summary>Soldier slots this rank provides (officers, and sergeants). A rank with points does not use a slot itself.</summary>
         public int commandPoints;
 
-        /// <summary>How many staff plans this officer can back at once. Ignored for enlisted ranks.</summary>
+        /// <summary>How many staff plans this officer can back at once. Only officers back plans.</summary>
         public int planSlots;
 
         public override IEnumerable<string> ConfigErrors()

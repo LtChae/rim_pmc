@@ -6,6 +6,9 @@
     All seniorities sit below the Empire's knight (300) so an Empire noble reads as a noble first.
     No award/lost thoughts: rituals give their own thoughts, and discharge must stay quiet.
     Titles change only through our code (default no-op award worker + ceremony quest suppressed).
+    Command: officers and sergeants carry commandPoints (RankExtension); a rank with points covers its own slot.
+    Sergeants open the permit tree (one point, the light mortar) and NCO ranks grant the tactical orders
+    (PMC_Abilities.xml). Lieutenants want a modest private room (12); captains and up want 16.
   -->
 
   <RoyalTitleDef Abstract="True" Name="PMC_RankBase">
@@ -70,17 +73,37 @@
   <RoyalTitleDef ParentName="PMC_NCORankBase">
     <defName>PMC_Sergeant</defName>
     <label>sergeant</label>
-    <description>A senior non-commissioned officer who runs a squad day to day. Sergeants expect a room of their own.</description>
+    <description>A senior non-commissioned officer who runs a squad day to day. Sergeants can lead one more soldier, order a charge and call in the light mortar. They expect a room of their own.</description>
     <seniority>60</seniority>
     <favorCost>6</favorCost>
+    <permitPointsAwarded>1</permitPointsAwarded>
+    <grantedAbilities>
+      <li>PMC_Charge</li>
+    </grantedAbilities>
+    <modExtensions Inherit="False">
+      <li Class="PMC.RankExtension">
+        <track>Enlisted</track>
+        <commandPoints>1</commandPoints>
+      </li>
+    </modExtensions>
   </RoyalTitleDef>
 
   <RoyalTitleDef ParentName="PMC_NCORankBase">
     <defName>PMC_SergeantMajor</defName>
     <label>sergeant major</label>
-    <description>The most senior enlisted rank. A sergeant major keeps discipline across the whole unit. Going further requires a commission.</description>
+    <description>The most senior enlisted rank. A sergeant major keeps discipline across the whole unit and can order troops to hold the line. Going further requires a commission.</description>
     <seniority>80</seniority>
     <favorCost>8</favorCost>
+    <grantedAbilities>
+      <li>PMC_Charge</li>
+      <li>PMC_HoldTheLine</li>
+    </grantedAbilities>
+    <modExtensions Inherit="False">
+      <li Class="PMC.RankExtension">
+        <track>Enlisted</track>
+        <commandPoints>1</commandPoints>
+      </li>
+    </modExtensions>
   </RoyalTitleDef>
 
   <!-- ===================== Officer track ===================== -->
@@ -91,7 +114,19 @@
     <description>A newly commissioned officer. Second lieutenants take command of a small detachment and answer to HQ for it.</description>
     <seniority>120</seniority>
     <favorCost>10</favorCost>
-    <permitPointsAwarded>2</permitPointsAwarded>
+    <permitPointsAwarded>1</permitPointsAwarded>
+    <bedroomRequirements Inherit="False">
+      <li Class="RoomRequirement_Area">
+        <area>12</area>
+      </li>
+      <li Class="RoomRequirement_TerrainWithTags">
+        <labelKey>RoomRequirementAllFloored</labelKey>
+        <tags>
+          <li>Floor</li>
+          <li>FineFloor</li>
+        </tags>
+      </li>
+    </bedroomRequirements>
     <modExtensions>
       <li Class="PMC.RankExtension">
         <track>Officer</track>
@@ -108,6 +143,18 @@
     <seniority>150</seniority>
     <favorCost>12</favorCost>
     <permitPointsAwarded>1</permitPointsAwarded>
+    <bedroomRequirements Inherit="False">
+      <li Class="RoomRequirement_Area">
+        <area>12</area>
+      </li>
+      <li Class="RoomRequirement_TerrainWithTags">
+        <labelKey>RoomRequirementAllFloored</labelKey>
+        <tags>
+          <li>Floor</li>
+          <li>FineFloor</li>
+        </tags>
+      </li>
+    </bedroomRequirements>
     <modExtensions>
       <li Class="PMC.RankExtension">
         <track>Officer</track>

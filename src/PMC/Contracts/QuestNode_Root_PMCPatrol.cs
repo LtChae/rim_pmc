@@ -7,9 +7,10 @@ using Verse;
 namespace PMC
 {
     /// <summary>
-    /// Patrol: sweep a chain of waypoints within a time limit. Each waypoint may hold a threat (vanilla quest-threat
+    /// Patrol: sweep a chain of waypoints near the base (within ContractTuning.maxFromBase) within a time limit. Each waypoint may hold a threat (vanilla quest-threat
     /// site parts: ambushes, manhunters, outposts, mechanoids) or nothing; at least one does. A waypoint counts as
-    /// swept once nothing hostile is left on its map, which for an empty one is as soon as the unit arrives.
+    /// swept once nothing hostile is left on its map. An empty one is a PatrolCheckpoint, swept on the world map as soon
+    /// as a caravan reaches it, with no map generated.
     /// Members present at any sweep share the pay. Running out of time fails the contract.
     /// Slate in: asker, points; map (optional).
     /// </summary>
@@ -46,24 +47,36 @@ namespace PMC
             PlanetTile previous = map.Tile;
             for (int i = 0; i < count; i++)
             {
-                if (!TileFinder.TryFindNewSiteTile(out PlanetTile tile, previous, tuning.waypointSpacing.min, tuning.waypointSpacing.max))
+                if (!TileFinder.TryFindNewSiteTile(out PlanetTile tile, previous, tuning.waypointSpacing.min, tuning.waypointSpacing.max,
+                        validator: t => Find.WorldGrid.ApproxDistanceInTiles(map.Tile, t) <= tuning.maxFromBase))
                     break;
-                var parts = new List<SitePartDef> { PMC_DefOf.PMC_PatrolWaypoint };
-                Faction owner = null;
-                bool threat = i == forcedThreat || Rand.Chance(tuning.threatChance);
-                if (threat && SiteMakerHelper.TryFindSiteParams_SingleSitePart(tuning.threatTag, out SitePartDef threatPart, out owner))
-                    parts.Add(threatPart);
-                bool worse = badIntel && i == forcedThreat && parts.Count > 1;
-                SiteMakerHelper.GenerateDefaultParams(worse ? points * factor : points, tile, owner, parts, out List<SitePartDefWithParams> withParams);
-                Site site = QuestGen_Sites.GenerateSite(withParams, tile, owner);
                 string name = "waypoint" + i;
-                if (worse)
-                    ContractGen.AddBadIntelLetter(quest, "PMC_BadIntelPatrol", name + ".MapGenerated", new object[] { site });
-                slate.Set(name, site);
-                quest.SpawnWorldObject(site);
+                bool threat = i == forcedThreat || Rand.Chance(tuning.threatChance);
+                WorldObject waypoint;
+                string sweptSignal;
+                if (threat && SiteMakerHelper.TryFindSiteParams_SingleSitePart(tuning.threatTag, out SitePartDef threatPart, out Faction owner))
+                {
+                    var parts = new List<SitePartDef> { PMC_DefOf.PMC_PatrolWaypoint, threatPart };
+                    bool worse = badIntel && i == forcedThreat;
+                    SiteMakerHelper.GenerateDefaultParams(worse ? points * factor : points, tile, owner, parts, out List<SitePartDefWithParams> withParams);
+                    Site site = QuestGen_Sites.GenerateSite(withParams, tile, owner);
+                    if (worse)
+                        ContractGen.AddBadIntelLetter(quest, "PMC_BadIntelPatrol", name + ".MapGenerated", new object[] { site });
+                    waypoint = site;
+                    sweptSignal = name + ".AllEnemiesDefeated";
+                }
+                else
+                {
+                    // Nothing here: a world object that resolves when a caravan reaches it, without building a map.
+                    waypoint = WorldObjectMaker.MakeWorldObject(PMC_DefOf.PMC_PatrolCheckpoint);
+                    waypoint.Tile = tile;
+                    sweptSignal = name + "." + PatrolCheckpoint.SweptSignal;
+                }
+                slate.Set(name, waypoint);
+                quest.SpawnWorldObject(waypoint);
                 // All waypoints vanish together when the time runs out; the first one also fails the contract.
-                quest.WorldObjectTimeout(site, patrolTicks, outSignalsCompleted: i == 0 ? new List<string> { late } : null, isQuestTimeout: i == 0);
-                swept.Add(QuestGenUtility.HardcodedSignalWithQuestID(name + ".AllEnemiesDefeated"));
+                quest.WorldObjectTimeout(waypoint, patrolTicks, outSignalsCompleted: i == 0 ? new List<string> { late } : null, isQuestTimeout: i == 0);
+                swept.Add(QuestGenUtility.HardcodedSignalWithQuestID(sweptSignal));
                 previous = tile;
             }
 

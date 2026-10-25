@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+  <!-- Combat Extended only (loaded via LoadFolders IfModActive): troops holding the line shrug off suppression. -->
+
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/HediffDef[defName="PMC_HoldTheLineBuff"]/stages/li/statFactors</xpath>
+    <value>
+      <Suppressability>0.7</Suppressability>
+    </value>
+  </Operation>
+
+</Patch>

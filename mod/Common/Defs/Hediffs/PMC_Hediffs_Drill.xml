@@ -5,6 +5,8 @@
     Mirrors the Drill need (severity = Drill level) and carries its combat bonuses and the target slider.
     Only stats both vanilla and Combat Extended read; CE-only extras come from Compat/CombatExtended.
     Every bonus stage has a statFactors list so the CE patch can add to it.
+    MeleeHitChance offsets are in skill levels (the stat is skill-based), like vanilla's combat buffs.
+    The upper stages also speed up Shooting and Melee learning (PMC_*LearningFactor, applied in Patch_SkillLearnRate).
   -->
   <HediffDef>
     <defName>PMC_Drilled</defName>
@@ -32,7 +34,7 @@
           <AimingDelayFactor>0.95</AimingDelayFactor>
         </statFactors>
         <statOffsets>
-          <MeleeHitChance>0.02</MeleeHitChance>
+          <MeleeHitChance>1</MeleeHitChance>
           <MoveSpeed>0.05</MoveSpeed>
           <MentalBreakThreshold>-0.01</MentalBreakThreshold>
         </statOffsets>
@@ -42,9 +44,11 @@
         <label>sharp</label>
         <statFactors>
           <AimingDelayFactor>0.9</AimingDelayFactor>
+          <PMC_ShootingLearningFactor>1.15</PMC_ShootingLearningFactor>
+          <PMC_MeleeLearningFactor>1.15</PMC_MeleeLearningFactor>
         </statFactors>
         <statOffsets>
-          <MeleeHitChance>0.04</MeleeHitChance>
+          <MeleeHitChance>2</MeleeHitChance>
           <MoveSpeed>0.12</MoveSpeed>
           <MentalBreakThreshold>-0.02</MentalBreakThreshold>
         </statOffsets>
@@ -54,9 +58,11 @@
         <label>razor-sharp</label>
         <statFactors>
           <AimingDelayFactor>0.85</AimingDelayFactor>
+          <PMC_ShootingLearningFactor>1.3</PMC_ShootingLearningFactor>
+          <PMC_MeleeLearningFactor>1.3</PMC_MeleeLearningFactor>
         </statFactors>
         <statOffsets>
-          <MeleeHitChance>0.06</MeleeHitChance>
+          <MeleeHitChance>3</MeleeHitChance>
           <MoveSpeed>0.2</MoveSpeed>
           <MentalBreakThreshold>-0.03</MentalBreakThreshold>
         </statOffsets>

@@ -125,10 +125,10 @@
   <PMC_ContractPaidText>HQ has paid out for "{QUEST}". The {CURRENCY} was split among the unit members who took part:\n\n{LIST}</PMC_ContractPaidText>
   <PMC_SplitSuffix>(split)</PMC_SplitSuffix>
   <PMC_SplitPerformanceDesc>{POOL} {CURRENCY} in total, split evenly among the unit members who take part (rounded up, at least 1 each)</PMC_SplitPerformanceDesc>
-  <PMC_FOBAttackIn>Attack expected in</PMC_FOBAttackIn>
-  <PMC_FOBAttackOn>The first wave is expected on</PMC_FOBAttackOn>
-  <PMC_HoldTimeLeft>Relief arrives in</PMC_HoldTimeLeft>
-  <PMC_HoldTimeLeftTip>The position must be held until</PMC_HoldTimeLeftTip>
+  <PMC_FOBAttackIn>Attack expected in {0}</PMC_FOBAttackIn>
+  <PMC_FOBAttackOn>The first wave is expected on {0}</PMC_FOBAttackOn>
+  <PMC_HoldTimeLeft>Relief arrives in {0}</PMC_HoldTimeLeft>
+  <PMC_HoldTimeLeftTip>The position must be held until {0}</PMC_HoldTimeLeftTip>
 
   <!-- Redeployment -->
   <PMC_StandingReason_OrderRefused>the unit ignored a redeployment order</PMC_StandingReason_OrderRefused>
@@ -185,4 +185,6 @@
   <PMC_BadIntelFOB>The attackers are far stronger than HQ's intel predicted. The briefing was wrong; the fight is real. Hold the base.</PMC_BadIntelFOB>
   <PMC_BadIntelHold>A second enemy force that HQ never reported is moving on the position. The briefing was wrong; the fight is real. Hold until relieved.</PMC_BadIntelHold>
   <PMC_BadIntelPatrol>The threat at this waypoint is much heavier than HQ's intel reported. The briefing was wrong; the fight is real.</PMC_BadIntelPatrol>
+  <PMC_SweepWaypoint>Sweep {0}</PMC_SweepWaypoint>
+  <PMC_WaypointSwept>{CARAVAN} swept a patrol waypoint: all clear.</PMC_WaypointSwept>
 </LanguageData>

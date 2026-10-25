@@ -2,10 +2,12 @@
 <Defs>
 
   <!--
-    Support permits are an officer privilege: only officer ranks award permit points, and every permit opens at an
-    officer rank. Officers buy them in the Permits card and call them free when off cooldown, or for Performance
-    while on cooldown. Every permit worker uses the permit's own faction,
-    so these spend Performance and bring company people. Numbers are placeholders until tuning.
+    Support permits are a command privilege. Sergeants get one permit point and a light mortar. Officers get the
+    rest. Ranks call permits free when off cooldown, or for Performance while on cooldown. Permit points add up
+    along the whole ladder (Pawn_RoyaltyTracker.GetPermitPoints), so a sergeant's point stays with them after a
+    commission. Every permit worker uses the permit's own faction, so these spend Performance and bring company
+    people. Reinforcements open at captain: they stand for the wider unit sending backup, which a junior officer
+    has no call on. Numbers are placeholders until tuning.
     Grid: one row per permit line, ordered by the rank that opens it; column 1 holds upgrades.
   -->
 
@@ -15,6 +17,48 @@
     <layerBlacklist>
       <li MayRequire="Ludeon.RimWorld.Odyssey">Orbit</li>
     </layerBlacklist>
+  </RoyalTitlePermitDef>
+
+  <!-- ===================== Fire support ===================== -->
+
+  <RoyalTitlePermitDef ParentName="PMC_PermitBase">
+    <defName>PMC_LightMortar</defName>
+    <label>call light mortar</label>
+    <description>Ask the company's mortar section for a few rounds on a target. After a short delay, 3 small shells land around the target point. It is not accurate, so keep your own people well clear.</description>
+    <workerClass>RoyalTitlePermitWorker_OrbitalStrike</workerClass>
+    <minTitle>PMC_Sergeant</minTitle>
+    <cooldownDays>40</cooldownDays>
+    <uiPosition>(0,0)</uiPosition>
+    <royalAid>
+      <favorCost>4</favorCost>
+      <targetingRange>34.9</targetingRange>
+      <radius>4.9</radius>
+      <explosionRadiusRange>2.9</explosionRadiusRange>
+      <explosionCount>3</explosionCount>
+      <intervalTicks>60</intervalTicks>
+      <warmupTicks>300</warmupTicks>
+    </royalAid>
+  </RoyalTitlePermitDef>
+
+  <RoyalTitlePermitDef ParentName="PMC_PermitBase">
+    <defName>PMC_FireMission</defName>
+    <label>call fire mission</label>
+    <description>Request a fire mission from company artillery. After a short delay, a barrage of 8 shells walks across the area around the target.</description>
+    <workerClass>RoyalTitlePermitWorker_OrbitalStrike</workerClass>
+    <minTitle>PMC_Major</minTitle>
+    <permitPointCost>2</permitPointCost>
+    <prerequisite>PMC_LightMortar</prerequisite>
+    <cooldownDays>55</cooldownDays>
+    <uiPosition>(1,0)</uiPosition>
+    <royalAid>
+      <favorCost>8</favorCost>
+      <targetingRange>49.9</targetingRange>
+      <radius>6.9</radius>
+      <explosionRadiusRange>4.9</explosionRadiusRange>
+      <explosionCount>8</explosionCount>
+      <intervalTicks>45</intervalTicks>
+      <warmupTicks>300</warmupTicks>
+    </royalAid>
   </RoyalTitlePermitDef>
 
   <!-- ===================== Logistics ===================== -->
@@ -27,7 +71,7 @@
     <minTitle>PMC_SecondLieutenant</minTitle>
     <cooldownDays>30</cooldownDays>
     <usableOnWorldMap>true</usableOnWorldMap>
-    <uiPosition>(0,0)</uiPosition>
+    <uiPosition>(0,1)</uiPosition>
     <royalAid>
       <favorCost>3</favorCost>
       <targetingRange>39.9</targetingRange>
@@ -91,16 +135,16 @@
     </royalAid>
   </RoyalTitlePermitDef>
 
-  <!-- ===================== Combat ===================== -->
+  <!-- ===================== Reinforcements ===================== -->
 
   <RoyalTitlePermitDef ParentName="PMC_PermitBase">
     <defName>PMC_ReinforcementSquad</defName>
     <label>call reinforcement squad</label>
-    <description>Call a squad of 4 company contractors from the nearest reserve. They drop in close to the target and fight alongside the unit until the threat is over.</description>
+    <description>Call on the wider unit for backup: a squad of 4 company contractors drops in close to the target and fights alongside your people until the threat is over.</description>
     <workerClass>RoyalTitlePermitWorker_CallAid</workerClass>
-    <minTitle>PMC_SecondLieutenant</minTitle>
+    <minTitle>PMC_Captain</minTitle>
     <cooldownDays>35</cooldownDays>
-    <uiPosition>(0,1)</uiPosition>
+    <uiPosition>(0,5)</uiPosition>
     <royalAid>
       <favorCost>4</favorCost>
       <pawnKindDef>PMC_Contractor</pawnKindDef>
@@ -113,39 +157,19 @@
   <RoyalTitlePermitDef ParentName="PMC_PermitBase">
     <defName>PMC_ReinforcementVeterans</defName>
     <label>call veteran section</label>
-    <description>Call a section of 5 company veterans: the people HQ sends when a position must not fall.</description>
+    <description>Call a section of 5 company veterans from elsewhere in the unit: the people HQ sends when a position must not fall.</description>
     <workerClass>RoyalTitlePermitWorker_CallAid</workerClass>
-    <minTitle>PMC_Captain</minTitle>
+    <minTitle>PMC_Major</minTitle>
     <permitPointCost>2</permitPointCost>
     <prerequisite>PMC_ReinforcementSquad</prerequisite>
     <cooldownDays>50</cooldownDays>
-    <uiPosition>(1,1)</uiPosition>
+    <uiPosition>(1,5)</uiPosition>
     <royalAid>
       <favorCost>7</favorCost>
       <pawnKindDef>PMC_Veteran</pawnKindDef>
       <pawnCount>5</pawnCount>
       <targetingRange>39.9</targetingRange>
       <overrideAcceptableTemperatureRange>-45~50</overrideAcceptableTemperatureRange>
-    </royalAid>
-  </RoyalTitlePermitDef>
-
-  <RoyalTitlePermitDef ParentName="PMC_PermitBase">
-    <defName>PMC_FireMission</defName>
-    <label>call fire mission</label>
-    <description>Request a fire mission from company artillery. After a short delay, a barrage of 8 shells walks across the area around the target.</description>
-    <workerClass>RoyalTitlePermitWorker_OrbitalStrike</workerClass>
-    <minTitle>PMC_Major</minTitle>
-    <permitPointCost>2</permitPointCost>
-    <cooldownDays>55</cooldownDays>
-    <uiPosition>(0,5)</uiPosition>
-    <royalAid>
-      <favorCost>8</favorCost>
-      <targetingRange>49.9</targetingRange>
-      <radius>6.9</radius>
-      <explosionRadiusRange>4.9</explosionRadiusRange>
-      <explosionCount>8</explosionCount>
-      <intervalTicks>45</intervalTicks>
-      <warmupTicks>300</warmupTicks>
     </royalAid>
   </RoyalTitlePermitDef>
 

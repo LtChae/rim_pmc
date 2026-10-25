@@ -58,7 +58,7 @@
     <uiOrder>2210</uiOrder>
     <modExtensions>
       <li Class="PMC.DrillActivityExtension">
-        <drillPerHour>0.12</drillPerHour>
+        <drillPerHour>0.07</drillPerHour>
         <skill>Shooting</skill>
         <xpPerTick>0.06</xpPerTick>
         <requiresRangedWeapon>true</requiresRangedWeapon>
@@ -99,7 +99,7 @@
     <uiOrder>2211</uiOrder>
     <modExtensions>
       <li Class="PMC.DrillActivityExtension">
-        <drillPerHour>0.12</drillPerHour>
+        <drillPerHour>0.07</drillPerHour>
         <skill>Melee</skill>
         <xpPerTick>0.06</xpPerTick>
       </li>
@@ -138,7 +138,7 @@
     <uiOrder>2212</uiOrder>
     <modExtensions>
       <li Class="PMC.DrillActivityExtension">
-        <drillPerHour>0.18</drillPerHour>
+        <drillPerHour>0.10</drillPerHour>
         <restFallPerHour>0.06</restFallPerHour>
       </li>
     </modExtensions>

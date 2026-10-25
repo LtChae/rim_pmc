@@ -4,8 +4,9 @@
   <!--
     The company's quartermaster ship. It never arrives through the orbital trader incident (not orbital, not
     requestable): HQ keeps one in orbit over every home map while the colony is under contract (PMC.Quartermaster).
-    It trades in company scrip, holds a scrip float to buy with, and deals only in industrial to spacer kit: it buys
-    the same kinds of goods it sells. The CE compat folder adds ammunition.
+    It trades in company scrip, holds a scrip float to buy with, and deals only in rations, basic field stores (steel,
+    components, medicine, chemfuel, cloth) and industrial to spacer kit: it buys the same kinds of goods it sells. The CE compat folder adds ammunition. Rations are not part of the
+    supply entitlement, so this (and the emergency supplies permit) is where a unit gets them.
   -->
   <TraderKindDef>
     <defName>PMC_Quartermaster</defName>
@@ -18,6 +19,30 @@
       <li Class="StockGenerator_SingleDef">
         <thingDef>PMC_Scrip</thingDef>
         <countRange>4000~7000</countRange>
+      </li>
+      <li Class="StockGenerator_SingleDef">
+        <thingDef>PMC_Ration</thingDef>
+        <countRange>40~80</countRange>
+      </li>
+      <li Class="StockGenerator_SingleDef">
+        <thingDef>Steel</thingDef>
+        <countRange>400~900</countRange>
+      </li>
+      <li Class="StockGenerator_SingleDef">
+        <thingDef>ComponentIndustrial</thingDef>
+        <countRange>10~25</countRange>
+      </li>
+      <li Class="StockGenerator_SingleDef">
+        <thingDef>MedicineIndustrial</thingDef>
+        <countRange>10~25</countRange>
+      </li>
+      <li Class="StockGenerator_SingleDef">
+        <thingDef>Chemfuel</thingDef>
+        <countRange>150~400</countRange>
+      </li>
+      <li Class="StockGenerator_SingleDef">
+        <thingDef>Cloth</thingDef>
+        <countRange>200~500</countRange>
       </li>
       <li Class="PMC.StockGenerator_TechBand">
         <tradeTag>WeaponRanged</tradeTag>

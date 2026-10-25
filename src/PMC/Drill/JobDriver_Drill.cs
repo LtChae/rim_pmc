@@ -7,7 +7,7 @@ namespace PMC
 {
     /// <summary>
     /// A drill session at a drill building (A) from a stand cell (B). Fills the Drill meter and trains the
-    /// building's skill. Ends after the job duration, when the meter is full, or once a free-time session
+    /// building's skill. Ends after the job duration, or, outside Drill hours, when the meter is full or a free-time session
     /// reaches the target. No shots are fired, so no ammo is used (also under Combat Extended).
     /// </summary>
     public class JobDriver_Drill : JobDriver
@@ -58,9 +58,10 @@ namespace PMC
             if (ext.restFallPerHour > 0f && pawn.needs?.rest != null)
                 pawn.needs.rest.CurLevel -= ext.restFallPerHour * delta / TicksPerHour;
 
-            bool full = need.CurLevel >= JobGiver_Drill.FullLevel;
-            bool doneForFreeTime = !DrillRules.InDrillHour(pawn) && !need.BelowTarget;
-            if (full || doneForFreeTime)
+            // In Drill hours the session runs its full length, as meditation does: the meter caps but skills still train.
+            if (DrillRules.InDrillHour(pawn))
+                return;
+            if (need.CurLevel >= JobGiver_Drill.FullLevel || !need.BelowTarget)
                 EndJobWith(JobCondition.Succeeded);
         }
     }

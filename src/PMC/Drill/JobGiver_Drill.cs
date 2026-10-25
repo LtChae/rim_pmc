@@ -7,7 +7,9 @@ using Verse.AI;
 namespace PMC
 {
     /// <summary>
-    /// Sends members to drill: always in Drill hours (until the meter is full), and in free hours while below target.
+    /// Sends members to drill: always in Drill hours (like Meditate hours, even with a full meter: skills still
+    /// train), and in free hours while below target. Prefers buildings that train a skill (ranges, dummies); the
+    /// flagpole formation is the fallback.
     /// Sits in the Humanlike think tree's needs sorter next to Meditate (see Patches/PMC_ThinkTree.xml).
     /// </summary>
     public class JobGiver_Drill : ThinkNode_JobGiver
@@ -15,6 +17,9 @@ namespace PMC
         public const float DrillHourPriority = 9f;
         public const float FreeTimePriority = 6.5f;
         public const float FullLevel = 0.99f;
+
+        /// <summary>Score bonus for a building that trains a skill: beats any formation within reach.</summary>
+        public const float SkillBuildingBonus = 3f;
 
         private static readonly List<Building> tmpCandidates = new List<Building>();
 
@@ -24,7 +29,7 @@ namespace PMC
             if (need == null || pawn.Downed || !pawn.Spawned)
                 return 0f;
             if (DrillRules.InDrillHour(pawn))
-                return need.CurLevel < FullLevel ? DrillHourPriority : 0f;
+                return DrillHourPriority;
             TimeAssignmentDef assignment = pawn.timetable?.CurrentAssignment ?? TimeAssignmentDefOf.Anything;
             if (assignment == TimeAssignmentDefOf.Anything && need.BelowTarget)
                 return FreeTimePriority;
@@ -141,6 +146,8 @@ namespace PMC
         private static float Score(Pawn pawn, Building building, DrillActivityExtension ext, IntVec3 cell)
         {
             float score = ext.drillPerHour * 10f;
+            if (ext.skill != null)
+                score += SkillBuildingBonus;
             if (ext.skill != null && pawn.skills != null)
                 score += Mathf.Max(0f, 10 - pawn.skills.GetSkill(ext.skill).Level) * 0.05f;
             score -= pawn.Position.DistanceTo(cell) * 0.01f;

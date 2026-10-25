@@ -17,10 +17,10 @@ namespace PMC
         protected override bool TestRunInt(Slate slate)
         {
             ContractTuning tuning = ContractTuning.ForRoot(this);
-            return PMCFaction.Faction != null && PMC_DefOf.PMC_HoldPositionSite != null
-                && (slate.Get<Map>("map") ?? Find.AnyPlayerHomeMap) != null
+            Map map = slate.Get<Map>("map") ?? Find.AnyPlayerHomeMap;
+            return PMCFaction.Faction != null && PMC_DefOf.PMC_HoldPositionSite != null && map != null
                 && ContractGen.TryFindEnemy(out _)
-                && TileFinder.TryFindNewSiteTile(out _, tuning.siteDistance.min, tuning.siteDistance.max);
+                && TileFinder.TryFindNewSiteTile(out _, map.Tile, tuning.siteDistance.min, tuning.siteDistance.max);
         }
 
         protected override void RunInt()
@@ -37,7 +37,7 @@ namespace PMC
             ContractGen.TryFindEnemy(out Faction enemy);
             slate.Set("enemyFaction", enemy);
 
-            TileFinder.TryFindNewSiteTile(out PlanetTile tile, tuning.siteDistance.min, tuning.siteDistance.max);
+            TileFinder.TryFindNewSiteTile(out PlanetTile tile, map.Tile, tuning.siteDistance.min, tuning.siteDistance.max);
             var partParms = new SitePartParams { points = points, threatPoints = points };
             // The site belongs to the enemy, so its recurring raids come from them.
             Site site = QuestGen_Sites.GenerateSite(Gen.YieldSingle(new SitePartDefWithParams(PMC_DefOf.PMC_HoldPositionSite, partParms)), tile, enemy);

@@ -13,8 +13,8 @@ namespace PMC
     {
         // Payout: a pool of Performance split among the members who take part.
         /// <summary>Pool = vanilla's favor for the reward value x this factor.</summary>
-        public float performancePoolFactor = 2f;
-        public IntRange performancePool = new IntRange(2, 40);
+        public float performancePoolFactor = 1f;
+        public IntRange performancePool = new IntRange(2, 20);
 
         /// <summary>Standing lost when the contract fails after acceptance.</summary>
         public int failPenalty = 8;
@@ -32,7 +32,7 @@ namespace PMC
         public float waveGapHours = 3.6f;
 
         // Hold Position
-        public IntRange siteDistance = new IntRange(2, 8);
+        public IntRange siteDistance = new IntRange(2, 6);
         public float reachDays = 6f;
         public FloatRange holdDays = new FloatRange(1.5f, 2.5f);
         public FloatRange firstRaidHours = new FloatRange(2f, 4f);
@@ -43,7 +43,9 @@ namespace PMC
         // Patrol
         public IntRange waypoints = new IntRange(2, 3);
         /// <summary>Tiles from the base to the first waypoint, and between waypoints.</summary>
-        public IntRange waypointSpacing = new IntRange(2, 6);
+        public IntRange waypointSpacing = new IntRange(2, 4);
+        /// <summary>No waypoint lies further than this many tiles from the unit's base, so the chain loops nearby.</summary>
+        public int maxFromBase = 6;
         public float patrolDays = 14f;
         /// <summary>Chance that a waypoint holds a threat. At least one always does.</summary>
         public float threatChance = 0.6f;
@@ -55,7 +57,7 @@ namespace PMC
         public IntRange deployDays = new IntRange(5, 12);
         public int minMembersOnBase = 2;
         /// <summary>Reward value per member-day deployed.</summary>
-        public float rewardValuePerMemberDay = 110f;
+        public float rewardValuePerMemberDay = 90f;
         public FloatRange rewardValueClamp = new FloatRange(400f, 4000f);
 
         // Redeployment (an order from HQ, scheduled on its own rather than drawn from the contract pool)

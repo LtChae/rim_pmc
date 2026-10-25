@@ -10,8 +10,9 @@ namespace PMC
     /// <summary>
     /// Pays a contract's Performance: when the contract succeeds, the pool is split evenly (rounded up) among the
     /// unit members who took part. Taking part means any of: being on the contract's map at the end, being on a
-    /// waypoint's map when one of the record signals arrives (its SUBJECT is the site), or having been deployed by
-    /// the quest's lend part. Followers and visitors get nothing.
+    /// waypoint's map when one of the record signals arrives (its SUBJECT is the site), in the caravan that swept an
+    /// empty waypoint (its CARAVAN arg), or having been deployed by the quest's lend part. Followers and visitors get
+    /// nothing.
     /// </summary>
     public class QuestPart_PMCSplitPerformance : QuestPart
     {
@@ -38,9 +39,15 @@ namespace PMC
         public override void Notify_QuestSignalReceived(Signal signal)
         {
             base.Notify_QuestSignalReceived(signal);
-            if (recordSignals.Contains(signal.tag) && signal.args.TryGetArg("SUBJECT", out MapParent site))
+            if (recordSignals.Contains(signal.tag))
             {
-                foreach (Pawn member in Participants(site.Map))
+                var present = new List<Pawn>();
+                if (signal.args.TryGetArg("SUBJECT", out MapParent site))
+                    present.AddRange(Participants(site.Map));
+                // A waypoint swept on the world map (PatrolCheckpoint) has no map: the caravan that swept it took part.
+                if (signal.args.TryGetArg("CARAVAN", out Caravan caravan))
+                    present.AddRange(caravan.PawnsListForReading.Where(p => !p.Dead && Membership.IsMember(p)));
+                foreach (Pawn member in present)
                 {
                     if (!recorded.Contains(member))
                         recorded.Add(member);

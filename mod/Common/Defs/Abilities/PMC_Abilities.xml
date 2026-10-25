@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    NCO tactical orders, granted by rank (RoyalTitleDef.grantedAbilities; a pawn holds one company rank, so each NCO
+    rank lists every order it may give). Each order puts a short aura on the caster (HediffCompProperties_
+    GiveHediffsInRange) that hands a linked buff to colonists within reach. Ability_Duration is in seconds.
+    Core classes only, so no DLC beyond Royalty is needed.
+    Icons are from game-icons.net (CC BY 3.0, credited in About/Credits.md).
+  -->
+
+  <AbilityDef Abstract="True" Name="PMC_OrderBase">
+    <jobDef>CastAbilityOnThing</jobDef>
+    <targetRequired>False</targetRequired>
+    <canUseAoeToGetTargets>False</canUseAoeToGetTargets>
+    <stunTargetWhileCasting>True</stunTargetWhileCasting>
+    <showPsycastEffects>False</showPsycastEffects>
+    <sendMessageOnCooldownComplete>true</sendMessageOnCooldownComplete>
+    <displayGizmoWhileUndrafted>False</displayGizmoWhileUndrafted>
+    <disableGizmoWhileUndrafted>True</disableGizmoWhileUndrafted>
+    <casterMustBeCapableOfViolence>true</casterMustBeCapableOfViolence>
+    <cooldownTicksRange>60000</cooldownTicksRange>
+    <statBases>
+      <Ability_EffectRadius>9.9</Ability_EffectRadius>
+    </statBases>
+    <verbProperties>
+      <verbClass>Verb_CastAbility</verbClass>
+      <warmupTime>0.5</warmupTime>
+      <range>9.9</range>
+      <drawAimPie>False</drawAimPie>
+      <requireLineOfSight>False</requireLineOfSight>
+      <targetParams>
+        <canTargetSelf>true</canTargetSelf>
+        <canTargetPawns>false</canTargetPawns>
+        <canTargetBuildings>false</canTargetBuildings>
+        <canTargetAnimals>false</canTargetAnimals>
+        <canTargetHumans>false</canTargetHumans>
+        <canTargetMechs>false</canTargetMechs>
+      </targetParams>
+    </verbProperties>
+  </AbilityDef>
+
+  <AbilityDef ParentName="PMC_OrderBase">
+    <defName>PMC_Charge</defName>
+    <label>order: charge</label>
+    <description>Order the troops nearby forward at the run. For a short time they move faster and fight harder hand to hand. Best used to close the distance on an enemy or to clear a position.</description>
+    <iconPath>PMC/UI/Abilities/Charge</iconPath>
+    <statBases>
+      <Ability_Duration>15</Ability_Duration>
+    </statBases>
+    <comps>
+      <li Class="CompProperties_AbilityGiveHediff">
+        <compClass>CompAbilityEffect_GiveHediff</compClass>
+        <hediffDef>PMC_ChargeAura</hediffDef>
+        <onlyBrain>True</onlyBrain>
+        <onlyApplyToSelf>True</onlyApplyToSelf>
+        <replaceExisting>true</replaceExisting>
+      </li>
+    </comps>
+  </AbilityDef>
+
+  <AbilityDef ParentName="PMC_OrderBase">
+    <defName>PMC_HoldTheLine</defName>
+    <label>order: hold the line</label>
+    <description>Steady the troops nearby with a hard voice and a calm example. For a while they aim faster and truer, and are slower to break under pressure.</description>
+    <iconPath>PMC/UI/Abilities/HoldTheLine</iconPath>
+    <statBases>
+      <Ability_Duration>30</Ability_Duration>
+    </statBases>
+    <comps>
+      <li Class="CompProperties_AbilityGiveHediff">
+        <compClass>CompAbilityEffect_GiveHediff</compClass>
+        <hediffDef>PMC_HoldTheLineAura</hediffDef>
+        <onlyBrain>True</onlyBrain>
+        <onlyApplyToSelf>True</onlyApplyToSelf>
+        <replaceExisting>true</replaceExisting>
+      </li>
+    </comps>
+  </AbilityDef>
+
+  <!-- ===================== Hediffs ===================== -->
+
+  <HediffDef Abstract="True" Name="PMC_OrderHediffBase">
+    <hediffClass>HediffWithComps</hediffClass>
+    <isBad>false</isBad>
+    <defaultLabelColor>(0.75, 0.85, 1.0)</defaultLabelColor>
+  </HediffDef>
+
+  <HediffDef Abstract="True" Name="PMC_OrderAuraBase" ParentName="PMC_OrderHediffBase">
+    <comps>
+      <li Class="HediffCompProperties_Disappears">
+        <showRemainingTime>True</showRemainingTime>
+      </li>
+      <li Class="HediffCompProperties_DisappearsOnDeath"/>
+    </comps>
+  </HediffDef>
+
+  <HediffDef Abstract="True" Name="PMC_OrderBuffBase" ParentName="PMC_OrderHediffBase">
+    <comps>
+      <li Class="HediffCompProperties_Disappears">
+        <showRemainingTime>false</showRemainingTime>
+      </li>
+      <li Class="HediffCompProperties_DisappearsOnDeath"/>
+      <li Class="HediffCompProperties_Link">
+        <requireLinkOnOtherPawn>false</requireLinkOnOtherPawn>
+        <maxDistance>10</maxDistance>
+      </li>
+    </comps>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_OrderAuraBase">
+    <defName>PMC_ChargeAura</defName>
+    <label>leading a charge</label>
+    <description>This person has ordered a charge and is driving the troops around them forward.</description>
+    <comps>
+      <li Class="HediffCompProperties_GiveHediffsInRange">
+        <range>9.9</range>
+        <hideMoteWhenNotDrafted>true</hideMoteWhenNotDrafted>
+        <targetingParameters>
+          <canTargetBuildings>false</canTargetBuildings>
+          <canTargetAnimals>false</canTargetAnimals>
+          <canTargetMechs>false</canTargetMechs>
+          <onlyTargetColonists>true</onlyTargetColonists>
+        </targetingParameters>
+        <hediff>PMC_ChargeBuff</hediff>
+      </li>
+    </comps>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_OrderBuffBase">
+    <defName>PMC_ChargeBuff</defName>
+    <label>charging</label>
+    <description>Ordered to charge: moving fast and fighting hard at close quarters.</description>
+    <stages>
+      <li>
+        <statOffsets>
+          <MoveSpeed>0.6</MoveSpeed>
+          <MeleeHitChance>4</MeleeHitChance>
+          <MeleeDodgeChance>4</MeleeDodgeChance>
+        </statOffsets>
+      </li>
+    </stages>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_OrderAuraBase">
+    <defName>PMC_HoldTheLineAura</defName>
+    <label>holding the line</label>
+    <description>This person has ordered the troops around them to stand fast and is keeping them steady.</description>
+    <comps>
+      <li Class="HediffCompProperties_GiveHediffsInRange">
+        <range>9.9</range>
+        <hideMoteWhenNotDrafted>true</hideMoteWhenNotDrafted>
+        <targetingParameters>
+          <canTargetBuildings>false</canTargetBuildings>
+          <canTargetAnimals>false</canTargetAnimals>
+          <canTargetMechs>false</canTargetMechs>
+          <onlyTargetColonists>true</onlyTargetColonists>
+        </targetingParameters>
+        <hediff>PMC_HoldTheLineBuff</hediff>
+      </li>
+    </comps>
+  </HediffDef>
+
+  <HediffDef ParentName="PMC_OrderBuffBase">
+    <defName>PMC_HoldTheLineBuff</defName>
+    <label>holding the line</label>
+    <description>Ordered to hold: steady hands and a cooler head under fire.</description>
+    <stages>
+      <li>
+        <statFactors>
+          <AimingDelayFactor>0.85</AimingDelayFactor>
+        </statFactors>
+        <statOffsets>
+          <ShootingAccuracyPawn>3</ShootingAccuracyPawn>
+          <MentalBreakThreshold>-0.05</MentalBreakThreshold>
+        </statOffsets>
+      </li>
+    </stages>
+  </HediffDef>
+
+</Defs>

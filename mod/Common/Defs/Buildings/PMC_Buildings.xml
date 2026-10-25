@@ -69,7 +69,7 @@
     <!-- The parade ground: up to 8 members form up around the colors for discipline drill. -->
     <modExtensions>
       <li Class="PMC.DrillActivityExtension">
-        <drillPerHour>0.10</drillPerHour>
+        <drillPerHour>0.05</drillPerHour>
         <formationSlots>8</formationSlots>
         <formationRadius>4.9</formationRadius>
       </li>

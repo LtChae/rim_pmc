@@ -15,6 +15,7 @@ namespace PMC
         public static RoyalTitleDef PMC_SecondLieutenant;
         public static RoyalTitleDef PMC_Lieutenant;
         public static RoyalTitleDef PMC_Captain;
+        public static RoyalTitleDef PMC_Major;
         public static RoyalTitleDef PMC_Colonel;
 
         public static ContractPoolDef PMC_Contracts;
@@ -26,6 +27,7 @@ namespace PMC
         public static QuestScriptDef PMC_HoldPosition;
         public static QuestScriptDef PMC_Redeployment;
         public static WorldObjectDef PMC_AssemblyArea;
+        public static WorldObjectDef PMC_PatrolCheckpoint;
         public static ShipJobDef PMC_RedeployWait;
         public static LetterDef PMC_RedeployTransportChoice;
 
@@ -33,6 +35,9 @@ namespace PMC
         public static RoyalTitlePermitDef PMC_ReinforcementSquad;
         public static RoyalTitlePermitDef PMC_ReinforcementVeterans;
         public static RoyalTitlePermitDef PMC_FireMission;
+        public static RoyalTitlePermitDef PMC_LightMortar;
+        public static AbilityDef PMC_Charge;
+        public static AbilityDef PMC_HoldTheLine;
 
         public static ThingDef PMC_Ration;
         public static ThingDef PMC_ProteinBase;
@@ -51,6 +56,8 @@ namespace PMC
         public static JobDef PMC_DraftPlan;
         public static JobDef PMC_ReviewPlan;
         public static WorkTypeDef PMC_StaffWork;
+        public static StatDef PMC_ShootingLearningFactor;
+        public static StatDef PMC_MeleeLearningFactor;
 
         public static PlanDef PMC_DefensivePosture;
         public static PlanDef PMC_Logistics;

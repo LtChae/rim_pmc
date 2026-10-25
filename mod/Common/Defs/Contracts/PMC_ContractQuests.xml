@@ -36,7 +36,7 @@
     <root Class="PMC.QuestNode_Root_PMCDefendFOB" />
     <modExtensions>
       <li Class="PMC.ContractTuning">
-        <performancePoolFactor>2</performancePoolFactor>
+        <performancePoolFactor>1</performancePoolFactor>
         <failPenalty>8</failPenalty>
         <pointsFactor>1~1.3</pointsFactor>
         <warningDays>1~2.5</warningDays>
@@ -69,10 +69,10 @@
     <root Class="PMC.QuestNode_Root_PMCHoldPosition" />
     <modExtensions>
       <li Class="PMC.ContractTuning">
-        <performancePoolFactor>3</performancePoolFactor>
+        <performancePoolFactor>1.5</performancePoolFactor>
         <failPenalty>10</failPenalty>
         <pointsFactor>1~1.2</pointsFactor>
-        <siteDistance>2~8</siteDistance>
+        <siteDistance>2~6</siteDistance>
         <reachDays>6</reachDays>
         <holdDays>1.5~2.5</holdDays>
         <firstRaidHours>2~4</firstRaidHours>
@@ -135,11 +135,11 @@
     <root Class="PMC.QuestNode_Root_PMCPatrol" />
     <modExtensions>
       <li Class="PMC.ContractTuning">
-        <performancePoolFactor>2.5</performancePoolFactor>
+        <performancePoolFactor>1.25</performancePoolFactor>
         <failPenalty>8</failPenalty>
         <pointsFactor>0.6~0.8</pointsFactor>
         <waypoints>2~3</waypoints>
-        <waypointSpacing>2~6</waypointSpacing>
+        <waypointSpacing>2~4</waypointSpacing>
         <patrolDays>14</patrolDays>
         <threatChance>0.6</threatChance>
         <threatTag>ItemStashQuestThreat</threatTag>
@@ -161,6 +161,19 @@
       <li>PMC_PatrolWaypoint</li>
     </tags>
   </SitePartDef>
+
+  <!-- An empty patrol waypoint: resolves on the world map when a caravan reaches it (PMC.PatrolCheckpoint). Same look
+       and label as the waypoint site, so empty waypoints can't be told apart in advance. -->
+  <WorldObjectDef ParentName="StaticWorldObjectBase">
+    <defName>PMC_PatrolCheckpoint</defName>
+    <label>patrol waypoint</label>
+    <description>A point on the unit's patrol route. Something may be waiting here, or nothing at all.</description>
+    <worldObjectClass>PMC.PatrolCheckpoint</worldObjectClass>
+    <texture>World/WorldObjects/Sites/GenericSite</texture>
+    <expandingIcon>true</expandingIcon>
+    <expandingIconTexture>World/WorldObjects/Expanding/Sites/Ambush</expandingIconTexture>
+    <expandingIconPriority>70</expandingIconPriority>
+  </WorldObjectDef>
 
   <!-- ===================== Deployment ===================== -->
 
@@ -189,12 +202,12 @@
     <root Class="PMC.QuestNode_Root_PMCDeployment" />
     <modExtensions>
       <li Class="PMC.ContractTuning">
-        <performancePoolFactor>2</performancePoolFactor>
+        <performancePoolFactor>1</performancePoolFactor>
         <failPenalty>6</failPenalty>
         <deployFraction>0.25~0.5</deployFraction>
         <deployDays>5~12</deployDays>
         <minMembersOnBase>2</minMembersOnBase>
-        <rewardValuePerMemberDay>110</rewardValuePerMemberDay>
+        <rewardValuePerMemberDay>90</rewardValuePerMemberDay>
         <rewardValueClamp>400~4000</rewardValueClamp>
       </li>
     </modExtensions>
