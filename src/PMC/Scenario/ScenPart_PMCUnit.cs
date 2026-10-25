@@ -36,7 +36,9 @@ namespace PMC
                 enemies = RivalRelations.EnemiesOf(employer).Where(PMCFaction.IsPMC).ToList();
             }
             Faction company = PMCFaction.Faction;
-            List<Pawn> colonists = map.mapPawns.FreeColonistsSpawned.Where(p => p.royalty != null).ToList();
+            // Not just the spawned ones: in a real start the unit is still inside its drop pods (only quicktest drops
+            // instantly), and everything here works on pawns and things held in the pods.
+            List<Pawn> colonists = map.mapPawns.FreeColonists.Where(p => p.royalty != null).ToList();
             Pawn officer = colonists
                 .Where(p => Membership.CanEnlist(p).Accepted)
                 .OrderByDescending(p => p.skills?.GetSkill(SkillDefOf.Social)?.Level ?? 0)
@@ -52,20 +54,40 @@ namespace PMC
                 DrillRules.SetLevel(pawn, StartingDrill);
 
             MarkStartingKitIssued(map, colonists);
-            IntVec3 center = colonists.Count > 0 ? colonists[0].Position : map.Center;
+            IntVec3 center = LandingSite(map, colonists);
             SpawnNear(PMC_DefOf.PMC_Flagpole, center, map);
 
-            // Sent after the start dialog, so it sits in the letter stack as the unit's standing orders.
+            // Sent after the start dialog, so it sits in the letter stack as the unit's standing orders. A pawn still in
+            // its pod is no use as a look target, so point at the landing site until it's out.
             string text = "PMC_ScenarioEmployerText".Translate(company.Named("FACTION")) + "\n\n" + "PMC_WelcomeText".Translate();
             if (!enemies.NullOrEmpty())
                 text += "\n\n" + RivalRelations.EnemiesText(company, enemies);
-            Find.LetterStack.ReceiveLetter("PMC_WelcomeLabel".Translate(), text, LetterDefOf.NeutralEvent, officer, company);
+            LookTargets look = officer != null && officer.Spawned ? new LookTargets(officer) : new LookTargets(center, map);
+            Find.LetterStack.ReceiveLetter("PMC_WelcomeLabel".Translate(), text, LetterDefOf.NeutralEvent, look, company);
+        }
+
+        /// <summary>Where the unit came down: the map's player start spot, else wherever the first colonist is held.</summary>
+        private static IntVec3 LandingSite(Map map, List<Pawn> colonists)
+        {
+            if (MapGenerator.PlayerStartSpotValid && MapGenerator.PlayerStartSpot.InBounds(map))
+                return MapGenerator.PlayerStartSpot;
+            foreach (Pawn pawn in colonists)
+            {
+                if (pawn.MapHeld == map)
+                    return pawn.PositionHeld;
+            }
+            return map.Center;
         }
 
         private static void MarkStartingKitIssued(Map map, List<Pawn> colonists)
         {
             var supplied = new HashSet<ThingDef>(Entitlement.Lines.Select(l => l.thing));
-            foreach (Thing thing in map.listerThings.AllThings.ToList())
+            // Loose kit on the ground and in the drop pods alike. Not what pawns or corpses wear or carry: the
+            // colonists' own gear is handled below, and nobody else's is issued.
+            var things = new List<Thing>();
+            ThingOwnerUtility.GetAllThingsRecursively(map, ThingRequest.ForGroup(ThingRequestGroup.HaulableEver), things,
+                passCheck: holder => !(holder is Pawn) && !(holder is Corpse));
+            foreach (Thing thing in things)
             {
                 if (supplied.Contains(thing.def))
                 {

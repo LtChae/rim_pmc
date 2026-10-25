@@ -5,5 +5,6 @@
     <li>Common</li>
     <li>1.6</li>
     <li IfModActive="CETeam.CombatExtended">Compat/CombatExtended</li>
+    <li IfModActive="VanillaExpanded.VAPPE">Compat/VanillaApparelExpanded</li>
   </v1.6>
 </loadFolders>

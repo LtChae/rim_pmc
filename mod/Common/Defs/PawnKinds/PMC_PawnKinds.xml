@@ -90,10 +90,15 @@
       <li>Apparel_FlakVest</li>
       <li>Apparel_SimpleHelmet</li>
     </apparelRequired>
+    <!-- The issued rifle only (tagged in Patches/PMC_IssuedRifle.xml); the budget just has to cover it, CE prices included. -->
     <weaponMoney>9999~9999</weaponMoney>
     <weaponTags>
-      <li>AssaultRifle</li>
+      <li>PMC_IssuedRifle</li>
     </weaponTags>
+    <!-- Every contractor must be able to fight: a non-violent pawn can't enlist. -->
+    <requiredWorkTags>
+      <li>Violent</li>
+    </requiredWorkTags>
     <initialResistanceRange>13~21</initialResistanceRange>
   </PawnKindDef>
 

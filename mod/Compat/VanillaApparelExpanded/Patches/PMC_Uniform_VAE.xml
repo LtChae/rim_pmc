@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+  <!--
+    Vanilla Apparel Expanded only (loaded via LoadFolders IfModActive). Its military uniform is a one-piece coverall
+    (torso, arms and legs), so it replaces the issued collared shirt and pants, in HQ's entitlement and on the
+    scenario's starting contractors and HQ recruits.
+  -->
+
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/PMC.SupplyEntitlementDef[defName="PMC_StandardEntitlement"]/entries/li[thing="Apparel_CollarShirt"]/thing</xpath>
+    <value>
+      <thing>VAE_Apparel_MilitaryUniform</thing>
+    </value>
+  </Operation>
+
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/PMC.SupplyEntitlementDef[defName="PMC_StandardEntitlement"]/entries/li[thing="Apparel_Pants"]</xpath>
+  </Operation>
+
+  <Operation Class="PatchOperationReplace">
+    <xpath>Defs/PawnKindDef[defName="PMC_FieldContractor" or defName="PMC_Recruit"]/apparelRequired/li[text()="Apparel_CollarShirt"]</xpath>
+    <value>
+      <li>VAE_Apparel_MilitaryUniform</li>
+    </value>
+  </Operation>
+
+  <Operation Class="PatchOperationRemove">
+    <xpath>Defs/PawnKindDef[defName="PMC_FieldContractor" or defName="PMC_Recruit"]/apparelRequired/li[text()="Apparel_Pants"]</xpath>
+  </Operation>
+
+</Patch>

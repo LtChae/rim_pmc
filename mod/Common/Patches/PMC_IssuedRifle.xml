@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+  <!--
+    Tags HQ's issued rifle (the weapon line of PMC_StandardEntitlement) so the scenario's starting contractors carry
+    exactly that gun. Plain "AssaultRifle" lets the pawn generator pick the priciest gun with the tag (it weights by
+    price), e.g. Anomaly's hellcat rifle. Odyssey's unique assault rifle inherits the tag but never generates
+    (generateAllowChance 0).
+  -->
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/ThingDef[defName="Gun_AssaultRifle"]/weaponTags</xpath>
+    <value>
+      <li>PMC_IssuedRifle</li>
+    </value>
+  </Operation>
+
+</Patch>
