@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Company cooking stock. Raw food in every way that matters (0.05 nutrition a unit, so the vanilla cooking
+       recipes, hoppers and food policies take them as-is), but boxed: rot starts at 60 days instead of 14-30, and
+       deterioration outdoors is a third of loose produce. Protein is an animal product (vegetarian-safe, fills the
+       fine meal's protein slot), vegetable is plant food. Cooked into a meal they add PMC_AteNutrientBase (-2, under
+       Ideology's -3 for despised fungus); Patch_FoodUtility_ThoughtsFromIngesting drops it for nutrient paste. -->
+  <ThingDef Name="PMC_NutrientBaseBase" ParentName="OrganicProductBase" Abstract="True">
+    <graphicData>
+      <graphicClass>Graphic_StackCount</graphicClass>
+    </graphicData>
+    <socialPropernessMatters>true</socialPropernessMatters>
+    <statBases>
+      <MarketValue>1.4</MarketValue>
+      <Mass>0.03</Mass>
+      <DeteriorationRate>2</DeteriorationRate>
+      <Nutrition>0.05</Nutrition>
+      <FoodPoisonChanceFixedHuman>0.02</FoodPoisonChanceFixedHuman>
+    </statBases>
+    <ingestible>
+      <preferability>RawBad</preferability>
+      <tasteThought>AteRawFood</tasteThought>
+      <specialThoughtAsIngredient>PMC_AteNutrientBase</specialThoughtAsIngredient>
+    </ingestible>
+    <comps>
+      <li Class="CompProperties_Rottable">
+        <daysToRotStart>60</daysToRotStart>
+        <rotDestroys>true</rotDestroys>
+      </li>
+    </comps>
+  </ThingDef>
+
+  <ThingDef ParentName="PMC_NutrientBaseBase">
+    <defName>PMC_ProteinBase</defName>
+    <label>protein base</label>
+    <description>Company-issue cooking stock: boxed, shelf-stable protein paste meant to be cooked into meals. It keeps for months without refrigeration, longer in a cooler. Eaten straight from the box it is grim, and cooks say it never quite tastes like real food.</description>
+    <graphicData>
+      <texPath>PMC/Items/ProteinBase</texPath>
+    </graphicData>
+    <ingestible>
+      <foodType>AnimalProduct</foodType>
+      <ingestEffect>EatMeat</ingestEffect>
+      <ingestSound>RawMeat_Eat</ingestSound>
+    </ingestible>
+    <thingCategories>
+      <li>AnimalProductRaw</li>
+    </thingCategories>
+  </ThingDef>
+
+  <ThingDef ParentName="PMC_NutrientBaseBase">
+    <defName>PMC_VegetableBase</defName>
+    <label>vegetable base</label>
+    <description>Company-issue cooking stock: boxed, dehydrated vegetable mix meant to be cooked into meals. It keeps for months without refrigeration, longer in a cooler. Eaten straight from the box it is grim, and cooks say it never quite tastes like real food.</description>
+    <graphicData>
+      <texPath>PMC/Items/VegetableBase</texPath>
+    </graphicData>
+    <ingestible>
+      <foodType>VegetableOrFruit</foodType>
+      <ingestEffect>EatVegetarian</ingestEffect>
+      <ingestSound>RawVegetable_Eat</ingestSound>
+    </ingestible>
+    <thingCategories>
+      <li>PlantFoodRaw</li>
+    </thingCategories>
+  </ThingDef>
+
+</Defs>

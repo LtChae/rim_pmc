@@ -53,9 +53,14 @@
     <intervalDays>5</intervalDays>
     <ceRoundsPerWeapon>150</ceRoundsPerWeapon>
     <entries>
+      <!-- Cooking stock: 90 units (4.5 nutrition) cook into about 10 meals, a member's food for the 5 days. -->
       <li>
-        <thing>PMC_Ration</thing>
-        <perMember>10</perMember>
+        <thing>PMC_ProteinBase</thing>
+        <perMember>45</perMember>
+      </li>
+      <li>
+        <thing>PMC_VegetableBase</thing>
+        <perMember>45</perMember>
       </li>
       <li>
         <thing>Apparel_CollarShirt</thing>

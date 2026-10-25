@@ -1,26 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
+  <!-- Against the packaged survival meal (Mass 0.3, MarketValue 24, DeteriorationRate 0.25): lighter, cheaper and
+       nearly weatherproof, paid for in mood (PMC_RationFatigue, -1 per ration up to -8).
+       Food choice (FoodUtility.FoodOptimality) only scores the taste thought's first stage, so the -60 offset is what
+       keeps rations a fallback: ration 186 - dist, meal cooked from nutrient bases 261 - dist, simple meal 316 - dist,
+       ration carried in inventory 154. Any reachable real meal wins. -->
+
   <ThingDef ParentName="MealBaseIngredientless">
     <defName>PMC_Ration</defName>
     <label>field ration</label>
-    <description>A company-issue field ration: a sealed tray of dense, bland food that keeps for a long time. It does the job, but nobody looks forward to the same tray every day.</description>
+    <description>A company-issue field ration: a sealed, waterproof tray of dense, bland food. It is light to carry and barely degrades when left out in the weather. One is fine; living on them wears on anyone.</description>
     <graphicData>
-      <texPath>Things/Item/Meal/SurvivalPack</texPath>
-      <graphicClass>Graphic_MealVariants</graphicClass>
-      <color>(0.72, 0.74, 0.58)</color>
+      <texPath>PMC/Items/Ration</texPath>
+      <graphicClass>Graphic_StackCount</graphicClass>
+      <drawSize>(0.8,0.8)</drawSize>
     </graphicData>
     <statBases>
-      <DeteriorationRate>0.3</DeteriorationRate>
+      <DeteriorationRate>0.1</DeteriorationRate>
       <MarketValue>12</MarketValue>
-      <Mass>0.35</Mass>
+      <Mass>0.2</Mass>
       <Nutrition>0.9</Nutrition>
     </statBases>
     <ingestible>
       <preferability>MealSimple</preferability>
-      <optimalityOffsetHumanlikes>-4</optimalityOffsetHumanlikes>
+      <optimalityOffsetHumanlikes>-60</optimalityOffsetHumanlikes>
       <optimalityOffsetFeedingAnimals>-100</optimalityOffsetFeedingAnimals>
-      <tasteThought>PMC_AteRationAgain</tasteThought>
+      <tasteThought>PMC_RationFatigue</tasteThought>
       <ingestEffect>EatVegetarian</ingestEffect>
       <ingestSound>Meal_Eat</ingestSound>
     </ingestible>

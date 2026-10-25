@@ -35,6 +35,8 @@ namespace PMC
         public static RoyalTitlePermitDef PMC_FireMission;
 
         public static ThingDef PMC_Ration;
+        public static ThingDef PMC_ProteinBase;
+        public static ThingDef PMC_VegetableBase;
         public static ThingDef PMC_Scrip;
         public static TraderKindDef PMC_Quartermaster;
         public static ThingDef PMC_Flagpole;
@@ -80,6 +82,8 @@ namespace PMC
         public static ThoughtDef PMC_PromotedProud;
         public static ThoughtDef PMC_Commissioned;
         public static ThoughtDef PMC_CommissionedProud;
+        public static ThoughtDef PMC_RationFatigue;
+        public static ThoughtDef PMC_AteNutrientBase;
 
         static PMC_DefOf() => DefOfHelper.EnsureInitializedInCtor(typeof(PMC_DefOf));
     }

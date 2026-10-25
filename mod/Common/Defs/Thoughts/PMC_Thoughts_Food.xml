@@ -1,17 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
-  <!-- Mild, stacking: one ration is fine, a week of them is not. -->
+  <!-- Escalating: each ration moves the one memory a stage worse, each day without one a stage better
+       (Thought_RationFatigue). Living on rations (about two a day) reaches the worst stage in four days. -->
   <ThoughtDef>
-    <defName>PMC_AteRationAgain</defName>
-    <durationDays>1.5</durationDays>
-    <stackLimit>4</stackLimit>
-    <stackedEffectMultiplier>1</stackedEffectMultiplier>
+    <defName>PMC_RationFatigue</defName>
+    <thoughtClass>PMC.Thought_RationFatigue</thoughtClass>
+    <durationDays>1</durationDays>
+    <stackLimit>1</stackLimit>
     <stages>
+      <li>
+        <label>ate a ration</label>
+        <description>A company ration. It filled me up, and that's about all it did.</description>
+        <baseMoodEffect>-1</baseMoodEffect>
+      </li>
       <li>
         <label>ration again</label>
         <description>Another company ration. Same tray, same taste.</description>
-        <baseMoodEffect>-1</baseMoodEffect>
+        <baseMoodEffect>-2</baseMoodEffect>
+      </li>
+      <li>
+        <label>more rations</label>
+        <description>I can tell what's in the tray before I open it.</description>
+        <baseMoodEffect>-3</baseMoodEffect>
+      </li>
+      <li>
+        <label>tired of rations</label>
+        <description>I'd trade a lot for something that was cooked today.</description>
+        <baseMoodEffect>-4</baseMoodEffect>
+      </li>
+      <li>
+        <label>sick of rations</label>
+        <description>The smell of the wrapper alone puts me off eating.</description>
+        <baseMoodEffect>-5</baseMoodEffect>
+      </li>
+      <li>
+        <label>sick of rations</label>
+        <description>Every meal is the same grey brick. I eat because I have to.</description>
+        <baseMoodEffect>-6</baseMoodEffect>
+      </li>
+      <li>
+        <label>living on rations</label>
+        <description>I can't remember the last time I ate something that wasn't sealed in plastic.</description>
+        <baseMoodEffect>-7</baseMoodEffect>
+      </li>
+      <li>
+        <label>living on rations</label>
+        <description>Day after day of company rations. Food has stopped being something to look forward to.</description>
+        <baseMoodEffect>-8</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+
+  <!-- From a protein or vegetable base cooked into a meal (specialThoughtAsIngredient). One memory however many
+       bases went in. Not given for nutrient paste (Patch_FoodUtility_ThoughtsFromIngesting). -->
+  <ThoughtDef>
+    <defName>PMC_AteNutrientBase</defName>
+    <showBubble>true</showBubble>
+    <icon>Things/Mote/ThoughtSymbol/Food</icon>
+    <durationDays>1</durationDays>
+    <stackLimit>1</stackLimit>
+    <stages>
+      <li>
+        <label>company stock in the meal</label>
+        <description>The cook did what they could, but I can still taste the boxed stock under it.</description>
+        <baseMoodEffect>-2</baseMoodEffect>
       </li>
     </stages>
   </ThoughtDef>
