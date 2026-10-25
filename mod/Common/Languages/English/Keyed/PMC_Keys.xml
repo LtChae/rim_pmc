@@ -57,7 +57,7 @@
 
   <!-- Issued items -->
   <PMC_IssuedLabel>{0} (issued)</PMC_IssuedLabel>
-  <PMC_IssuedInspect>Company property, issued to the unit.</PMC_IssuedInspect>
+  <PMC_IssuedInspect>Company property, issued to the unit. No trader will buy it.</PMC_IssuedInspect>
 
   <!-- Drill -->
   <PMC_DrillNeedTip>Target: {TARGET}. Below the target, this member drills in free time as well as in Drill hours.\nAfter drilling, the level holds for {GRACE}. Then it fades by {LOW} a day when low, {MID} when middling and {HIGH} when sharp.</PMC_DrillNeedTip>

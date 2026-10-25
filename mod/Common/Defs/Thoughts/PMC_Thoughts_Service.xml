@@ -79,4 +79,17 @@
     </stages>
   </ThoughtDef>
 
+  <ThoughtDef>
+    <defName>PMC_InUniform</defName>
+    <workerClass>PMC.ThoughtWorker_InUniform</workerClass>
+    <validWhileDespawned>true</validWhileDespawned>
+    <stages>
+      <li>
+        <label>in company uniform</label>
+        <description>The full issued kit, in the company's colors. I look like I belong to something.</description>
+        <baseMoodEffect>3</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+
 </Defs>

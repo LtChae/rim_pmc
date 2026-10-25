@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+  <!--
+    Combat Extended only (loaded via LoadFolders IfModActive). PMC_Recruit doesn't inherit the mercenary gunner base
+    that CE gives a loadout, so give it magazines for its issued rifle here: no sidearm, no shield.
+  -->
+
+  <Operation Class="PatchOperationAddModExtension">
+    <xpath>Defs/PawnKindDef[defName="PMC_Recruit"]</xpath>
+    <value>
+      <li Class="CombatExtended.LoadoutPropertiesExtension">
+        <primaryMagazineCount>
+          <min>2</min>
+          <max>4</max>
+        </primaryMagazineCount>
+        <minAmmoCount>20</minAmmoCount>
+      </li>
+    </value>
+  </Operation>
+
+</Patch>

@@ -60,7 +60,7 @@
         </li>
         <li Class="ScenPart_StartingThing_Defined">
           <def>StartingThing_Defined</def>
-          <thingDef>Silver</thingDef>
+          <thingDef>PMC_Scrip</thingDef>
           <count>400</count>
         </li>
         <li Class="ScenPart_StartingThing_Defined">
@@ -84,6 +84,10 @@
         <li Class="ScenPart_StartingResearch">
           <def>StartingResearch</def>
           <project>Gunsmithing</project>
+        </li>
+        <li Class="ScenPart_StartingResearch">
+          <def>StartingResearch</def>
+          <project>MicroelectronicsBasics</project>
         </li>
 
         <li Class="ScenPart_ScatterThingsNearPlayerStart">

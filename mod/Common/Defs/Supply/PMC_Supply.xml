@@ -80,6 +80,12 @@
       <li>
         <thing>Gun_AssaultRifle</thing>
       </li>
+      <!-- About two days of field rations per member (2 x 1.6 nutrition / 0.9 per ration = 3.6): a standing reserve for the field,
+           topped up like everything else. -->
+      <li>
+        <thing>PMC_Ration</thing>
+        <perMember>3.5</perMember>
+      </li>
       <li>
         <thing>MedicineIndustrial</thing>
         <perMember>2</perMember>

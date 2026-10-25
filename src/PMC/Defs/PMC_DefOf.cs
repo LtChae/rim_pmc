@@ -71,6 +71,7 @@ namespace PMC
         public static CommandDef PMC_Command;
         public static HediffDef PMC_ActingCommander;
         public static ThoughtDef PMC_CommandUnderstrength;
+        public static ThoughtDef PMC_InUniform;
         public static HediffDef PMC_Dispatched;
         public static QuestScriptDef PMC_ReplacementOfficer;
         public static QuestScriptDef PMC_Recruits;
