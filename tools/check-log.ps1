@@ -15,8 +15,12 @@ param([string]$Filter = '', [switch]$Mine, [switch]$Prev, [switch]$Warnings, [in
 . "$PSScriptRoot\_common.ps1"
 
 $logName = 'Player.log'; if ($Prev) { $logName = 'Player-prev.log' }
-$log = Join-Path $UserDataDir $logName
+# 1.7+ writes Logs\Player.log; 1.6 and earlier wrote Player.log in the user data root
+$log = Join-Path (Join-Path $UserDataDir 'Logs') $logName
+if (-not (Test-Path $log)) { $log = Join-Path $UserDataDir $logName }
 if (-not (Test-Path $log)) { throw "Log not found: $log" }
+# 1.7+ lines look like "2026-12-04 20:28:38.344 ERROR [Verse] message"; severity comes from the tag
+$tagRx = '^\d{4}-\d\d-\d\d [\d:.]+\s+(TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL)\s+(?:\[[^\]]*\]\s*)?'
 # The game holds the file open; read with shared access
 $fs = [System.IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')
 $sr = New-Object System.IO.StreamReader($fs)
@@ -39,8 +43,17 @@ $warnRx = '(?i)(warning|deprecated|obsolete|is not a multiple|unused|probably ne
 # group into entries
 $entries = New-Object System.Collections.Generic.List[object]
 $cur = $null; $inBlock = $false
+$tagged = @($lines | Select-Object -First 200 | Where-Object { $_ -match $tagRx }).Count -gt 0
 for ($i = 0; $i -lt $lines.Count; $i++) {
     $l = $lines[$i]
+    if ($tagged) {
+        # Tagged format: a tag starts an entry; everything else (message continuation, stack) belongs to it
+        if ($l -match $tagRx) {
+            $cur = [pscustomobject]@{ Line = $i + 1; Head = $l; Body = New-Object System.Collections.Generic.List[string] }
+            $entries.Add($cur)
+        } elseif ($cur -and $l.Trim() -ne '') { $cur.Body.Add($l) }
+        continue
+    }
     if ($l -match '^\[.* - Start of stack trace\]$') {
         $cur = [pscustomobject]@{ Line = $i + 1; Head = $l; Body = New-Object System.Collections.Generic.List[string] }
         $entries.Add($cur); $inBlock = $true; continue
@@ -86,7 +99,11 @@ foreach ($e in $entries) {
     if ($skip) { continue }
     $text = $e.Head + "`n" + ($e.Body -join "`n")
     $level = $null
-    if ($e.Head -match 'Start of stack trace' -or $text -match $errRx) { $level = 'ERROR' }
+    if ($e.Head -match $tagRx) {
+        # Tagged (1.7+): trust the tag. Every tagged line carries a stack trace, so keyword matching would flag INFO lines.
+        switch -Regex ($Matches[1]) { '^(ERROR|FATAL)$' { $level = 'ERROR' } '^WARN' { $level = 'WARN' } }
+    }
+    elseif ($e.Head -match 'Start of stack trace' -or $text -match $errRx) { $level = 'ERROR' }
     elseif ($text -match $warnRx) { $level = 'WARN' }
     if (-not $level) { continue }
     if ($level -eq 'WARN' -and -not $Warnings) { continue }
@@ -96,7 +113,7 @@ foreach ($e in $entries) {
         if (-not $hit -and $typeRx -and $text -cmatch $typeRx) { $hit = $true }
         if (-not $hit) { continue }
     }
-    $sig = $e.Head
+    $sig = $e.Head -replace '^\d{4}-\d\d-\d\d [\d:.]+\s+', ''
     if ($seen.ContainsKey($sig)) { $seen[$sig]++; continue }
     $seen[$sig] = 1
     if ($level -eq 'ERROR') { $errCount++ } else { $warnCount++ }

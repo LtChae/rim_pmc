@@ -6,7 +6,7 @@
 2. `dotnet build` (if C# changed; **close the game first**).
 3. `tools/deploy.ps1` (once): creates a junction `RimWorld\Mods\rim_pmc_dev` → `E:\Code\rim_pmc\mod`, so edits are live without copying. Add `-Activate` to append the packageId to `ModsConfig.xml` (a backup is made).
 4. Launch the game. With `-quicktest` it skips the menu and generates a small dev colony:
-   `& "D:\SteamLibrary\steamapps\common\RimWorld\RimWorldWin64.exe" -quicktest` (Steam must be running)
+   `& "D:\SteamLibrary\steamapps\common\RimWorld\RimWorld.exe" -quicktest` (Steam must be running)
 5. `tools/check-log.ps1` lists errors and warnings from `Player.log`; filter by our prefix with `-Filter PMC`.
 
 **Testing with ~150 active mods is slow and noisy.** For fast iteration, the user can save a minimal mod list in the in-game Mods menu (Harmony, Core, DLCs, our mod, optionally CE) and switch lists. Changing the user's mod list is their decision, so ask first.

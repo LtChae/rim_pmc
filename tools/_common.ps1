@@ -11,7 +11,9 @@ $SteamAppsDir   = Split-Path (Split-Path $RimWorldDir -Parent) -Parent
 $WorkshopDir    = Join-Path $SteamAppsDir 'workshop\content\294100'
 $LocalModsDir   = Join-Path $RimWorldDir 'Mods'
 $GameDataDir    = Join-Path $RimWorldDir 'Data'
-$ManagedDir     = Join-Path $RimWorldDir 'RimWorldWin64_Data\Managed'
+# 1.7+ (Waylith, .NET 10): game assemblies live in the install root. 1.6 and earlier used RimWorldWin64_Data\Managed.
+$ManagedDir     = $RimWorldDir
+if (-not (Test-Path (Join-Path $ManagedDir 'Assembly-CSharp.dll'))) { $ManagedDir = Join-Path $RimWorldDir 'RimWorldWin64_Data\Managed' }
 $UserDataDir    = Join-Path $env:USERPROFILE 'AppData\LocalLow\Ludeon Studios\RimWorld by Ludeon Studios'
 $ModDir         = Join-Path $RepoRoot 'mod'
 $ReferenceDir   = Join-Path $RepoRoot '.reference'

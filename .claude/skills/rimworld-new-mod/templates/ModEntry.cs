@@ -12,7 +12,7 @@ namespace __NAMESPACE__
         public __NAMESPACE__Mod(ModContentPack content) : base(content)
         {
             Settings = GetSettings<__NAMESPACE__Settings>();
-            new Harmony(content.PackageId).PatchAll();
+            new Harmony(content.PackageId).PatchAll(typeof(__NAMESPACE__Mod).Assembly);
             Log.Message($"[__NAMESPACE__] loaded v{content.ModMetaData.ModVersion}");
         }
 

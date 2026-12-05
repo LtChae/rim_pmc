@@ -8,4 +8,12 @@
     <li IfModActive="CETeam.CombatExtended">Compat/CombatExtended</li>
     <li IfModActive="VanillaExpanded.VAPPE">Compat/VanillaApparelExpanded</li>
   </v1.6>
+  <v1.7>
+    <li>/</li>
+    <li>Common</li>
+    <li>1.7</li>
+    <li IfModActive="Ludeon.RimWorld.Biotech">Compat/Biotech</li>
+    <li IfModActive="CETeam.CombatExtended">Compat/CombatExtended</li>
+    <li IfModActive="VanillaExpanded.VAPPE">Compat/VanillaApparelExpanded</li>
+  </v1.7>
 </loadFolders>

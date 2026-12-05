@@ -5,7 +5,7 @@
 
 .EXAMPLE
   decompile.ps1                          # Assembly-CSharp only (~2 min)
-  decompile.ps1 -Extra UnityEngine.CoreModule, UnityEngine.IMGUIModule
+  decompile.ps1 -Extra UnityStubs, Waylith      # 1.7: UnityEngine types live in UnityStubs
   decompile.ps1 -Type RimWorld.CompRefuelable    # print one type to stdout, no files written
 #>
 param([string[]]$Extra = @(), [string]$Type = '')

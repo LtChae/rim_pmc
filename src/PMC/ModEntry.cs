@@ -12,7 +12,7 @@ namespace PMC
         public PMCMod(ModContentPack content) : base(content)
         {
             Settings = GetSettings<PMCSettings>();
-            new Harmony(content.PackageId).PatchAll();
+            new Harmony(content.PackageId).PatchAll(typeof(PMCMod).Assembly);
             PMCSelfTest.ScheduleMigrationLoad();
             Log.Message($"[PMC] loaded v{content.ModMetaData.ModVersion}");
         }

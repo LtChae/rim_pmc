@@ -3,7 +3,7 @@
 ## Paths (this machine)
 
 - Game: `D:\SteamLibrary\steamapps\common\RimWorld` (`Version.txt` = `1.6.4871 rev590`)
-- Executable: `RimWorldWin64.exe`. Steam must be running.
+- Executable: `RimWorld.exe` (1.7+; was `RimWorldWin64.exe`). Steam must be running.
 - Vanilla data: `Data\Core`, `Data\Royalty`, `Data\Ideology`, `Data\Biotech`, `Data\Anomaly`, `Data\Odyssey`. Each has `Defs\` and `Languages\`. Vanilla **textures and sounds are not loose files**; they are packed into Unity assets. You can reference them by path (`Things/Item/Equipment/WeaponRanged/Autopistol`) but cannot browse them on disk.
 - Game ships a small official `Source\` folder (~43 .cs files: ThingDef, JobDef, Building_Door, some comps and JobDrivers). The full decompile is in `.reference/`.
 - Local mods: `...\RimWorld\Mods\<folder>`. Workshop mods: `D:\SteamLibrary\steamapps\workshop\content\294100\<workshopId>`.

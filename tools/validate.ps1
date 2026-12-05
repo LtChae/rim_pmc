@@ -46,7 +46,7 @@ else {
             }
             $versions = @($about.supportedVersions.li)
             if ($versions.Count -eq 0) { Err 'About.xml' '<supportedVersions> missing or empty' }
-            elseif ($versions -notcontains '1.6') { Warn 'About.xml' 'supportedVersions does not include 1.6' }
+            elseif ($versions -notcontains '1.7') { Warn 'About.xml' 'supportedVersions does not include 1.7' }
             if (-not $about.description) { Warn 'About.xml' '<description> empty' }
             if (-not (Test-Path (Join-Path $ModPath 'About\Preview.png'))) { Info 'About' 'no About/Preview.png yet (needed before publishing)' }
         }
@@ -198,7 +198,7 @@ foreach ($lf in $langFiles) {
 
 # ---------- Assemblies ----------
 foreach ($dll in (Get-ChildItem $ModPath -Recurse -Filter *.dll -File)) {
-    if ($dll.Name -in @('0Harmony.dll', 'Assembly-CSharp.dll', 'UnityEngine.dll', 'UnityEngine.CoreModule.dll', 'HarmonyMod.dll')) {
+    if ($dll.Name -in @('0Harmony.dll', 'Assembly-CSharp.dll', 'UnityEngine.dll', 'UnityEngine.CoreModule.dll', 'HarmonyMod.dll', 'UnityStubs.dll', 'Waylith.dll', 'RimWorld.dll')) {
         Err (Rel $dll.FullName) 'game/Harmony DLL must not be shipped in the mod'
     }
 }

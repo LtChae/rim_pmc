@@ -14,7 +14,7 @@ Background: `docs/kb/10-testing-debugging.md` (error-message table).
 3. **Deploy** (first time only): `powershell -NoProfile -ExecutionPolicy Bypass -File tools\deploy.ps1`. It creates the junction `RimWorld\Mods\rim_pmc_dev → repo\mod`. `-Activate` adds our packageId to `ModsConfig.xml`, after a backup; the game must be closed. **Ask before activating**, because it changes the user's mod list.
 4. **Launch**: the game takes minutes to load with the user's ~150 mods. Ask the user whether to launch it for them, or whether they will launch it themselves:
    ```powershell
-   Start-Process "D:\SteamLibrary\steamapps\common\RimWorld\RimWorldWin64.exe" -ArgumentList "-quicktest"
+   Start-Process "D:\SteamLibrary\steamapps\common\RimWorld\RimWorld.exe" -ArgumentList "-quicktest"
    ```
    `-quicktest` skips the menu and generates a small dev map. Steam must be running. Wait for the user to confirm the game reached the main menu or map. You can't see the screen.
 5. **Read the log**:

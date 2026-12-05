@@ -1,6 +1,6 @@
 ---
 name: rimworld-csharp
-description: Implement RimWorld mod behaviour in C# in this repo's src/ project. Covers ThingComps/CompProperties, DefModExtensions, DefOf, Game/Map/World components, save data (Scribe), mod settings, gizmos, jobs, incidents and Harmony patches, plus building into mod/1.6/Assemblies. Use when XML alone can't express a feature, or when changing vanilla logic.
+description: Implement RimWorld mod behaviour in C# in this repo's src/ project. Covers ThingComps/CompProperties, DefModExtensions, DefOf, Game/Map/World components, save data (Scribe), mod settings, gizmos, jobs, incidents and Harmony patches, plus building into mod/1.7/Assemblies. Use when XML alone can't express a feature, or when changing vanilla logic.
 ---
 
 # Write C# for the mod

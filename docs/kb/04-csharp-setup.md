@@ -6,15 +6,20 @@ You only need C# when XML can't express the feature: new behaviour, new comp log
 
 Templates live in `.claude/skills/rimworld-new-mod/templates/`:
 
-- `Directory.Build.props` (repo root) defines `RimWorldDir`, `RimWorldManaged`, `HarmonyDll`, `ModAssembliesDir` (= `mod\1.6\Assemblies\`).
-- `Project.csproj` → `src/<Name>/<Name>.csproj`:
-  - `TargetFramework net472`, `LangVersion latest` (C# 12+ syntax compiles fine, since the language version is independent of the runtime; avoid APIs that are newer than .NET Framework 4.7.2)
-  - `Microsoft.NETFramework.ReferenceAssemblies.net472` NuGet package, so no targeting-pack install is needed
-  - References with `<Private>false</Private>`: `Assembly-CSharp`, `UnityEngine`, `UnityEngine.CoreModule`, `UnityEngine.IMGUIModule`, `UnityEngine.TextRenderingModule`, `0Harmony`
-  - Output goes straight to `mod/1.6/Assemblies/` without the TFM subfolder
-- `ModEntry.cs`: `Mod` subclass + `ModSettings` + `Harmony.PatchAll()`.
+> **1.7 (2026-12-04): RimWorld moved off Unity to the Waylith engine on .NET 10 (CoreCLR).** The setup below is the 1.7 one. 1.6 used `net472` and Unity DLLs in `RimWorldWin64_Data\Managed`. That folder no longer exists, so a 1.6 DLL can't be rebuilt on this machine.
 
-Add more Unity module references only when the compiler asks for them (e.g. `UnityEngine.AudioModule`, `UnityEngine.InputLegacyModule` for `Input`, `UnityEngine.ImageConversionModule`, `Unity.TextMeshPro`). The DLLs are all in `RimWorldWin64_Data\Managed`.
+- `Directory.Build.props` (repo root) defines `RimWorldDir`, `RimWorldManaged` (= the install root in 1.7), `HarmonyDll` (Harmony mod's `1.7\Assemblies\0Harmony.dll`, Harmony 3), `ModAssembliesDir` (= `mod\1.7\Assemblies\`).
+- `Project.csproj` → `src/<Name>/<Name>.csproj`:
+  - `TargetFramework net10.0`, `LangVersion latest`. No reference-assembly NuGet package is needed.
+  - References with `<Private>false</Private>`: `Assembly-CSharp`, `UnityStubs` (all `UnityEngine.*` types: `Rect`, `GUI`, `Mathf`, `Color`, `Graphics`, ...), `Waylith` (engine types that appear in game signatures, e.g. `DrawPropertyBlock` in `Graphics.DrawMesh`), `0Harmony`
+  - Output goes straight to `mod/1.7/Assemblies/` without the TFM subfolder
+- `ModEntry.cs`: `Mod` subclass + `ModSettings` + `Harmony.PatchAll(typeof(XMod).Assembly)`. Harmony 3 marks the parameterless `PatchAll()` obsolete.
+
+1.7 runtime facts (from `RimWorld.runtimeconfig.json`):
+- The runtime redirects `UnityEngine*`/`Unity.*` → `UnityStubs` and Prepatcher assemblies → `RimWorldWaylith.PrepatcherCompat`, so old net472 DLLs often still load. Don't rely on that for our own code.
+- `WaylithClr.JitPatchableAssemblies` lists only `Assembly-CSharp`. Keep Harmony patches on `Assembly-CSharp` methods. Patches on `RimWorld.dll`, `Waylith*.dll` or BCL methods are untested and may not apply (e.g. if inlined).
+- `harmony.log.txt` now sits beside `Player.log`.
+- Executable is `RimWorld.exe` in the install root.
 
 ## Build
 
@@ -43,6 +48,6 @@ Get-ChildItem .reference -Recurse -Filter CompRefuelable.cs
 Get-ChildItem .reference\decompiled -Recurse -Filter *.cs | Select-String "Notify_UsedWeapon" | Select-Object -First 20
 ```
 
-For a one-off type: `ilspycmd -t Verse.Pawn_EquipmentTracker "D:\SteamLibrary\steamapps\common\RimWorld\RimWorldWin64_Data\Managed\Assembly-CSharp.dll"`.
+For a one-off type: `ilspycmd -t Verse.Pawn_EquipmentTracker "D:\SteamLibrary\steamapps\common\RimWorld\Assembly-CSharp.dll"`.
 
 Decompiled code is for **reading only**. Don't paste large chunks of it into the mod; write your own implementation (see 11).

@@ -11,7 +11,7 @@ Checklist and details: `docs/kb/12-publishing.md`. Publishing is public and hard
 
 1. **Version**: bump `<modVersion>` in `mod/About/About.xml`. Draft change notes from the git log since the last release tag (if git is used).
 2. **Metadata review**: show the user name, packageId (must never change after first release), supportedVersions, description and dependencies. Confirm `About/Preview.png` exists and is our own art.
-3. **Release build** (if C#): `dotnet build src\<Namespace>\<Namespace>.csproj -c Release`. Then delete any stale `*.pdb` from `mod/1.6/Assemblies/`. Only our DLL(s) may remain.
+3. **Release build** (if C#): `dotnet build src\<Namespace>\<Namespace>.csproj -c Release`. Then delete any stale `*.pdb` from `mod/1.7/Assemblies/`. Only our DLL(s) may remain.
 4. **Static checks**: `tools\validate.ps1` → 0 errors. `tools\originality-check.ps1` (full) → 0 unresolved HITs (rimworld-originality skill).
 5. **Clean-load matrix** (rimworld-test skill), each with `check-log.ps1 -Mine` at 0 errors:
    - minimal list (Harmony + Core + DLCs + our mod)

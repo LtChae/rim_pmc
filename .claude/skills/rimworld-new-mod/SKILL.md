@@ -1,6 +1,6 @@
 ---
 name: rimworld-new-mod
-description: Scaffold the RimWorld mod in this repo (mod/ folder with About.xml, LoadFolders.xml, Common/1.6 folders, language keys, tools/project.psd1) and optionally the C# project under src/ that builds into mod/1.6/Assemblies. Use when the mod folder doesn't exist yet, or when adding the C# assembly to an XML-only mod.
+description: Scaffold the RimWorld mod in this repo (mod/ folder with About.xml, LoadFolders.xml, Common/1.7 folders, language keys, tools/project.psd1) and optionally the C# project under src/ that builds into mod/1.7/Assemblies. Use when the mod folder doesn't exist yet, or when adding the C# assembly to an XML-only mod.
 ---
 
 # Scaffold the mod
@@ -30,7 +30,7 @@ mod/Common/Defs/                    (empty, add .gitkeep)
 mod/Common/Patches/
 mod/Common/Textures/<PrefixNoUnderscore>/
 mod/Common/Languages/English/Keyed/<Prefix>Keys.xml   <- templates/Keys.xml
-mod/1.6/Assemblies/                 (only if C#)
+mod/1.7/Assemblies/                 (only if C#)
 mod/Compat/CombatExtended/Patches/  (only when combat content is planned)
 tools/project.psd1
 ```
@@ -70,7 +70,7 @@ Replace `__NAMESPACE__` and `__PREFIX__` (same rule as above). Then build:
 dotnet build src\<Namespace>\<Namespace>.csproj -c Debug
 ```
 
-Expected: `Build succeeded`, 0 warnings, and only `<Namespace>.dll` (+ pdb in Debug) in `mod/1.6/Assemblies/`. The template was verified to build with .NET SDK 10.
+Expected: `Build succeeded`, 0 warnings, and only `<Namespace>.dll` (+ pdb in Debug) in `mod/1.7/Assemblies/`. The template was verified to build with .NET SDK 10.
 
 ## 4. Verify
 

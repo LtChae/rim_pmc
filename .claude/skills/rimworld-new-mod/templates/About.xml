@@ -5,7 +5,7 @@
   <packageId>__PACKAGE_ID__</packageId>
   <modVersion>0.1.0</modVersion>
   <supportedVersions>
-    <li>1.6</li>
+    <li>1.7</li>
   </supportedVersions>
   <description>__DESCRIPTION__</description>
   <!--HARMONY_START-->
