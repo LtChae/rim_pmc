@@ -24,28 +24,35 @@ namespace PMC
 
         public override bool HasDestination => destinationTile.Valid;
 
-        private bool Loaded => transportShip.TransporterComp.innerContainer.Any;
+        protected bool Loaded => transportShip.TransporterComp.innerContainer.Any;
 
         public override IEnumerable<Gizmo> GetJobGizmos()
         {
             var liftOff = new Command_Action
             {
-                defaultLabel = "PMC_RedeployLiftOff".Translate(),
-                defaultDesc = "PMC_RedeployLiftOffDesc".Translate(),
+                defaultLabel = LiftOffLabelKey.Translate(),
+                defaultDesc = LiftOffDescKey.Translate(),
                 icon = SendCommandTex,
                 alsoClickIfOtherInGroupClicked = false,
                 action = () =>
                 {
-                    foreach (ShipJob_PMCRedeployWait job in WaitingOnMap(transportShip.shipThing.Map))
+                    foreach (ShipJob_PMCRedeployWait job in Siblings())
                         job.SendAway();
                 }
             };
-            if (!WaitingOnMap(transportShip.shipThing.Map).Any(j => j.Loaded))
+            if (!Siblings().Any(j => j.Loaded))
                 liftOff.Disable("PMC_RedeployLiftOffEmpty".Translate());
             yield return liftOff;
         }
 
-        /// <summary>The redeployment shuttles waiting on a map.</summary>
+        protected virtual string LiftOffLabelKey => "PMC_RedeployLiftOff";
+
+        protected virtual string LiftOffDescKey => "PMC_RedeployLiftOffDesc";
+
+        /// <summary>This quest's shuttles waiting on this shuttle's map (they lift off together).</summary>
+        public List<ShipJob_PMCRedeployWait> Siblings() => WaitingOnMap(transportShip.shipThing.Map).Where(j => j.quest == quest).ToList();
+
+        /// <summary>The company shuttles waiting on a map (redeployment or Rotating Out).</summary>
         public static List<ShipJob_PMCRedeployWait> WaitingOnMap(Map map)
         {
             var jobs = new List<ShipJob_PMCRedeployWait>();

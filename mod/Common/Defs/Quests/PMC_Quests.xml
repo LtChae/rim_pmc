@@ -169,7 +169,7 @@
     </questNameRules>
     <questDescriptionRules>
       <rulesStrings>
-        <li>questDescription->HQ is sending a senior officer with an escort to sit a promotion board. The shuttle lands in about [delayDays] days, and the officer will wait at the unit colors for up to [waitDays] days.\n\nWhile the officer is waiting, hold the promotion board at the colors. Every assigned officer the visitor outranks is promoted, provided they still have the Performance for it.\n\nKeep the visitors safe. Losing HQ's officer or any of the escort costs the unit standing.</li>
+        <li>questDescription->HQ is sending a senior officer with an escort to sit a promotion board. The shuttle lands in about [delayDays] days, and the officer will wait at the unit colors for up to [waitDays] days.\n\nWhile the officer is waiting, hold the promotion board at the colors. Every assigned officer whose new rank the visitor holds or outranks is promoted, provided they still have the Performance for it.\n\nKeep the visitors safe. Losing HQ's officer or any of the escort costs the unit standing.</li>
       </rulesStrings>
     </questDescriptionRules>
     <root Class="PMC.QuestNode_Root_PMCPromotionBoard" />

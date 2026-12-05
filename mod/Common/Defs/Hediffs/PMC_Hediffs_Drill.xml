@@ -36,7 +36,7 @@
         <statOffsets>
           <MeleeHitChance>1</MeleeHitChance>
           <MoveSpeed>0.05</MoveSpeed>
-          <MentalBreakThreshold>-0.01</MentalBreakThreshold>
+          <MentalBreakThreshold>-0.04</MentalBreakThreshold>
         </statOffsets>
       </li>
       <li>
@@ -50,7 +50,7 @@
         <statOffsets>
           <MeleeHitChance>2</MeleeHitChance>
           <MoveSpeed>0.12</MoveSpeed>
-          <MentalBreakThreshold>-0.02</MentalBreakThreshold>
+          <MentalBreakThreshold>-0.08</MentalBreakThreshold>
         </statOffsets>
       </li>
       <li>
@@ -64,7 +64,7 @@
         <statOffsets>
           <MeleeHitChance>3</MeleeHitChance>
           <MoveSpeed>0.2</MoveSpeed>
-          <MentalBreakThreshold>-0.03</MentalBreakThreshold>
+          <MentalBreakThreshold>-0.12</MentalBreakThreshold>
         </statOffsets>
       </li>
     </stages>

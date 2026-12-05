@@ -61,7 +61,7 @@ namespace PMC
             // In Drill hours the session runs its full length, as meditation does: the meter caps but skills still train.
             if (DrillRules.InDrillHour(pawn))
                 return;
-            if (need.CurLevel >= JobGiver_Drill.FullLevel || !need.BelowTarget)
+            if (need.ReachedTarget)
                 EndJobWith(JobCondition.Succeeded);
         }
     }

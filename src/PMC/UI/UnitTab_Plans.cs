@@ -487,6 +487,7 @@ namespace PMC
             Add(e.supplyIntervalFactor, "PMC_PlanEffectSupplyInterval");
             Add(e.standingShortfallFactor, "PMC_PlanEffectStandingShortfall");
             Add(e.badIntelChanceFactor, "PMC_PlanEffectBadIntel");
+            Add(e.intelDropFactor, "PMC_PlanEffectIntelDrop");
             Add(e.recruitIntervalFactor, "PMC_PlanEffectRecruitInterval");
             Add(e.joyGainFactor, "PMC_PlanEffectJoy");
             if (e.fobWarningDaysOffset != 0f)

@@ -58,7 +58,7 @@ namespace PMC
 
         /// <summary>
         /// Signs the colony on with <paramref name="company"/>. With <paramref name="sendFoundingOfficer"/>, HQ flies
-        /// in a second lieutenant with the unit colors and a supply beacon. The scenario signs without one, since it
+        /// in a second lieutenant with the unit colors. The scenario signs without one, since it
         /// brings its own officer.
         /// </summary>
         public static bool Sign(Map map, Faction company, bool sendFoundingOfficer)

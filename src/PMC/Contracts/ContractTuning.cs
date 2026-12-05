@@ -60,9 +60,7 @@ namespace PMC
         public float rewardValuePerMemberDay = 90f;
         public FloatRange rewardValueClamp = new FloatRange(400f, 4000f);
 
-        // Redeployment (an order from HQ, scheduled on its own rather than drawn from the contract pool)
-        public float firstOrderDays = 45f;
-        public FloatRange orderIntervalDays = new FloatRange(60f, 100f);
+        // Redeployment (an order from HQ after a won campaign, not drawn from the contract pool)
         public int minMembers = 3;
         /// <summary>Standing lost when the unit lets the order lapse without accepting it.</summary>
         public int refusePenalty = 15;
@@ -78,6 +76,22 @@ namespace PMC
         public float shuttleWaitDays = 3f;
         public int pawnsPerShuttle = 8;
         public int maxShuttles = 4;
+
+        // Campaign missions (reuse siteDistance, reachDays, holdDays, firstRaidHours, raidIntervalHours, waves)
+        /// <summary>Depot strike: supply caches to destroy.</summary>
+        public IntRange caches = new IntRange(3, 5);
+        /// <summary>High-value target: how long the officer stays at the outpost.</summary>
+        public FloatRange stayDays = new FloatRange(3f, 5f);
+        /// <summary>High-value target: the bodyguard's points, as a share of the mission's points.</summary>
+        public float escortPointsFactor = 0.4f;
+        /// <summary>High-value target: a captured officer raises the Performance pool by this share.</summary>
+        public float captureBonusFactor = 0.5f;
+        /// <summary>Convoy ambush: loaded pack animals, and their loot as a share of the reward value.</summary>
+        public IntRange packAnimals = new IntRange(2, 3);
+        public float convoyLootFactor = 1f;
+        /// <summary>Assault the FOB: garrison = points x this, at least the unit's own Defend the FOB points x the minimum.</summary>
+        public float garrisonFactor = 2f;
+        public float minGarrisonFactor = 1.5f;
 
         public static ContractTuning For(QuestScriptDef def) => def?.GetModExtension<ContractTuning>() ?? new ContractTuning();
 

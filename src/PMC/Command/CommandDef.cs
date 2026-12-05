@@ -61,6 +61,9 @@ namespace PMC
         public int penaltyVisitorLost = 15;
         public int penaltyEscortLost = 5;
 
+        /// <summary>A contract or campaign mission left to lapse. Well below the cost of accepting and failing one.</summary>
+        public int penaltyIgnoredMission = 3;
+
         /// <summary>Losing the unit colors, and how soon HQ drops a replacement set.</summary>
         public int penaltyColorsLost = 10;
         public FloatRange colorsReplacementDays = new FloatRange(1f, 2f);

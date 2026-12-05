@@ -34,8 +34,6 @@
         <performancePool>10~60</performancePool>
         <failPenalty>20</failPenalty>
         <refusePenalty>15</refusePenalty>
-        <firstOrderDays>45</firstOrderDays>
-        <orderIntervalDays>60~100</orderIntervalDays>
         <minMembers>3</minMembers>
         <areaDistance>10~30</areaDistance>
         <areaRadius>3</areaRadius>

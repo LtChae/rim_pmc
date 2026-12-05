@@ -18,6 +18,8 @@ namespace PMC
         public static RoyalTitleDef PMC_Major;
         public static RoyalTitleDef PMC_Colonel;
 
+        public static PreceptDef PMC_Enlistment;
+
         public static ContractPoolDef PMC_Contracts;
         public static SitePartDef PMC_HoldPositionSite;
         public static SitePartDef PMC_PatrolWaypoint;
@@ -31,6 +33,17 @@ namespace PMC
         public static ShipJobDef PMC_RedeployWait;
         public static LetterDef PMC_RedeployTransportChoice;
 
+        public static CampaignDef PMC_Campaign;
+        public static WorldObjectDef PMC_EnemyFOB;
+        public static SitePartDef PMC_ObservationPostSite;
+        public static SitePartDef PMC_EnemyDepot;
+        public static SitePartDef PMC_EnemyOutpost;
+        public static SitePartDef PMC_ConvoySite;
+        public static SitePartDef PMC_EnemyFOBSite;
+        public static ThingDef PMC_EnemySupplyCache;
+        public static ThingDef PMC_EnemyCommandPost;
+        public static ShipJobDef PMC_RotationWait;
+
         public static RoyalTitlePermitDef PMC_EmergencySupplies;
         public static RoyalTitlePermitDef PMC_ReinforcementSquad;
         public static RoyalTitlePermitDef PMC_ReinforcementVeterans;
@@ -43,6 +56,7 @@ namespace PMC
         public static ThingDef PMC_ProteinBase;
         public static ThingDef PMC_VegetableBase;
         public static ThingDef PMC_Scrip;
+        public static ThingDef PMC_Intel;
         public static TraderKindDef PMC_Quartermaster;
         public static ThingDef PMC_Flagpole;
         public static ThingDef PMC_OperationsTable;
@@ -54,6 +68,7 @@ namespace PMC
         public static TimeAssignmentDef PMC_Drill;
         public static JobDef PMC_DrillJob;
         public static JobDef PMC_StaffWorkJob;
+        public static JobDef PMC_AnalyzeIntelJob;
         public static WorkTypeDef PMC_StaffWork;
         public static StatDef PMC_PlanningSpeed;
         public static StatDef PMC_PlanningSpeedFactor;

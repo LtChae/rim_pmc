@@ -6,21 +6,17 @@ using Verse;
 namespace PMC
 {
     /// <summary>
-    /// HQ's redeployment orders. One order at a time, on its own schedule. Letting an offered order lapse costs
-    /// standing; failing an accepted one costs more (the quest's own failure penalty).
+    /// HQ's redeployment orders. HQ moves the unit only once a campaign is won (CampaignManager calls IssueNow), one
+    /// order at a time. Letting an offered order lapse costs standing; failing an accepted one costs more (the quest's
+    /// own failure penalty).
     /// </summary>
     public class Redeployment : IExposable
     {
-        public const int NotScheduled = -1;
-
-        private int nextOrderTick = NotScheduled;
         private Quest pendingOrder;
 
         public static Redeployment Current => PMCGameComponent.Instance?.Redeploy;
 
         public static ContractTuning Tuning => ContractTuning.For(PMC_DefOf.PMC_Redeployment);
-
-        public int NextOrderTick => nextOrderTick;
 
         public Quest PendingOrder => pendingOrder;
 
@@ -32,36 +28,21 @@ namespace PMC
         public static bool WithinArea(PlanetTile tile, PlanetTile center, int radius) =>
             tile.Valid && center.Valid && tile.Layer == center.Layer && Find.WorldGrid.ApproxDistanceInTiles(tile, center) <= radius;
 
+        /// <summary>Settles the open order once it has ended: a lapsed offer costs standing.</summary>
         public void Update(int now)
         {
-            if (pendingOrder != null)
-            {
-                switch (pendingOrder.State)
-                {
-                    case QuestState.NotYetAccepted:
-                    case QuestState.Ongoing:
-                        return;
-                    case QuestState.EndedOfferExpired:
-                        Standing.Penalize(Tuning.refusePenalty, "PMC_StandingReason_OrderRefused");
-                        break;
-                }
-                pendingOrder = null;
-                nextOrderTick = now + IntervalTicks();
-                return;
-            }
-            if (nextOrderTick == NotScheduled)
-            {
-                nextOrderTick = now + (int)(Tuning.firstOrderDays * GenDate.TicksPerDay);
-                return;
-            }
-            if (now < nextOrderTick)
-                return;
-            int members = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.Count(Membership.IsMember);
-            if (members >= Tuning.minMembers)
-                pendingOrder = Offer();
-            // No order possible right now (too few members, no area found): look again in a few days.
             if (pendingOrder == null)
-                nextOrderTick = now + GenDate.TicksPerDay * 3;
+                return;
+            switch (pendingOrder.State)
+            {
+                case QuestState.NotYetAccepted:
+                case QuestState.Ongoing:
+                    return;
+                case QuestState.EndedOfferExpired:
+                    Standing.Penalize(Tuning.refusePenalty, "PMC_StandingReason_OrderRefused");
+                    break;
+            }
+            pendingOrder = null;
         }
 
         /// <summary>Issues an order now. Null if it can't run.</summary>
@@ -76,11 +57,25 @@ namespace PMC
             return quest;
         }
 
-        private static int IntervalTicks() => (int)(Tuning.orderIntervalDays.RandomInRange * GenDate.TicksPerDay);
+        /// <summary>
+        /// A won campaign moves the unit: issues an order now, or returns the one already open. Null when the unit is
+        /// too small for an order or none can run.
+        /// </summary>
+        public Quest IssueNow()
+        {
+            if (pendingOrder != null && (pendingOrder.State == QuestState.NotYetAccepted || pendingOrder.State == QuestState.Ongoing))
+                return pendingOrder;
+            // An order that ended since the last check is resolved first (a lapsed one still costs standing).
+            Update(Find.TickManager.TicksGame);
+            int members = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.Count(Membership.IsMember);
+            if (members < Tuning.minMembers)
+                return null;
+            return Offer();
+        }
 
         public void ExposeData()
         {
-            Scribe_Values.Look(ref nextOrderTick, "nextOrderTick", NotScheduled);
+            // Saves from before campaign-only orders also hold "nextOrderTick" (the old timed schedule); it is ignored.
             Scribe_References.Look(ref pendingOrder, "pendingOrder");
         }
     }

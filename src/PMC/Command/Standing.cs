@@ -49,6 +49,17 @@ namespace PMC
             PMCMod.Debug($"standing {before} -> {Value} ({reasonKey})");
         }
 
+        /// <summary>HQ's thanks (a won campaign): standing rises by exactly <paramref name="amount"/>, up to 100.</summary>
+        public static void Raise(int amount)
+        {
+            Faction pmc = PMCFaction.Faction;
+            if (pmc == null || amount <= 0 || !ServiceContract.Signed)
+                return;
+            int before = Value;
+            Set(pmc.BaseGoodwillWith(Faction.OfPlayer) + amount);
+            PMCMod.Debug($"standing {before} -> {Value} (raised)");
+        }
+
         /// <summary>Sets standing directly (debug, tests). Still respects the floor.</summary>
         public static void Set(int value)
         {

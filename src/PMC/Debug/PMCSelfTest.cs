@@ -13,7 +13,7 @@ namespace PMC
     /// (or from Debug actions â†’ Rim PMC). It changes the current colony, so use it only on throwaway test maps.
     /// Results go to the log as "[PMC selftest] PASS/FAIL ...".
     /// </summary>
-    public static class PMCSelfTest
+    public static partial class PMCSelfTest
     {
         private const string SaveName = "PMC_SelfTest";
 
@@ -70,15 +70,34 @@ namespace PMC
             {
                 Faction employer = ServiceContract.Current?.Employer;
                 List<Faction> companies = PMCFaction.All.ToList();
-                Check(ServiceContract.Signed && employer != null && companies.Count == 1 && companies[0] == employer,
-                    $"migration: the single company became the employer ({companies.Count} companies, employer {employer?.Name})");
+                Check(ServiceContract.Signed && employer != null && companies.Contains(employer),
+                    $"migration: a company is the employer ({companies.Count} companies, employer {employer?.Name})");
                 Check(employer?.color != null && CompanyColors.Palette.Any(c => c.IndistinguishableFrom(employer.color.Value)), "migration: the employer got a palette color");
                 Check(employer != null && employer.RelationKindWith(Faction.OfPlayer) == FactionRelationKind.Ally && employer.allowRoyalFavorRewards,
                     "migration: the employer is still allied and pays Performance");
                 Check(PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.Any(Membership.IsMember), "migration: members kept their ranks");
+                Check(Faction.OfEmpire == null || (companies.All(c => !c.HostileTo(Faction.OfEmpire)) && !Faction.OfEmpire.HostileTo(Faction.OfPlayer)),
+                    $"migration: the companies and the colony are at peace with the Empire ({Faction.OfEmpire?.RelationKindWith(Faction.OfPlayer)})");
                 Check(SupplyDrops.UniformColor.IndistinguishableFrom(employer?.Color ?? UnityEngine.Color.clear), "migration: issued uniforms take the employer's color");
                 Quartermaster.EnsureAll();
-                Check(Find.Maps.Where(m => m.IsPlayerHome).All(m => Quartermaster.ShipOver(m)?.Faction == employer), "migration: the quartermaster arrives over every home map");
+                if (PMCGameComponent.Instance?.QuartermasterAway == true)
+                    Skip("migration: quartermaster over every home map (called away in this save)");
+                else
+                    Check(Find.Maps.Where(m => m.IsPlayerHome).All(m => Quartermaster.ShipOver(m)?.Faction == employer), "migration: the quartermaster arrives over every home map");
+
+                int patrols = Find.QuestManager.QuestsListForReading.Count(q => q.root == PMC_DefOf.PMC_Patrol && q.State == QuestState.Ongoing);
+                int repaired = PatrolWaypoints.RepairStalled();
+                int stillOngoing = Find.QuestManager.QuestsListForReading.Count(q => q.root == PMC_DefOf.PMC_Patrol && q.State == QuestState.Ongoing);
+                Check(PatrolWaypoints.RepairStalled() == 0,
+                    $"migration: stalled Patrols repaired ({patrols} ongoing, {repaired} vanished waypoints counted as swept, {stillOngoing} still ongoing)");
+                CampaignManager campaign = CampaignManager.Current;
+                if (campaign != null && campaign.InCampaign)
+                    Check(Enumerable.Range(0, campaign.Stages.Count).All(i => campaign.CostOf(i) > 0),
+                        $"migration: the open campaign's track has its costs ({string.Join("/", Enumerable.Range(0, campaign.Stages.Count).Select(campaign.CostOf))})");
+                // An order the old timed schedule issued still plays out; no new one comes outside a won campaign.
+                Quest order = Redeployment.Current?.PendingOrder;
+                Check(Redeployment.Current != null && (order == null || Find.QuestManager.QuestsListForReading.Contains(order)),
+                    $"migration: redeployment state loads (open order: {order?.name ?? "none"}, campaign {campaign?.Phase})");
             }
             catch (Exception e)
             {
@@ -98,6 +117,7 @@ namespace PMC
             try
             {
                 RunAll();
+                CheckRelationsBeforeSave();
                 if (saveAndReload && failed == 0)
                 {
                     Log.Message($"[PMC selftest] phase 1 results: {passed} ok / {failed} bad; saving to {SaveName} and reloading");
@@ -145,6 +165,7 @@ namespace PMC
                 DrawPage("Plans", () => new UnitTab_Plans().Draw(area));
                 DrawPage("Roster", () => new UnitTab_Roster().Draw(area));
                 DrawPage("Supply", () => new UnitTab_Supply().Draw(area));
+                DrawPage("Campaign", () => new UnitTab_Campaign().Draw(area));
                 Widgets.EndGroup();
                 Find.MainTabsRoot.SetCurrentTab(PMC_DefOf.PMC_Unit, playSound: false);
                 Check(Find.WindowStack.IsOpen<MainTabWindow_Unit>(), "the Unit tab opens");
@@ -171,6 +192,18 @@ namespace PMC
             Verse.Text.Font = GameFont.Small;
             Verse.Text.Anchor = UnityEngine.TextAnchor.UpperLeft;
             UnityEngine.GUI.color = UnityEngine.Color.white;
+        }
+
+        /// <summary>Accepts like the player: picks the first reward of any open reward choice first (vanilla logs an error otherwise).</summary>
+        private static void AcceptQuest(Quest quest, Pawn by)
+        {
+            // Snapshot: choosing adds the chosen reward's parts to the quest.
+            foreach (QuestPart_Choice choice in quest.PartsListForReading.OfType<QuestPart_Choice>().ToList())
+            {
+                if (choice.choices.Count > 0)
+                    choice.Choose(choice.choices[0]);
+            }
+            quest.Accept(by);
         }
 
         private static void Finish()
@@ -240,11 +273,18 @@ namespace PMC
             Check(ship != null && ship.Faction == pmc && ship.CanTradeNow && ship.NextRestockTick == qmRestockTick && Scrip.CountIn(ship.Goods) > 0,
                 "after load: the quartermaster is still in orbit with its stock");
             Check(comp.NextDropLost && !comp.QuartermasterAway, "after load: a pending lost drop persisted");
+            CheckCampaignAfterLoad();
+            RunPatrolWaypointMap();
         }
 
         private static void CheckScenarioStart()
         {
             Map map = Find.AnyPlayerHomeMap;
+            // The save/load checks have already set one officer's target (SavedTarget); every other member is at the default.
+            List<float> startTargets = map.mapPawns.FreeColonistsSpawned.Select(p => p.needs?.TryGetNeed<Need_Drill>()).Where(n => n != null)
+                .Select(n => n.Target).ToList();
+            Check(startTargets.Count > 0 && startTargets.All(t => UnityEngine.Mathf.Approximately(t, 0.25f) || UnityEngine.Mathf.Approximately(t, SavedTarget)),
+                $"starting members have a 25% Drill target ({string.Join(", ", startTargets.Select(t => t.ToString("0.00")))})");
             foreach (Pawn p in map.mapPawns.FreeColonistsSpawned.ToList())
                 MembershipActions.DischargeDishonorable(p);
             int flagpoles = map.listerBuildings.AllBuildingsColonistOfDef(PMC_DefOf.PMC_Flagpole).Count;
@@ -629,7 +669,18 @@ namespace PMC
             {
                 Check(!QuestUtility.CanPawnAcceptQuest(follower, contract) || !Patch_QuestUtility_CanPawnAcceptQuest.PaysPerformanceToAccepter(contract),
                     "contract paying Performance is closed to followers");
+                Standing.Set(100);
                 contract.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+                Check(Standing.Value == 100, "a withdrawn contract costs nothing");
+            }
+            Quest unanswered = Contracts.TryOffer(sendLetter: false);
+            if (unanswered != null)
+            {
+                unanswered.acceptanceExpireTick = Find.TickManager.TicksGame;
+                unanswered.QuestTick();
+                Check(unanswered.State == QuestState.EndedOfferExpired && Standing.Value == 100 - PMC_DefOf.PMC_Command.penaltyIgnoredMission,
+                    $"ignoring a contract costs a little standing ({Standing.Value})");
+                Standing.Set(100);
             }
 
             RunCommand(officer, soldier, map);
@@ -643,6 +694,7 @@ namespace PMC
             RunFortunes(officer, map);
             RunRations(soldier);
             RunNutrientBases(soldier);
+            RunCampaign(officer, soldier, follower, map);
             RunRedeployment(officer, follower, map);
             PrepareSavedPlans();
 
@@ -730,6 +782,20 @@ namespace PMC
                 Check(Gives(ThingMaker.MakeThing(protein), ThoughtDefOf.AteRawFood), "eating a base raw gives 'ate raw food'");
             Check(Gives(MealWith(ThingDefOf.MealSimple, vegetable), PMC_DefOf.PMC_AteNutrientBase), "a cooked meal with a base gives 'company stock in the meal'");
             Check(!Gives(MealWith(ThingDefOf.MealNutrientPaste, protein), PMC_DefOf.PMC_AteNutrientBase), "nutrient paste made from a base gives no stock memory");
+            Thing both = MealWith(ThingDefOf.MealSimple, protein);
+            both.TryGetComp<CompIngredients>().RegisterIngredient(vegetable);
+            int stockThoughts = FoodUtility.ThoughtsFromIngesting(eater, both, both.def).Count(t => t.thought == PMC_DefOf.PMC_AteNutrientBase);
+            Check(stockThoughts == 1, $"a meal with both bases counts the stock memory once ({stockThoughts})");
+            // Vanilla scores raw food like a simple meal for an eater whose genes don't mind raw food, so for them the
+            // stock memory alone tips the balance to raw. The comparison only holds for everyone else.
+            if (eater.genes != null && eater.genes.DontMindRawFood)
+            {
+                Skip("meal vs raw base (the eater's genes don't mind raw food)");
+                return;
+            }
+            Thing raw = ThingMaker.MakeThing(protein);
+            float mealScore = FoodUtility.FoodOptimality(eater, both, both.def, 0f), rawScore = FoodUtility.FoodOptimality(eater, raw, raw.def, 0f);
+            Check(mealScore > rawScore + 20f, $"a meal cooked from both bases beats eating a base raw ({mealScore:0} vs {rawScore:0})");
         }
 
         private static void RunFortunes(Pawn officer, Map map)
@@ -854,6 +920,9 @@ namespace PMC
             List<Faction> companies = PMCFaction.All.ToList();
             Check(companies.Count >= 2 && companies.All(c => c != pmc ? c.HostileTo(pmc) : true) && companies.All(c => !c.HostileTo(player)),
                 $"unsigned: {companies.Count} companies, hostile to each other, none hostile to the colony");
+            Check(Faction.OfEmpire == null || companies.All(c => c.RelationKindWith(Faction.OfEmpire) == FactionRelationKind.Neutral),
+                "companies start neutral to the Empire");
+            Check(Faction.OfEmpire == null || !RivalRelations.EnemiesOf(pmc).Contains(Faction.OfEmpire), "signing wouldn't make the Empire an enemy");
             int goodwillBefore = pmc.BaseGoodwillWith(player);
             Standing.Penalize(5, null);
             Check(pmc.BaseGoodwillWith(player) == goodwillBefore, "unsigned: HQ penalties do nothing");
@@ -878,7 +947,7 @@ namespace PMC
             Check(offer != null && offer.State == QuestState.NotYetAccepted, $"HQ offers a service contract ({offer?.State})");
             if (offer == null || negotiator == null)
                 return;
-            offer.Accept(negotiator);
+            AcceptQuest(offer, negotiator);
             Check(ServiceContract.Signed && offer.State == QuestState.EndedSuccess, $"accepting the offer signs the contract ({offer.State})");
             Check(pmc.RelationKindWith(player) == FactionRelationKind.Ally && pmc.GoodwillWith(player) == 100 && pmc.allowRoyalFavorRewards,
                 "signing pins the company as an ally at 100");
@@ -960,7 +1029,7 @@ namespace PMC
                 List<SitePartDef> camp = SiteMakerHelper.SitePartDefsWithTag("BanditCamp").Take(1).ToList();
                 Check(SiteMakerHelper.TryFindRandomFactionFor(camp, out Faction campOwner) && campOwner == rival, $"a rival-targeted camp belongs to the rival ({campOwner?.Name})");
             }
-            Check(ContractTarget.Rival == null, "the rival target is cleared after generation");
+            Check(ContractTarget.Target == null, "the rival target is cleared after generation");
             Quest fob = Contracts.Generate(PMC_DefOf.PMC_DefendFOB, rival: rival);
             // The waves sit in delayed incident parts, which Quest.InvolvedFactions doesn't list.
             List<Faction> raiders = fob?.PartsListForReading.OfType<QuestPart_Incident>()
@@ -971,7 +1040,7 @@ namespace PMC
             for (; rolls < 400; rolls++)
             {
                 using (ContractTarget.Roll())
-                    aimed += ContractTarget.Rival != null ? 1 : 0;
+                    aimed += ContractTarget.Target != null ? 1 : 0;
             }
             float share = aimed / (float)rolls;
             Check(share > 0.65f && share < 0.85f, $"about 3 in 4 contracts are aimed at a rival ({share:P0})");
@@ -1049,17 +1118,37 @@ namespace PMC
             if (ship == null)
                 return;
             List<Thing> stock = ship.Goods.ToList();
-            var stores = new List<ThingDef> { ThingDefOf.Steel, ThingDefOf.ComponentIndustrial, ThingDefOf.MedicineIndustrial, ThingDefOf.Chemfuel, ThingDefOf.Cloth };
-            List<ThingDef> wares = stock.Where(t => t.def != scrip && t.def != PMC_DefOf.PMC_Ration && !stores.Contains(t.def)).Select(t => t.GetInnerIfMinified().def).ToList();
+            var stores = new List<ThingDef> { ThingDefOf.Steel, ThingDefOf.ComponentIndustrial, ThingDefOf.MedicineIndustrial, ThingDefOf.Chemfuel, ThingDefOf.Cloth, ThingDefOf.GoJuice };
+            ThingDef parka = DefDatabase<ThingDef>.GetNamed("Apparel_Parka");
+            List<ThingDef> wares = stock.Where(t => t.def != scrip && t.def != PMC_DefOf.PMC_Ration && t.def != parka && !(t is Genepack) && !stores.Contains(t.def)).Select(t => t.GetInnerIfMinified().def).ToList();
             Check(stock.Any(t => t.def == PMC_DefOf.PMC_Ration), "the quartermaster sells rations");
+            List<Thing> parkas = stock.Where(t => t.def == parka).ToList();
+            Check(parkas.Count > 0 && parkas.All(t => t.DrawColor.IndistinguishableFrom(SupplyDrops.UniformColor) && !CompIssued.IsIssued(t))
+                && PMC_DefOf.PMC_Quartermaster.WillTrade(parka), $"it deals in parkas in the company color, not issued ({parkas.Count})");
             Check(Scrip.CountIn(stock) >= 4000 && !stock.Any(t => t.def == ThingDefOf.Silver), $"the quartermaster holds a scrip float and no silver ({Scrip.CountIn(stock)})");
             Check(wares.Count > 0 && wares.All(d => StockGenerator_TechBand.EffectiveTechLevel(d) >= TechLevel.Industrial && StockGenerator_TechBand.EffectiveTechLevel(d) <= TechLevel.Spacer),
                 $"its kit is all industrial to spacer ({wares.Count} lines)");
             Check(wares.Any(d => d.IsRangedWeapon) && wares.Any(d => d.IsApparel), "it stocks guns and armor");
+            var specialists = new List<string> { "Gun_SniperRifle" };
+            if (Entitlement.CombatExtendedActive)
+                specialists.AddRange(new[] { "CE_DisposableRocketLauncher", "Ammo_762x51mmNATO_FMJ", "Ammo_762x51mmNATO_AP" });
+            List<string> absent = specialists.Where(n => !stock.Any(t => t.def.defName == n)).ToList();
+            Check(absent.Count == 0, $"it always stocks long-range and anti-armor weapons with their ammo (not stocked: {string.Join(", ", absent)})");
+            Check(specialists.All(n => PMC_DefOf.PMC_Quartermaster.WillTrade(DefDatabase<ThingDef>.GetNamed(n))), "it buys its long-range and anti-armor stock back");
+            Check(wares.Where(d => d.IsWeapon).All(d => StockGenerator_TechBand.EffectiveTechLevel(d) <= TechLevel.Industrial) && !PMC_DefOf.PMC_Quartermaster.WillTrade(DefDatabase<ThingDef>.GetNamed("Gun_ChargeRifle")),
+                "its weapons stop at industrial");
             List<Thing> turrets = stock.Where(t => t.GetInnerIfMinified().def.building?.IsTurret == true).ToList();
             Check(turrets.All(t => t is MinifiedThing), $"its turrets come packed ({turrets.Count})");
             List<ThingDef> missing = stores.Where(d => !stock.Any(t => t.def == d)).ToList();
-            Check(missing.Count == 0, $"it sells steel, components, medicine, chemfuel and cloth (not stocked: {string.Join(", ", missing.Select(d => d.defName))})");
+            Check(missing.Count == 0, $"it sells steel, components, medicine, chemfuel, cloth and go-juice (not stocked: {string.Join(", ", missing.Select(d => d.defName))})");
+            if (ModsConfig.BiotechActive)
+            {
+                List<GeneDef> hussarGenes = DefDatabase<XenotypeDef>.GetNamed("Hussar").genes;
+                List<Genepack> packs = stock.OfType<Genepack>().ToList();
+                Check(packs.Count == 1 && packs[0].GeneSet.GenesListForReading.Count == hussarGenes.Count && hussarGenes.All(packs[0].GeneSet.GenesListForReading.Contains)
+                    && PMC_DefOf.PMC_Quartermaster.WillTrade(ThingDefOf.Genepack),
+                    $"Biotech: it sells one genepack with every hussar gene and buys genepacks ({packs.Count}: {packs.FirstOrDefault()?.LabelNoCount})");
+            }
             Check(PMC_DefOf.PMC_Quartermaster.WillTrade(DefDatabase<ThingDef>.GetNamed("Gun_AssaultRifle")) && PMC_DefOf.PMC_Quartermaster.WillTrade(ThingDefOf.Steel)
                 && !PMC_DefOf.PMC_Quartermaster.WillTrade(ThingDefOf.Gold), "it buys rifles and field stores but not gold");
             if (Entitlement.CombatExtendedActive)
@@ -1146,7 +1235,7 @@ namespace PMC
                 string text = fob.description.ToString();
                 Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "FOB description resolves");
 
-                fob.Accept(officer);
+                AcceptQuest(fob, officer);
                 int pool = split?.pool ?? 0;
                 int expect = UnityEngine.Mathf.Max(1, UnityEngine.Mathf.CeilToInt(pool / (float)QuestPart_PMCSplitPerformance.Participants(map).Count));
                 int before = officer.royalty.GetFavor(pmc);
@@ -1170,7 +1259,7 @@ namespace PMC
                 Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "Hold Position description resolves");
 
                 // Leaving early fails it and costs standing.
-                hold.Accept(officer);
+                AcceptQuest(hold, officer);
                 Check(site != null && site.Spawned, "accepting puts the position on the world map");
                 Standing.Set(100);
                 string left = hold.PartsListForReading.OfType<QuestPart_PMCStandingPenalty>().Select(p => p.inSignal).FirstOrDefault(s => s.EndsWith("site.MapRemoved"));
@@ -1183,7 +1272,7 @@ namespace PMC
             Quest hold2 = Contracts.Generate(PMC_DefOf.PMC_HoldPosition);
             if (hold2 != null)
             {
-                hold2.Accept(officer);
+                AcceptQuest(hold2, officer);
                 string held = hold2.PartsListForReading.OfType<QuestPart_PMCStopSiteRaids>().FirstOrDefault()?.inSignal;
                 Find.SignalManager.SendSignal(new Signal(held ?? "none"));
                 Check(hold2.State == QuestState.EndedSuccess, "holding until relief wins the Hold Position contract");
@@ -1205,8 +1294,13 @@ namespace PMC
                 Check(split != null && split.recordSignals.Count == waypoints.Count, "every waypoint sweep records who took part");
                 string text = patrol.description.ToString();
                 Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "Patrol description resolves");
+                Check(patrol.PartsListForReading.OfType<QuestPart_Delay>().Any(d => !(d is QuestPart_WorldObjectTimeout) && d.outSignalsCompleted != null && d.outSignalsCompleted.Any(s => s.EndsWith(".patrolTimeout")))
+                    && !patrol.PartsListForReading.OfType<QuestPart_WorldObjectTimeout>().Any(d => !d.outSignalsCompleted.NullOrEmpty()),
+                    "the Patrol's time limit is its own timer, not a waypoint's");
+                Check(split != null && split.recordSignals.All(s => s.EndsWith("." + SitePartWorker_PMCPatrolWaypoint.SweptSignal)),
+                    "every waypoint, threat or empty, is won by its Swept signal");
 
-                patrol.Accept(officer);
+                AcceptQuest(patrol, officer);
                 Check(waypoints.All(s => s.Spawned), "accepting puts the waypoints on the world map");
                 int before = officer.royalty.GetFavor(pmc);
                 int expect = UnityEngine.Mathf.Max(1, UnityEngine.Mathf.CeilToInt((split?.pool ?? 0) / (float)QuestPart_PMCSplitPerformance.Participants(map).Count));
@@ -1219,6 +1313,7 @@ namespace PMC
                 Check(waypoints.All(s => !s.Spawned), "the waypoints are removed when the Patrol ends");
             }
             RunPatrolCheckpoint(officer, map);
+            RunPatrolRepair(officer);
 
             // ---- Deployment ----
             Quest deployment = Contracts.Generate(PMC_DefOf.PMC_Deployment);
@@ -1235,7 +1330,7 @@ namespace PMC
                 Check(!text.NullOrEmpty() && !text.Contains("ERR") && !text.Contains("["), "Deployment description resolves");
 
                 // Pretend the soldier went and came back.
-                deployment.Accept(officer);
+                AcceptQuest(deployment, officer);
                 QuestPart_LendColonistsToFaction lend = deployment.PartsListForReading.OfType<QuestPart_LendColonistsToFaction>().First();
                 HarmonyLib.AccessTools.FieldRefAccess<QuestPart_LendColonistsToFaction, List<Thing>>("lentColonists")(lend).Add(soldier);
                 var split = deployment.PartsListForReading.OfType<QuestPart_PMCSplitPerformance>().First();
@@ -1253,7 +1348,7 @@ namespace PMC
                 plans.ClearForTest();
                 bool anyContract = OperationOrder.EligibleQuests().Any();
                 Check(plans.CanDraft(PMC_DefOf.PMC_OperationOrder).Accepted == anyContract, $"an operation order needs an accepted contract (any now: {anyContract})");
-                operation.Accept(officer);
+                AcceptQuest(operation, officer);
                 Check(OperationOrder.Eligible(operation) && OperationOrder.ContractMaps(operation).Contains(map.Parent),
                     "an accepted Defend the FOB contract is eligible, and its ground is the base");
                 Check(plans.CanDraft(PMC_DefOf.PMC_OperationOrder, PlanTier.Basic, operation).Accepted, "an operation order can be drafted for it");
@@ -1272,7 +1367,7 @@ namespace PMC
                 Quest elsewhere = Contracts.Generate(PMC_DefOf.PMC_HoldPosition);
                 if (elsewhere != null)
                 {
-                    elsewhere.Accept(officer);
+                    AcceptQuest(elsewhere, officer);
                     var remote = new Plan { def = PMC_DefOf.PMC_OperationOrder, quest = elsewhere };
                     Check(!PlanManager.Applies(remote, officer), "an order for a distant position does nothing at the base");
                     Check(plans.CanDraft(PMC_DefOf.PMC_OperationOrder, PlanTier.Basic, elsewhere).Accepted, "a second contract can have its own order");
@@ -1317,7 +1412,7 @@ namespace PMC
             }
             var split = patrol.PartsListForReading.OfType<QuestPart_PMCSplitPerformance>().FirstOrDefault();
             Check(split != null && split.recordSignals.Any(s => s.EndsWith("." + PatrolCheckpoint.SweptSignal)), "an empty waypoint is a checkpoint, swept by a caravan");
-            patrol.Accept(officer);
+            AcceptQuest(patrol, officer);
 
             Pawn walker = PawnGenerator.GeneratePawn(new PawnGenerationRequest(PawnKindDefOf.Colonist, Faction.OfPlayer,
                 mustBeCapableOfViolence: true, developmentalStages: DevelopmentalStage.Adult, canGeneratePawnRelations: false));
@@ -1337,8 +1432,111 @@ namespace PMC
                 MembershipActions.DischargeDishonorable(walker);
             caravan.RemovePawn(walker);
             caravan.Destroy();
+            // Leaving the caravan can already make the walker a world pawn; passing it again logs an error. Discard it either way.
+            if (walker.IsWorldPawn())
+                Find.WorldPawns.RemovePawn(walker);
             Find.WorldPawns.PassToWorld(walker, PawnDiscardDecideMode.Discard);
             patrol.End(QuestEndOutcome.Unknown, sendLetter: false);
+        }
+
+        /// <summary>A Patrol whose waypoints vanished without a sweep (older builds) is repaired and completes.</summary>
+        private static void RunPatrolRepair(Pawn officer)
+        {
+            Quest patrol = Contracts.Generate(PMC_DefOf.PMC_Patrol);
+            if (patrol == null)
+            {
+                Skip("patrol repair (no Patrol could be generated)");
+                return;
+            }
+            AcceptQuest(patrol, officer);
+            List<WorldObject> waypoints = patrol.PartsListForReading.OfType<QuestPart_SpawnWorldObject>().Select(p => p.worldObject)
+                .Where(o => o is Site || o is PatrolCheckpoint).ToList();
+            Check(PatrolWaypoints.RepairStalled() == 0 && patrol.State == QuestState.Ongoing, "the patrol repair leaves a healthy Patrol alone");
+            foreach (WorldObject waypoint in waypoints)
+            {
+                if (!waypoint.Destroyed)
+                    waypoint.Destroy();
+            }
+            int sent = PatrolWaypoints.RepairStalled();
+            Check(patrol.State == QuestState.EndedSuccess && sent == waypoints.Count,
+                $"a Patrol whose waypoints vanished unswept still completes ({patrol.State}, {sent} of {waypoints.Count} repaired)");
+            if (patrol.State == QuestState.Ongoing)
+                patrol.End(QuestEndOutcome.Unknown, sendLetter: false);
+        }
+
+        /// <summary>
+        /// A threat waypoint on a real map: its ambush springs an hour in, the waypoint is swept once the enemies are
+        /// dead, and until then leaving its map keeps the site on the world map.
+        /// </summary>
+        private static void RunPatrolWaypointMap()
+        {
+            Map home = Find.AnyPlayerHomeMap;
+            SitePartDef ambush = DefDatabase<SitePartDef>.GetNamedSilentFail("AmbushEdge");
+            Faction enemy = Find.FactionManager.RandomEnemyFaction(allowNonHumanlike: false);
+            if (home == null || ambush == null || enemy == null || !TileFinder.TryFindNewSiteTile(out PlanetTile tile, home.Tile, 2, 10))
+            {
+                Skip("patrol waypoint map (no tile, enemy or ambush part)");
+                return;
+            }
+            Site site = SiteMaker.MakeSite(new[] { PMC_DefOf.PMC_PatrolWaypoint, ambush }, tile, enemy, threatPoints: 300f);
+            site.questTags = new List<string> { "PMCSelfTest.waypoint" };
+            Find.WorldObjects.Add(site);
+            Map map = null;
+            Pawn scout = null;
+            try
+            {
+                map = GetOrGenerateMapUtility.GetOrGenerateMap(site.Tile, site.def);
+                if (map == null)
+                {
+                    Fail("patrol waypoint: the site's map could not be generated");
+                    return;
+                }
+                scout = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfPlayer);
+                if (!CellFinder.TryFindRandomEdgeCellWith(c => c.Standable(map) && !c.Fogged(map), map, 0f, out IntVec3 cell))
+                    cell = CellFinder.RandomCell(map);
+                GenSpawn.Spawn(scout, cell, map);
+
+                SitePartWorker_PMCPatrolWaypoint.Advance(site);
+                Check(map.listerThings.ThingsOfDef(ThingDefOf.SignalAction_Ambush).Count > 0 && !PatrolWaypoints.IsSwept(site),
+                    "patrol waypoint: a waiting ambush keeps the waypoint unswept on arrival");
+                map.generationTick -= SitePartWorker_PMCPatrolWaypoint.AmbushSpringTicks;
+                SitePartWorker_PMCPatrolWaypoint.Advance(site);
+                Check(map.listerThings.ThingsOfDef(ThingDefOf.SignalAction_Ambush).Count == 0 && PatrolWaypoints.AnyThreatLeft(map) && !PatrolWaypoints.IsSwept(site),
+                    "patrol waypoint: the ambush springs an hour in, and the waypoint isn't swept while it fights");
+
+                scout.DeSpawn();
+                site.ShouldRemoveMapNow(out bool removeUnswept);
+                GenSpawn.Spawn(scout, cell, map);
+                Check(!removeUnswept, "patrol waypoint: leaving it unswept keeps the site on the world map");
+
+                foreach (Pawn hostile in map.mapPawns.AllPawnsSpawned.Where(p => p.HostileTo(Faction.OfPlayer)).ToList())
+                    hostile.Kill(null);
+                SitePartWorker_PMCPatrolWaypoint.Advance(site);
+                Check(PatrolWaypoints.IsSwept(site), "patrol waypoint: swept once the ambush is dead");
+                scout.DeSpawn();
+                site.ShouldRemoveMapNow(out bool removeSwept);
+                Check(removeSwept, "patrol waypoint: a swept waypoint goes when the patrol leaves");
+            }
+            catch (System.Exception e)
+            {
+                Fail($"patrol waypoint map threw {e}");
+            }
+            finally
+            {
+                if (scout != null && !scout.Destroyed)
+                    scout.Destroy();
+                Map generated = map;
+                LongEventHandler.ExecuteWhenFinished(() =>
+                {
+                    if (generated != null && Find.Maps.Contains(generated))
+                    {
+                        generated.mapDrawer.RegenerateEverythingNow();
+                        Current.Game.DeinitAndRemoveMap(generated, notifyPlayer: false);
+                    }
+                    if (site.Spawned)
+                        site.Destroy();
+                });
+            }
         }
 
         private static void RunRedeployment(Pawn officer, Pawn follower, Map map)
@@ -1375,9 +1573,11 @@ namespace PMC
                 Standing.Set(100);
                 ignored.acceptanceExpireTick = Find.TickManager.TicksGame;
                 redeploy.Update(Find.TickManager.TicksGame);
-                Check(ignored.State == QuestState.EndedOfferExpired && Standing.Value == 100 - tuning.refusePenalty
-                    && redeploy.PendingOrder == null && redeploy.NextOrderTick > Find.TickManager.TicksGame,
-                    $"ignoring the order costs standing and HQ schedules the next ({Standing.Value})");
+                Check(ignored.State == QuestState.EndedOfferExpired && Standing.Value == 100 - tuning.refusePenalty && redeploy.PendingOrder == null,
+                    $"ignoring the order costs standing ({Standing.Value})");
+                // Orders come only from won campaigns: however long the unit waits, HQ issues none on its own.
+                redeploy.Update(Find.TickManager.TicksGame + 400 * GenDate.TicksPerDay);
+                Check(redeploy.PendingOrder == null, "HQ issues no redeployment order outside a won campaign");
             }
 
             // ---- an order met: the unit's base is in the area (the area is moved onto the base) ----
@@ -1389,7 +1589,7 @@ namespace PMC
                 var choice = QuestPart_PMCRedeployChoice.Of(met);
                 var split = met.PartsListForReading.OfType<QuestPart_PMCSplitPerformance>().First();
                 area.Tile = map.Tile;
-                met.Accept(officer);
+                AcceptQuest(met, officer);
                 // Spawning moves a world object off an occupied tile (here, the base), to the nearest free one.
                 float distance = Find.WorldGrid.ApproxDistanceInTiles(map.Tile, area.Tile);
                 area.radius = UnityEngine.Mathf.Max(area.radius, UnityEngine.Mathf.CeilToInt(distance));
@@ -1416,7 +1616,7 @@ namespace PMC
             Quest shuttled = redeploy.Offer();
             if (shuttled != null)
             {
-                shuttled.Accept(officer);
+                AcceptQuest(shuttled, officer);
                 var choice = QuestPart_PMCRedeployChoice.Of(shuttled);
                 var shuttles = shuttled.PartsListForReading.OfType<QuestPart_PMCRedeployShuttles>().First();
                 int expected = shuttles.ShuttleCount(map);
@@ -1498,6 +1698,16 @@ namespace PMC
                 social.Level = savedSocial;
                 Check(withBonus == 3 + tuning.socialBonusPoints && without == 3, $"a sociable officer commands more ({without} to {withBonus})");
             }
+
+            // ---- NCO command ----
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Private);
+            int totalAsPrivate = Capacity.Total(), usedAsPrivate = Capacity.Used();
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Corporal);
+            int totalAsCorporal = Capacity.Total(), usedAsCorporal = Capacity.Used();
+            MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Sergeant);
+            int totalAsSergeant = Capacity.Total();
+            Check(totalAsCorporal == totalAsPrivate + 1 && usedAsCorporal == usedAsPrivate - 1 && totalAsSergeant == totalAsPrivate + 2,
+                $"a corporal commands 1 and a sergeant 2, covering their own slot (total {totalAsPrivate}/{totalAsCorporal}/{totalAsSergeant}, used {usedAsPrivate}/{usedAsCorporal})");
 
             // ---- acting commander ----
             MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Corporal);
@@ -1585,8 +1795,8 @@ namespace PMC
             Check(!MembershipActions.CanBeCommissioned(soldier).Accepted, "a private is not eligible for a commission");
             int totalAsPrivate = Capacity.Total(), usedAsPrivate = Capacity.Used();
             MembershipActions.SetRank(soldier, PMC_DefOf.PMC_Sergeant);
-            Check(Capacity.Total() == totalAsPrivate + 1 && Capacity.Used() == usedAsPrivate - 1,
-                $"a sergeant commands one soldier and covers their own slot ({usedAsPrivate}/{totalAsPrivate} to {Capacity.Used()}/{Capacity.Total()})");
+            Check(Capacity.Total() == totalAsPrivate + 2 && Capacity.Used() == usedAsPrivate - 1,
+                $"a sergeant commands two soldiers and covers their own slot ({usedAsPrivate}/{totalAsPrivate} to {Capacity.Used()}/{Capacity.Total()})");
             Check(soldier.abilities?.GetAbility(PMC_DefOf.PMC_Charge, includeTemporary: true) != null
                 && soldier.abilities.GetAbility(PMC_DefOf.PMC_HoldTheLine, includeTemporary: true) == null,
                 "a sergeant can order a charge");
@@ -1691,7 +1901,9 @@ namespace PMC
                 Check(Standing.Value == standingBefore - tuning.penaltyRefusedReplacement && command.PendingReplacement == null
                     && command.ReplacementDueTick != CommandState.NotScheduled,
                     $"a lapsed offer costs standing and HQ tries again ({standingBefore} to {Standing.Value})");
-                offer.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
+                // The lapse may already have ended the offer; ending a historical quest again logs an error.
+                if (!offer.Historical)
+                    offer.End(QuestEndOutcome.InvalidPreAcceptance, sendLetter: false);
             }
             Standing.Set(100);
             MembershipActions.SetRank(officer, PMC_DefOf.PMC_SecondLieutenant);

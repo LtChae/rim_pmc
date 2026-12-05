@@ -65,6 +65,16 @@ namespace PMC
                 new LookTargets(paid.Keys), pmc, quest);
         }
 
+        /// <summary>Records the members on <paramref name="map"/> as having taken part (they're paid even if they leave).</summary>
+        public void RecordPresent(Map map)
+        {
+            foreach (Pawn member in Participants(map))
+            {
+                if (!recorded.Contains(member))
+                    recorded.Add(member);
+            }
+        }
+
         /// <summary>Everyone who took part so far (members only, alive).</summary>
         public List<Pawn> AllParticipants()
         {

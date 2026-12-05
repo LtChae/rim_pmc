@@ -45,11 +45,13 @@ namespace PMC
                 ContractEntry entry = candidates.RandomElementByWeight(c => c.weight);
                 candidates.Remove(entry);
                 Quest quest;
+                Faction aimedAt;
                 using (ContractTarget.Roll())
                 {
                     if (!entry.quest.CanRun(MakeSlate(asker, points), map))
                         continue;
                     quest = QuestUtility.GenerateQuestAndMakeAvailable(entry.quest, MakeSlate(asker, points));
+                    aimedAt = ContractTarget.Target;
                 }
                 if (quest == null)
                     continue;
@@ -60,6 +62,9 @@ namespace PMC
                     PMCMod.Debug($"contract {entry.quest.defName} picked another asker; withdrawn");
                     continue;
                 }
+                Faction campaignTarget = CampaignManager.Current?.Target;
+                CampaignRewards.Attach(quest, againstTarget: campaignTarget != null && (aimedAt == campaignTarget || quest.InvolvedFactions.Contains(campaignTarget)));
+                quest.AddPart(new QuestPart_PMCIgnoredPenalty());
                 if (sendLetter)
                     QuestUtility.SendLetterQuestAvailable(quest);
                 PMCMod.Debug($"offered contract {entry.quest.defName} ({points:F0} points, enemies {string.Join(", ", quest.InvolvedFactions.Where(f => f.HostileTo(Faction.OfPlayer)).Select(f => f.Name))})");

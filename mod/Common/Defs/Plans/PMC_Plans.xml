@@ -11,7 +11,7 @@
   <PMC.PlanDef>
     <defName>PMC_DefensivePosture</defName>
     <label>defensive posture</label>
-    <description>Fields of fire, fallback lines and alarm drills for the home base. Members fight better while at home.</description>
+    <description>Fields of fire, fallback lines and alarm drills for the home base. Members fight better while at home, and under a comprehensive posture they also keep their nerve better.</description>
     <hediff>PMC_Plan_DefensivePosture</hediff>
     <homeMapOnly>true</homeMapOnly>
     <tiers>
@@ -24,7 +24,7 @@
   <PMC.PlanDef>
     <defName>PMC_Logistics</defName>
     <label>logistics plan</label>
-    <description>A tidy, well-argued supply request. HQ's drops come sooner. A solid request also keeps poor standing from thinning the drops as much, and a comprehensive one argues the unit onto a heavier ration scale.</description>
+    <description>A tidy, well-argued supply request. HQ's drops come sooner. A solid request also keeps poor standing from thinning and delaying the drops as much, and a comprehensive one argues the unit onto a larger allowance of cooking stock.</description>
     <hediff>PMC_Plan_Logistics</hediff>
     <tiers>
       <li>
@@ -75,7 +75,7 @@
   <PMC.PlanDef>
     <defName>PMC_CasualtyCare</defName>
     <label>casualty care plan</label>
-    <description>Triage drills, an aid-station layout and evacuation routes. Members treat the wounded better and operate more safely. A comprehensive plan also gets the wounded treated sooner, so they heal faster.</description>
+    <description>Triage drills, an aid-station layout and evacuation routes. Members treat the wounded better and operate more safely. Under a comprehensive plan, members' own wounds also heal faster.</description>
     <hediff>PMC_Plan_CasualtyCare</hediff>
     <tiers>
       <li />
@@ -106,7 +106,7 @@
   <PMC.PlanDef>
     <defName>PMC_Intelligence</defName>
     <label>intelligence estimate</label>
-    <description>Close liaison with HQ intelligence, backed by the unit's own reconnaissance. Contract briefings are less often wrong, and HQ warns of an attack on the base sooner.</description>
+    <description>Close liaison with HQ intelligence, backed by the unit's own reconnaissance. Contract briefings are less often wrong, HQ warns of an attack on the base sooner, and the unit searches fallen enemies more thoroughly for Intel.</description>
     <hediff>PMC_Plan_Intelligence</hediff>
     <unitSizeScaling>0</unitSizeScaling>
     <upkeepFactor>2.5</upkeepFactor>
@@ -115,14 +115,17 @@
       <li>
         <badIntelChanceFactor>0.75</badIntelChanceFactor>
         <fobWarningDaysOffset>0.5</fobWarningDaysOffset>
+        <intelDropFactor>1.25</intelDropFactor>
       </li>
       <li>
         <badIntelChanceFactor>0.5</badIntelChanceFactor>
         <fobWarningDaysOffset>1</fobWarningDaysOffset>
+        <intelDropFactor>1.5</intelDropFactor>
       </li>
       <li>
         <badIntelChanceFactor>0.25</badIntelChanceFactor>
         <fobWarningDaysOffset>2</fobWarningDaysOffset>
+        <intelDropFactor>2</intelDropFactor>
       </li>
     </tiers>
   </PMC.PlanDef>
@@ -130,7 +133,7 @@
   <PMC.PlanDef>
     <defName>PMC_Personnel</defName>
     <label>personnel requests</label>
-    <description>Manning reports and recruiting paperwork, filed on time. HQ sends recruits more often, and better ones. Only useful while the unit has free slots.</description>
+    <description>Manning reports and recruiting paperwork, filed on time. HQ sends recruits more often, and better ones. HQ only sends recruits while the unit has free slots, someone in command and good standing.</description>
     <hediff>PMC_Plan_Personnel</hediff>
     <unitSizeScaling>0</unitSizeScaling>
     <upkeepFactor>2.5</upkeepFactor>
@@ -166,7 +169,7 @@
   <PMC.PlanDef>
     <defName>PMC_StormUnit</defName>
     <label>storm unit loadout</label>
-    <description>A close-quarters equipment table. HQ issues part of the unit submachine guns and shotguns instead of assault rifles, with ammunition to match. The higher the tier, the more of the unit is re-equipped.</description>
+    <description>A close-quarters equipment table. HQ issues part of the unit submachine guns and shotguns instead of assault rifles (with ammunition to match, under Combat Extended). The higher the tier, the more of the unit is re-equipped.</description>
     <hediff>PMC_Plan_StormUnit</hediff>
     <tiers>
       <li>
@@ -230,7 +233,7 @@
   <PMC.PlanDef>
     <defName>PMC_OperationOrder</defName>
     <label>operation order</label>
-    <description>Objectives, routes, fire support and casualty plans for one contract. Members fight better on that contract's ground: the position they hold, the waypoints they sweep, or the base they defend. The order stands down when the contract ends.</description>
+    <description>Objectives, routes, fire support and casualty plans for one contract. Members fight better on that contract's ground: the position they hold, the waypoints they sweep, or the base they defend. Solid and comprehensive orders also speed their movement there, and a comprehensive one steadies their nerve. The order stands down when the contract ends.</description>
     <hediff>PMC_Plan_OperationOrder</hediff>
     <bufferDays>5</bufferDays>
     <boundToContract>true</boundToContract>

@@ -32,6 +32,10 @@
     <combatEnhancingDrugsChance>0.2</combatEnhancingDrugsChance>
     <biocodeWeaponChance>0.1</biocodeWeaponChance>
     <initialResistanceRange>14~22</initialResistanceRange>
+    <!-- A rival company's NCOs and officers always carry Intel (campaigns). -->
+    <modExtensions>
+      <li Class="PMC.IntelCarrierExtension" />
+    </modExtensions>
   </PawnKindDef>
 
   <PawnKindDef ParentName="MercenaryEliteTierBase">
@@ -42,6 +46,10 @@
     <factionLeader>true</factionLeader>
     <combatEnhancingDrugsChance>0</combatEnhancingDrugsChance>
     <initialResistanceRange>20~30</initialResistanceRange>
+    <!-- A rival company's NCOs and officers always carry Intel (campaigns). -->
+    <modExtensions>
+      <li Class="PMC.IntelCarrierExtension" />
+    </modExtensions>
   </PawnKindDef>
 
   <!--
@@ -132,6 +140,10 @@
     <combatEnhancingDrugsChance>0</combatEnhancingDrugsChance>
     <biocodeWeaponChance>0</biocodeWeaponChance>
     <initialResistanceRange>14~22</initialResistanceRange>
+    <!-- A rival company's NCOs and officers always carry Intel (campaigns). -->
+    <modExtensions>
+      <li Class="PMC.IntelCarrierExtension" />
+    </modExtensions>
   </PawnKindDef>
 
 </Defs>

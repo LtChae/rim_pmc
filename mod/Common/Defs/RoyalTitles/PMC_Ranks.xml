@@ -6,7 +6,8 @@
     All seniorities sit below the Empire's knight (300) so an Empire noble reads as a noble first.
     No award/lost thoughts: rituals give their own thoughts, and discharge must stay quiet.
     Titles change only through our code (default no-op award worker + ceremony quest suppressed).
-    Command: officers and sergeants carry commandPoints (RankExtension); a rank with points covers its own slot.
+    Command: officers and NCOs (corporal 1, sergeant and sergeant major 2) carry commandPoints (RankExtension); a rank
+    with points covers its own slot.
     Sergeants open the permit tree (one point, the light mortar) and NCO ranks grant the tactical orders
     (PMC_Abilities.xml). Lieutenants want a modest private room (12); captains and up want 16.
   -->
@@ -65,15 +66,21 @@
   <RoyalTitleDef ParentName="PMC_EnlistedRankBase">
     <defName>PMC_Corporal</defName>
     <label>corporal</label>
-    <description>A soldier trusted to lead a fire team. Corporals keep the privates moving and pass orders down the line.</description>
+    <description>A soldier trusted to lead a fire team. Corporals keep the privates moving, pass orders down the line and can lead one more soldier.</description>
     <seniority>40</seniority>
     <favorCost>4</favorCost>
+    <modExtensions Inherit="False">
+      <li Class="PMC.RankExtension">
+        <track>Enlisted</track>
+        <commandPoints>1</commandPoints>
+      </li>
+    </modExtensions>
   </RoyalTitleDef>
 
   <RoyalTitleDef ParentName="PMC_NCORankBase">
     <defName>PMC_Sergeant</defName>
     <label>sergeant</label>
-    <description>A senior non-commissioned officer who runs a squad day to day. Sergeants can lead one more soldier, order a charge and call in the light mortar. They expect a room of their own.</description>
+    <description>A senior non-commissioned officer who runs a squad day to day. Sergeants can lead two more soldiers, order a charge and call in the light mortar. They expect a room of their own.</description>
     <seniority>60</seniority>
     <favorCost>6</favorCost>
     <permitPointsAwarded>1</permitPointsAwarded>
@@ -83,7 +90,7 @@
     <modExtensions Inherit="False">
       <li Class="PMC.RankExtension">
         <track>Enlisted</track>
-        <commandPoints>1</commandPoints>
+        <commandPoints>2</commandPoints>
       </li>
     </modExtensions>
   </RoyalTitleDef>
@@ -101,7 +108,7 @@
     <modExtensions Inherit="False">
       <li Class="PMC.RankExtension">
         <track>Enlisted</track>
-        <commandPoints>1</commandPoints>
+        <commandPoints>2</commandPoints>
       </li>
     </modExtensions>
   </RoyalTitleDef>
@@ -139,7 +146,7 @@
   <RoyalTitleDef ParentName="PMC_OfficerRankBase">
     <defName>PMC_Lieutenant</defName>
     <label>lieutenant</label>
-    <description>An experienced junior officer, trusted with a platoon and with planning its operations.</description>
+    <description>An experienced junior officer, trusted with a full platoon.</description>
     <seniority>150</seniority>
     <favorCost>12</favorCost>
     <permitPointsAwarded>1</permitPointsAwarded>

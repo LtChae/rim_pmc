@@ -27,6 +27,9 @@ namespace PMC
         private CommandState command = new CommandState();
         private Redeployment redeploy = new Redeployment();
         private ServiceContract contract = new ServiceContract();
+        private CampaignManager campaign = new CampaignManager();
+        private HashSet<int> sweptWaypoints = new HashSet<int>();
+        private bool empireRelationsRepaired;
 
         // Scribe working lists
         private List<Pawn> tmpRecordPawns;
@@ -48,9 +51,15 @@ namespace PMC
 
         public ServiceContract Contract => contract;
 
+        public CampaignManager Campaign => campaign;
+
+        /// <summary>IDs of Patrol waypoint sites already swept (PatrolWaypoints).</summary>
+        public HashSet<int> SweptWaypoints => sweptWaypoints;
+
         public override void StartedNewGame()
         {
             contract.Notify_StartedNewGame();
+            empireRelationsRepaired = true;
             EnsureFactions(resetStanding: true);
             if (PMCSelfTest.RequestedByEnvironment)
                 LongEventHandler.ExecuteWhenFinished(() => PMCSelfTest.Run(saveAndReload: true));
@@ -60,6 +69,11 @@ namespace PMC
         {
             bool migratedUnsigned = contract.Notify_LoadedGame();
             EnsureFactions(resetStanding: false, unpin: migratedUnsigned);
+            if (!empireRelationsRepaired)
+            {
+                RivalRelations.RepairEmpireRelations();
+                empireRelationsRepaired = true;
+            }
             if (PMCSelfTest.AwaitingLoadCheck)
                 LongEventHandler.ExecuteWhenFinished(PMCSelfTest.RunAfterLoad);
             if (PMCSelfTest.AwaitingMigrationCheck)
@@ -77,6 +91,7 @@ namespace PMC
                 return;
             Sweep();
             Quartermaster.EnsureAll();
+            PatrolWaypoints.RepairStalled();
             if (!ServiceContract.Signed)
             {
                 contract.Update(now);
@@ -96,6 +111,7 @@ namespace PMC
                     Contracts.TryOffer();
             }
             redeploy.Update(now);
+            campaign.Update(now);
         }
 
         /// <summary>A Logistics plan shortens the interval for drops scheduled while it stands; low standing lengthens it.</summary>
@@ -360,6 +376,7 @@ namespace PMC
             Scribe_Collections.Look(ref announcedEligible, "announcedEligible", LookMode.Reference);
             Scribe_Values.Look(ref nextSupplyTick, "nextSupplyTick");
             Scribe_Values.Look(ref nextContractTick, "nextContractTick");
+            Scribe_Values.Look(ref empireRelationsRepaired, "empireRelationsRepaired");
             Scribe_Values.Look(ref lostDropReason, "lostDropReason");
             Scribe_Values.Look(ref lastDropTick, "lastDropTick", -1);
             Scribe_Values.Look(ref lastDropCount, "lastDropCount");
@@ -371,6 +388,8 @@ namespace PMC
             Scribe_Deep.Look(ref command, "command");
             Scribe_Deep.Look(ref redeploy, "redeploy");
             Scribe_Deep.Look(ref contract, "contract");
+            Scribe_Deep.Look(ref campaign, "campaign");
+            Scribe_Collections.Look(ref sweptWaypoints, "sweptWaypoints", LookMode.Value);
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
@@ -382,6 +401,10 @@ namespace PMC
                     command = new CommandState();
                 if (redeploy == null)
                     redeploy = new Redeployment();
+                if (campaign == null)
+                    campaign = new CampaignManager();
+                if (sweptWaypoints == null)
+                    sweptWaypoints = new HashSet<int>();
                 if (dischargeRecords == null)
                     dischargeRecords = new Dictionary<Pawn, DischargeRecord>();
                 if (appliedPolicyStatus == null)

@@ -21,13 +21,8 @@ namespace PMC
             Slate slate = QuestGen.slate;
             ContractTuning tuning = ContractTuning.ForRoot(this);
 
-            Map map = slate.Get<Map>("map") ?? QuestGen_Get.GetMap();
-            slate.Set("map", map);
-            float points = slate.Get("points", 0f) * tuning.pointsFactor.RandomInRange;
-            slate.Set("points", points);
-            QuestScriptDefOf.Util_GetDefaultRewardValueFromPoints.Run();
-            ContractGen.TryFindEnemy(out Faction enemy);
-            slate.Set("enemyFaction", enemy);
+            // Shared setup; it also sets "operation", which the campaign's counterattack names itself with.
+            float points = CampaignMissions.Begin(tuning, out Map map, out Faction enemy);
 
             // Bad intel: every wave is heavier than briefed, and the first one tells the player so.
             bool badIntel = ContractGen.RollBadIntel(tuning, out float factor);
@@ -50,8 +45,8 @@ namespace PMC
                     },
                     expiryInfoPart: first ? "PMC_FOBAttackIn".Translate().ToString() : null,
                     expiryInfoPartTip: first ? "PMC_FOBAttackOn".Translate().ToString() : null);
-                // The raid's lord carries this tag and sends AllEnemiesDefeated under it.
-                defeated.Add(QuestGenUtility.QuestTagSignal(QuestGenUtility.HardcodedTargetQuestTagWithQuestID(tag), "AllEnemiesDefeated"));
+                // The raid can arrive in several groups; the wave is defeated once all of them are gone.
+                defeated.Add(QuestPart_PMCWaveDefeated.Add(quest, tag));
             }
 
             string held = QuestGenUtility.HardcodedSignalWithQuestID("fobHeld");

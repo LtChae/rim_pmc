@@ -79,7 +79,7 @@
   <HediffDef ParentName="PMC_PlanHediffUnitWide">
     <defName>PMC_Plan_Logistics</defName>
     <label>logistics plan</label>
-    <description>This member's unit files a tidy supply request: HQ's drops come sooner and suffer less from poor standing.</description>
+    <description>This member's unit files a tidy supply request: HQ's drops come sooner, and at higher tiers suffer less from poor standing.</description>
   </HediffDef>
 
   <HediffDef ParentName="PMC_PlanHediffBase">

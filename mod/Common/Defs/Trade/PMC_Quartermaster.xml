@@ -5,8 +5,11 @@
     The company's quartermaster ship. It never arrives through the orbital trader incident (not orbital, not
     requestable): HQ keeps one in orbit over every home map while the colony is under contract (PMC.Quartermaster).
     It trades in company scrip, holds a scrip float to buy with, and deals only in rations, basic field stores (steel,
-    components, medicine, chemfuel, cloth) and industrial to spacer kit: it buys the same kinds of goods it sells. The CE compat folder adds ammunition. Rations are not part of the
-    supply entitlement, so this (and the emergency supplies permit) is where a unit gets them.
+    components, medicine, chemfuel, cloth), go-juice, parkas in the company color, and industrial to spacer kit: it
+    buys the same kinds of goods it sells. The CE compat folder adds ammunition, the Biotech one hussar genepacks. Rations here
+    and from the emergency supplies permit top up the small reserve the supply entitlement keeps.
+    Weapons stop at industrial, the company's tech level; only armor and turrets reach spacer. Sniper rifles are
+    always in stock for long range, outside the random weapon line.
   -->
   <TraderKindDef>
     <defName>PMC_Quartermaster</defName>
@@ -44,19 +47,31 @@
         <thingDef>Cloth</thingDef>
         <countRange>200~500</countRange>
       </li>
+      <li Class="StockGenerator_SingleDef">
+        <thingDef>GoJuice</thingDef>
+        <countRange>8~16</countRange>
+      </li>
+      <li Class="PMC.StockGenerator_CompanyDyed">
+        <thingDef>Apparel_Parka</thingDef>
+        <countRange>2~4</countRange>
+      </li>
+      <li Class="StockGenerator_SingleDef">
+        <thingDef>Gun_SniperRifle</thingDef>
+        <countRange>1~2</countRange>
+      </li>
       <li Class="PMC.StockGenerator_TechBand">
         <tradeTag>WeaponRanged</tradeTag>
         <minTechLevel>Industrial</minTechLevel>
-        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
-        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <maxTechLevelGenerate>Industrial</maxTechLevelGenerate>
+        <maxTechLevelBuy>Industrial</maxTechLevelBuy>
         <thingDefCountRange>9~13</thingDefCountRange>
         <countRange>1~2</countRange>
       </li>
       <li Class="PMC.StockGenerator_TechBand">
         <categoryDef>WeaponsMelee</categoryDef>
         <minTechLevel>Industrial</minTechLevel>
-        <maxTechLevelGenerate>Spacer</maxTechLevelGenerate>
-        <maxTechLevelBuy>Spacer</maxTechLevelBuy>
+        <maxTechLevelGenerate>Industrial</maxTechLevelGenerate>
+        <maxTechLevelBuy>Industrial</maxTechLevelBuy>
         <thingDefCountRange>2~4</thingDefCountRange>
         <countRange>1~1</countRange>
       </li>

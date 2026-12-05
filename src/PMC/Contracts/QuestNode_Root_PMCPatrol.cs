@@ -9,7 +9,7 @@ namespace PMC
     /// <summary>
     /// Patrol: sweep a chain of waypoints near the base (within ContractTuning.maxFromBase) within a time limit. Each waypoint may hold a threat (vanilla quest-threat
     /// site parts: ambushes, manhunters, outposts, mechanoids) or nothing; at least one does. A waypoint counts as
-    /// swept once nothing hostile is left on its map. An empty one is a PatrolCheckpoint, swept on the world map as soon
+    /// swept once nothing hostile is left on its map (SitePartWorker_PMCPatrolWaypoint). An empty one is a PatrolCheckpoint, swept on the world map as soon
     /// as a caravan reaches it, with no map generated.
     /// Members present at any sweep share the pay. Running out of time fails the contract.
     /// Slate in: asker, points; map (optional).
@@ -63,7 +63,7 @@ namespace PMC
                     if (worse)
                         ContractGen.AddBadIntelLetter(quest, "PMC_BadIntelPatrol", name + ".MapGenerated", new object[] { site });
                     waypoint = site;
-                    sweptSignal = name + ".AllEnemiesDefeated";
+                    sweptSignal = name + "." + SitePartWorker_PMCPatrolWaypoint.SweptSignal;
                 }
                 else
                 {
@@ -74,12 +74,14 @@ namespace PMC
                 }
                 slate.Set(name, waypoint);
                 quest.SpawnWorldObject(waypoint);
-                // All waypoints vanish together when the time runs out; the first one also fails the contract.
-                quest.WorldObjectTimeout(waypoint, patrolTicks, outSignalsCompleted: i == 0 ? new List<string> { late } : null, isQuestTimeout: i == 0);
+                // All waypoints vanish together when the time runs out.
+                quest.WorldObjectTimeout(waypoint, patrolTicks);
                 swept.Add(QuestGenUtility.HardcodedSignalWithQuestID(sweptSignal));
                 previous = tile;
             }
 
+            // The contract fails on its own timer, not a waypoint's: a timeout on a world object that is already gone never fires.
+            quest.Delay(patrolTicks, null, outSignalComplete: late, isQuestTimeout: true);
             string done = QuestGenUtility.HardcodedSignalWithQuestID("patrolDone");
             quest.SignalPassAll(null, swept, done);
             ContractGen.AddPayout(quest, null, done, ContractGen.PerformancePool(tuning), recordSignals: swept);

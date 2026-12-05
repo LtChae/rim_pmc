@@ -18,7 +18,7 @@ namespace PMC
         public static void Postfix(IEnumerable<SitePartDef> parts, ref Faction faction, bool disallowNonHostileFactions,
             Predicate<Faction> extraFactionValidator, ref bool __result)
         {
-            Faction rival = ContractTarget.Rival;
+            Faction rival = ContractTarget.Target;
             if (rival == null || !__result || faction == null || faction == rival)
                 return;
             if (SiteMakerHelper.FactionCanOwn(parts, rival, disallowNonHostileFactions, extraFactionValidator))

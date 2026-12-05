@@ -5,10 +5,10 @@ using Verse;
 
 namespace PMC
 {
-    /// <summary>The Unit main tab: Plans, Roster and Supply sub-tabs (TabRecords, as Research has).</summary>
+    /// <summary>The Unit main tab: Plans, Roster, Supply and Campaign sub-tabs (TabRecords, as Research has).</summary>
     public class MainTabWindow_Unit : MainTabWindow
     {
-        public enum Page { Plans, Roster, Supply }
+        public enum Page { Plans, Roster, Supply, Campaign }
 
         /// <summary>The open sub-tab, kept while the game runs.</summary>
         public static Page CurrentPage = Page.Plans;
@@ -16,6 +16,7 @@ namespace PMC
         private readonly UnitTab_Plans plansTab = new UnitTab_Plans();
         private readonly UnitTab_Roster rosterTab = new UnitTab_Roster();
         private readonly UnitTab_Supply supplyTab = new UnitTab_Supply();
+        private readonly UnitTab_Campaign campaignTab = new UnitTab_Campaign();
         private List<TabRecord> tabs;
 
         public override Vector2 RequestedTabSize => new Vector2(1010f, 640f);
@@ -28,7 +29,8 @@ namespace PMC
             {
                 Tab(Page.Plans, "PMC_UnitTabPlans"),
                 Tab(Page.Roster, "PMC_UnitTabRoster"),
-                Tab(Page.Supply, "PMC_UnitTabSupply")
+                Tab(Page.Supply, "PMC_UnitTabSupply"),
+                Tab(Page.Campaign, "PMC_UnitTabCampaign")
             };
         }
 
@@ -54,6 +56,9 @@ namespace PMC
                     break;
                 case Page.Supply:
                     supplyTab.Draw(body);
+                    break;
+                case Page.Campaign:
+                    campaignTab.Draw(body);
                     break;
             }
         }

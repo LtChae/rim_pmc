@@ -72,6 +72,36 @@ namespace PMC
             }
         }
 
+        /// <summary>
+        /// Saves from when the Empire was every company's permanent enemy: companies become neutral to it, and a signed
+        /// colony drops the hostility it inherited. Runs once per save, so a later falling-out with the Empire stands.
+        /// </summary>
+        public static void RepairEmpireRelations()
+        {
+            Faction empire = Faction.OfEmpire;
+            if (empire == null)
+                return;
+            foreach (Faction company in PMCFaction.All)
+                SetNeutral(company, empire);
+            if (ServiceContract.Signed)
+                SetNeutral(Faction.OfPlayer, empire);
+            Find.GoodwillSituationManager?.RecalculateAll(canSendHostilityChangedLetter: false);
+        }
+
+        /// <summary>Ends a hostility in both directions, at goodwill 0. Does nothing if the two aren't hostile.</summary>
+        private static void SetNeutral(Faction a, Faction b)
+        {
+            FactionRelation there = a.RelationWith(b, allowNull: true);
+            FactionRelation back = b.RelationWith(a, allowNull: true);
+            if (there == null || back == null || there.kind != FactionRelationKind.Hostile)
+                return;
+            there.baseGoodwill = back.baseGoodwill = 0;
+            there.kind = back.kind = FactionRelationKind.Neutral;
+            a.Notify_RelationKindChanged(b, FactionRelationKind.Hostile, false, null, GlobalTargetInfo.Invalid, out _);
+            b.Notify_RelationKindChanged(a, FactionRelationKind.Hostile, false, null, GlobalTargetInfo.Invalid, out _);
+            PMCMod.Debug($"{a.Name} and {b.Name} are now neutral");
+        }
+
         /// <summary>The paragraph telling the player who their new enemies are.</summary>
         public static string EnemiesText(Faction employer, List<Faction> enemies)
         {

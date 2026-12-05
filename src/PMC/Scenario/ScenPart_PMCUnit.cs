@@ -8,7 +8,7 @@ namespace PMC
     /// <summary>
     /// Starts the colony as a PMC unit under contract with a random company on the planet: the most sociable
     /// colonist is commissioned, everyone else enlists, the starting kit (worn, carried and loose) counts as issued,
-    /// and the unit colors and a supply beacon are set up near the landing site.
+    /// and the unit colors are set up near the landing site.
     /// </summary>
     public class ScenPart_PMCUnit : ScenPart
     {

@@ -663,6 +663,8 @@ namespace PMC
 
         public static float FobWarningDaysOffset() => Sum(e => e.fobWarningDaysOffset);
 
+        public static float IntelDropFactor() => Product(e => e.intelDropFactor);
+
         public static float RecruitIntervalFactor() => Product(e => e.recruitIntervalFactor);
 
         public static int RecruitMaxSkillOffset() => Mathf.RoundToInt(Sum(e => e.recruitMaxSkillOffset));

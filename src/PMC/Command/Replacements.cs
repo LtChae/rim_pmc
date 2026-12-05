@@ -26,7 +26,7 @@ namespace PMC
             return quest;
         }
 
-        /// <summary>The officer HQ sends to found a newly signed unit, with the unit colors and a supply beacon.</summary>
+        /// <summary>The officer HQ sends to found a newly signed unit, with the unit colors.</summary>
         public static Quest SendFoundingOfficer(Map map)
         {
             return Generate(PMC_DefOf.PMC_FoundingOfficer, PMC_DefOf.PMC_Officer, 1, PMC_DefOf.PMC_SecondLieutenant, -1, map);

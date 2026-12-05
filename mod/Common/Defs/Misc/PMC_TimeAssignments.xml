@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
 
-  <!-- Drill hours: members drill until full; everyone else works. No recreation, bed only when exhausted. -->
+  <!-- Drill hours: members drill for the whole block, even when full (skills still train); everyone else works. No recreation, bed only when exhausted. -->
   <TimeAssignmentDef>
     <defName>PMC_Drill</defName>
     <label>drill</label>

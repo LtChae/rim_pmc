@@ -23,6 +23,10 @@ namespace PMC
         public int waitTicks;
         public int pawnsPerShuttle = 8;
         public int maxShuttles = 4;
+        /// <summary>The waiting job each shuttle runs (null: the redeployment's). Rotating Out uses its own.</summary>
+        public ShipJobDef waitJob;
+        public string letterLabelKey = "PMC_RedeployShuttlesLabel";
+        public string letterTextKey = "PMC_RedeployShuttlesText";
         private List<TransportShip> ships = new List<TransportShip>();
 
         public IReadOnlyList<TransportShip> Ships => ships;
@@ -41,7 +45,8 @@ namespace PMC
         public void Send()
         {
             Map map = mapParent?.Map;
-            if (map == null || area == null || !area.Spawned)
+            // Redeployment shuttles fly to the area; others (Rotating Out) need no destination.
+            if (map == null || waitJob == null && (area == null || !area.Spawned))
             {
                 Messages.Message("PMC_RedeployShuttlesNoBase".Translate(), MessageTypeDefOf.NegativeEvent);
                 return;
@@ -59,14 +64,14 @@ namespace PMC
                 QuestUtility.AddQuestTag(ref shuttle.questTags, "Quest" + quest.id + "." + ShuttleTag);
                 TransportShip ship = TransportShipMaker.MakeTransportShip(TransportShipDefOf.Ship_Shuttle, null, shuttle);
                 ship.ArriveAt(LandingCell(map, cells), mapParent);
-                var wait = (ShipJob_PMCRedeployWait)ShipJobMaker.MakeShipJob(PMC_DefOf.PMC_RedeployWait);
-                wait.destinationTile = area.Tile;
+                var wait = (ShipJob_PMCRedeployWait)ShipJobMaker.MakeShipJob(waitJob ?? PMC_DefOf.PMC_RedeployWait);
+                wait.destinationTile = area?.Tile ?? PlanetTile.Invalid;
                 wait.departTick = departTick;
                 wait.quest = quest;
                 ship.AddJob(wait);
                 ships.Add(ship);
             }
-            Find.LetterStack.ReceiveLetter("PMC_RedeployShuttlesLabel".Translate(), "PMC_RedeployShuttlesText".Translate(count.Named("COUNT"),
+            Find.LetterStack.ReceiveLetter(letterLabelKey.Translate(), letterTextKey.Translate(count.Named("COUNT"),
                 (waitTicks / (float)GenDate.TicksPerDay).ToString("0.#").Named("DAYS")), LetterDefOf.PositiveEvent, new LookTargets(ships.Select(s => s.shipThing)), PMCFaction.Faction, quest);
         }
 
@@ -91,6 +96,9 @@ namespace PMC
             Scribe_Values.Look(ref waitTicks, "waitTicks");
             Scribe_Values.Look(ref pawnsPerShuttle, "pawnsPerShuttle", 8);
             Scribe_Values.Look(ref maxShuttles, "maxShuttles", 4);
+            Scribe_Defs.Look(ref waitJob, "waitJob");
+            Scribe_Values.Look(ref letterLabelKey, "letterLabelKey", "PMC_RedeployShuttlesLabel");
+            Scribe_Values.Look(ref letterTextKey, "letterTextKey", "PMC_RedeployShuttlesText");
             Scribe_Collections.Look(ref ships, "ships", LookMode.Reference);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {

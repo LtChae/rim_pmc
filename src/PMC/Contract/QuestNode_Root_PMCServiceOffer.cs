@@ -6,7 +6,7 @@ namespace PMC
 {
     /// <summary>
     /// A company's one-off offer to an unsigned colony: accept and the colony signs on with the asker's company,
-    /// and HQ flies in a founding officer with the unit colors and a supply beacon. Ignoring it costs nothing; the
+    /// and HQ flies in a founding officer with the unit colors. Ignoring it costs nothing; the
     /// comms console still works later.
     /// Slate in: asker; map (optional).
     /// </summary>

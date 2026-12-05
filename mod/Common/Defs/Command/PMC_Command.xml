@@ -41,6 +41,7 @@
     <penaltyRefusedReplacement>10</penaltyRefusedReplacement>
     <penaltyVisitorLost>15</penaltyVisitorLost>
     <penaltyEscortLost>5</penaltyEscortLost>
+    <penaltyIgnoredMission>3</penaltyIgnoredMission>
     <penaltyColorsLost>10</penaltyColorsLost>
     <colorsReplacementDays>1~2</colorsReplacementDays>
 

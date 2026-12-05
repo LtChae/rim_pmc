@@ -170,6 +170,55 @@ namespace PMC
                 Messages.Message("no redeployment order could be generated (see log with verbose logging)", MessageTypeDefOf.RejectInput, false);
         }
 
+        // ---------------- campaigns ----------------
+
+        [DebugAction(Category, "Campaign: open now", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void CampaignOpen()
+        {
+            if (CampaignManager.Current?.DebugOpenNow() != true)
+                Messages.Message("no faction qualifies as a campaign target", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Campaign: +5 intel to pool", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void CampaignAddIntel() => CampaignManager.Current?.AddIntel(5);
+
+        [DebugAction(Category, "Campaign: spawn 5 intel", actionType = DebugActionType.ToolMap, allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void CampaignSpawnIntel()
+        {
+            Thing intel = ThingMaker.MakeThing(PMC_DefOf.PMC_Intel);
+            intel.stackCount = 5;
+            GenPlace.TryPlaceThing(intel, UI.MouseCell(), Find.CurrentMap, ThingPlaceMode.Near);
+        }
+
+        [DebugAction(Category, "Campaign: unlock next stage", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void CampaignUnlock()
+        {
+            CampaignManager manager = CampaignManager.Current;
+            if (manager == null || !manager.InCampaign)
+                return;
+            manager.AddIntel(System.Math.Max(0, manager.CurrentCost - manager.Pool));
+        }
+
+        [DebugAction(Category, "Campaign: win current stage", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void CampaignWinStage() => CampaignManager.Current?.DebugWinStage();
+
+        [DebugAction(Category, "Campaign: retarget", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void CampaignRetarget()
+        {
+            if (CampaignManager.Current?.Retarget() != true)
+                Messages.Message("no other faction qualifies", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Campaign: offer Rotating Out", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void CampaignOfferRotation()
+        {
+            if (CampaignManager.Current?.OfferRotation() == null)
+                Messages.Message("Rotating Out can't run right now", MessageTypeDefOf.RejectInput, false);
+        }
+
+        [DebugAction(Category, "Campaign: log state", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void CampaignLog() => Log.Message("[PMC] " + CampaignManager.Current);
+
         private static void OfferSpecific(QuestScriptDef script)
         {
             if (Contracts.Generate(script, sendLetter: true) == null)

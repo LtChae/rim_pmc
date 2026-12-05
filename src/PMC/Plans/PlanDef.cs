@@ -76,6 +76,9 @@ namespace PMC
 
         public float badIntelChanceFactor = 1f;
         public float fobWarningDaysOffset;
+
+        /// <summary>Scales the chance that an enemy fighter drops Intel (campaigns).</summary>
+        public float intelDropFactor = 1f;
         public float recruitIntervalFactor = 1f;
         public int recruitMaxSkillOffset;
 

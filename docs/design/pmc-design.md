@@ -134,7 +134,7 @@ Use the existing `RoyalTitleDef` fields:
 
 ## Supply
 
-- **Entitlement, not shipments.** HQ computes an authorized stock from unit headcount: nutrient bases for the cooks, about two days of field rations, uniforms, basic weapons and armor. On a schedule, it drop-pods **only the shortfall**. This prevents flooding. Drops come down at a powered orbital trade beacon, else a powered ship landing beacon (Royalty), else the unit colors. There is no company beacon.
+- **Entitlement, not shipments.** HQ computes an authorized stock from unit headcount: nutrient bases for the cooks, about two days of field rations, uniforms, basic weapons and armor. On a schedule, it drop-pods **only the shortfall**. This prevents flooding. Members away from the drop maps (caravans, deployments, other maps) are supplied by the first drop map, and the issued kit they carry counts as on hand there, so their gear isn't sent again. Drops come down at a powered orbital trade beacon, else a powered ship landing beacon (Royalty), else the unit colors. There is no company beacon.
 - **Equipment accountability.** Dropping only the shortfall doesn't stop the unit selling supplies, because every sale creates a new shortfall. All issued items are ordinary defs carrying an "issued" marker (comp). Any issued item that leaves the unit other than through normal use is charged against standing: sold, gifted, or abandoned on another map. Eating, wear-out and destruction in combat count as normal use. Exact rules to tune. No trader buys issued items, the Quartermaster included (a postfix on `TradeUtility.PlayerSellableNow`), so the unit can't simply sell each drop back.
 - **Rations** are the unit's fallback food: the scenario starts with 60 (a new unit has no stove), the emergency supplies permit drops them, and the Quartermaster sells them for scrip. The entitlement keeps about two days' worth per member on hand (3.5 each: two days at 1.6 nutrition is 3.6 rations). Against the packaged survival meal they are lighter (0.2 kg), cheaper (12 silver) and nearly weatherproof (deterioration 0.1), and suit anyone (no meat or vegetarian variants). The price is an escalating mood debuff: each ration moves one memory a stage worse, from −1 "ate a ration" to −8 "living on rations", and each day without one eases it a stage. Living on rations (about two a day) bottoms out in four days. That gives a unit a morale reason to farm without being forced to. Colonists choose real meals first. Vanilla food choice (`FoodUtility.FoodOptimality`) only scores the first fatigue stage, so the ration carries `optimalityOffsetHumanlikes` −60. Any reachable cooked meal, including one made from nutrient bases, beats a ration.
 - **Nutrient bases** (protein base, vegetable base) let unit cooks make ordinary vanilla meals. They are raw food at vanilla's 0.05 nutrition a unit, so the cooking recipes, hoppers and food policies take them as-is: protein base is an animal product (fills the fine meal's protein slot, fine for vegetarians), vegetable base is plant food. Boxed, they start rotting at 60 days (refrigeration slows or stops that as usual) and deteriorate outdoors at 2 instead of 6. Eaten raw they give the usual "ate raw food". A cooked meal with any base in it gives one −2 "company stock in the meal" memory (below Ideology's −3 for despised fungus). Nutrient paste doesn't, via a small postfix on `FoodUtility.ThoughtsFromIngesting`. The entitlement issues 45 of each per member every 5 days (about 10 cooked meals each), and with the ration reserve it is the only food HQ sends on schedule.
@@ -289,7 +289,7 @@ With no officer on duty, the **acting commander** gives the unit 1 plan slot. Th
 
 A main tab, like Research, named **Unit**. It's a `MainButtonDef` with our `MainTabWindow`, and a button worker that hides it until the colony has signed a service contract (`ServiceContract.Signed`). The button shows draft progress as a fill bar, as the Research button does (`MainButtonWorker.ButtonBarPercent`). No default hotkey.
 
-The window has three sub-tabs (`TabRecord`, as Research does for its Main and Anomaly tabs).
+The window has four sub-tabs (`TabRecord`, as Research does for its Main and Anomaly tabs): Plans, Roster, Supply and, from phase 9, Campaign.
 
 ### Plans sub-tab
 
@@ -363,9 +363,42 @@ The window has three sub-tabs (`TabRecord`, as Research does for its Main and An
 - The understrength rule shows when it applies: "N soldiers beyond capacity not covered".
 - A one-line Quartermaster status (in orbit, or away until day X) sits at the bottom. It's cheap and belongs with logistics.
 
+### Campaign sub-tab
+
+```
+ Operation Iron Ledger   vs  ■ Grauwolf Security (rival company)          Campaigns won  ■ ■ □   (3 to rotate out)
+
+   ┌────────┐       ┌────────┐       ┌────────┐       ┌────────┐       ┌──────────┐
+   │ ✓      │       │ ✓      │       │        │       │        │       │  ASSAULT │
+   │ Recon  │━━━━━━━│ Depot  │━━━━░░░│  HVT   │·······│ Convoy │·······│  THE FOB │
+   │ day 12 │       │ day 25 │ 5 / 8 │ 8 intel│       │10 intel│       │ 14 intel │
+   └────────┘       └────────┘       └────────┘       └────────┘       └──────────┘
+
+ Next: High-value target     5 / 8 intel  (3 more)
+ Unanalyzed intel on your maps: 4 (Home 4). Enough to unlock once analyzed.
+ Intel from: Grauwolf fighters (15%, officers always), company contracts (+1–2, +2–4 against Grauwolf)
+
+ Mission: offered, "Snatch Major Voss" (expires in 2.1 days)   [Open quest]
+
+ History
+   Operation Red Harrow   vs  Kessler Tribe        won day 140   (assault: 6 members)
+```
+
+- **Boxes:** one per stage, joined by lines.
+  - A **won** stage is filled in the target's color, with a check and the day it was won.
+  - The **current** stage is outlined, and reads "offered", "under way" or its cost.
+  - A **locked** stage is a faint outline with its intel cost.
+  - The **assault box** is larger. Hovering any box shows the mission's description and where it takes place.
+- **Intel needed:** the line leading into the next locked stage is its progress bar. It fills with pool ÷ cost, and the number sits under it ("5 / 8"). The line before a won stage is solid, and lines further ahead are dotted. So the player reads the whole campaign as a line that fills up, and sees how far the next mission is without doing any arithmetic.
+- **Unanalyzed intel** counts stacks on home maps and caravans, so the player knows when the next unlock is only an Analyze order away.
+- **Campaigns won:** three pips toward Rotating Out. After the third, the line reads "Rotating Out offered" (or "available again in N days").
+- **Between campaigns:** "Redeploying. The next campaign opens after the move" while an order is open, then "Standing down. Next campaign in 2 days." The intel pool shows on its own.
+- **No campaign yet:** "HQ will open a campaign about N days after signing."
+
 ## Drill (soldiers)
 
-- One **Drill need** per soldier. It has a player-set **target** level, and the drain rate rises with the current level in bands.
+- One **Drill need** per soldier. It has a player-set **target** level (25% for new members, enough to hold "drilled"), and the drain rate rises with the current level in bands.
+- **Mental break threshold** falls by 4, 8 and 12 points at "drilled", "sharp" and "razor-sharp" (vanilla Steadfast is 9, Iron-willed 18).
 - This is modeled on psyfocus, where the bands are 0–25%, 25–50% and 50–100%, drain is 3.5%, 5.5% and 7.5% per day, and the default target is 50% (`Pawn_PsychicEntropyTracker.cs:22,64,66`). We use our own numbers.
 - **Scheduled with a Drill timetable block**, like Royalty's Meditate block.
 - **Activities:**
@@ -384,7 +417,7 @@ The window has three sub-tabs (`TabRecord`, as Research does for its Main and An
 ## Officer capacity and replacements
 
 - **Capacity** is the sum of each officer's command points. Points come from rank, with a possible bonus from Social for officers.
-- **Sergeants and Sergeant Majors provide 1 command point**, and like officers they don't use a slot themselves. An NCO who is acting commander gives the acting points in place of their own.
+- **Corporals provide 1 command point, Sergeants and Sergeant Majors 2**, and like officers they don't use a slot themselves. An NCO who is acting commander gives the acting points in place of their own.
 - **Hard cap at enlistment.** The enlistment ritual can't start without a free slot.
 - **Overstretch** only happens when capacity drops (an officer dies, is captured or is demoted). After a grace period, "Command understrength" applies until fixed:
   - no supply coverage for the excess
@@ -400,16 +433,16 @@ The window has three sub-tabs (`TabRecord`, as Research does for its Main and An
 
 The PMC is the quest giver. HQ offers a contract from the pool (`PMC_Contracts.xml`) every 4–7 days, with the company leader as asker:
 - **Assault:** vanilla opportunity sites (bandit camps, outposts) work as they are once the PMC is the giver.
-- **Patrol:** new (`PMC_Patrol`). 2–3 waypoints, each 2–4 tiles from the previous one and none more than 6 from the base, must be swept within 14 days. Each waypoint may hold a vanilla quest threat (ambush, manhunters, outpost, sleeping mechanoids; the `ItemStashQuestThreat` tag) or nothing, and at least one holds a threat. A threat waypoint is a site, swept once nothing hostile is left on its map. An empty waypoint is a world object (`PMC_PatrolCheckpoint`) that looks the same, and the first caravan to reach it sweeps it on the world map without building a map. Running out of time fails the contract.
+- **Patrol:** new (`PMC_Patrol`). 2–3 waypoints, each 2–4 tiles from the previous one and none more than 6 from the base, must be swept within 14 days. Each waypoint may hold a vanilla quest threat (ambush, manhunters, outpost, sleeping mechanoids; the `ItemStashQuestThreat` tag) or nothing, and at least one holds a threat. A threat waypoint is a site, swept (`SitePartWorker_PMCPatrolWaypoint`) once a colonist is on its map, no ambush is still waiting (an ambush springs on its own an hour after arrival) and no awake enemy is left; dormant enemies count only where the patrol can see them. A threat waypoint left unswept stays on the world map for the patrol to come back to. An empty waypoint is a world object (`PMC_PatrolCheckpoint`) that looks the same, and the first caravan to reach it sweeps it on the world map without building a map. Running out of time fails the contract (the quest's own timer, not a waypoint's).
 - **Hold Position:** new (`PMC_HoldPosition`). A contested position appears 2–6 tiles from the contract's base, owned by a hostile faction. A detachment must reach it within 6 days and hold it for 1.5–2.5 days after arriving. The enemy raids it every 10–16 hours, starting 2–4 hours after arrival. The site map has a ring of sandbags at the center. Leaving early or never arriving fails the contract.
-- **Defend the FOB:** new (`PMC_DefendFOB`). HQ warns of an attack on the home base. After 1–2.5 days, 1–3 waves from a hostile faction arrive a few hours apart. Defeating every wave wins. Losing the base fails the contract.
+- **Defend the FOB:** new (`PMC_DefendFOB`). HQ warns of an attack on the home base. After 1–2.5 days, 1–3 waves from a hostile faction arrive a few hours apart. Defeating every wave wins. A wave that arrives in several groups is defeated only when every group is gone (`QuestPart_PMCWaveDefeated`). Losing the base fails the contract.
 - **Deployment:** new (`PMC_Deployment`), replacing vanilla PawnLend in the pool. HQ asks for 25–50% of the healthy adult members on the base (at least 1, never all) for 5–12 days. A company shuttle waits up to a day, and only members may board it. The detachment comes back by drop pod. The shuttle being destroyed or leaving without them fails the contract. If the whole detachment dies, the contract ends with no pay and no penalty.
 - **Rewards:** Performance, replacement troops, company scrip (see [Scrip and the Quartermaster](#scrip-and-the-quartermaster)).
 
 Our own contracts pay the same way:
 - **Performance pool.** The pool is vanilla's favor for the quest's reward value times a factor (1 for the FOB and Deployment, 1.25 for Patrol, 1.5 for Hold Position), clamped to 2–20. Deployment's reward value is 90 per member-day. An early FOB pays about 4 and a 2-member, 11-day deployment about 10, so a contract is worth roughly one enlisted promotion. On success, it's split evenly (rounded up, at least 1 each) among the members who took part: those on the home base (FOB), at the position (Hold Position), on any waypoint when it was swept, or in the caravan that swept an empty one (Patrol), or deployed (Deployment). Followers get nothing. The pool is listed in every reward option.
 - **Reward choice.** The player also picks scrip or goodwill (standing). Scrip replaces vanilla's item reward. Goodwill is only offered while standing is 92 or less. Favor is never offered as a reward to a single accepter.
-- **Failure** after acceptance costs standing (6 for Deployment, 8 for the FOB and Patrol, 10 for Hold Position). Ignoring an offer costs nothing.
+- **Failure** after acceptance costs standing (6 for Deployment, 8 for the FOB and Patrol, 10 for Hold Position). Letting a contract or campaign mission offer lapse costs 3 (`penaltyIgnoredMission`). A contract that HQ withdraws costs nothing.
 
 Tuning lives in a `ContractTuning` mod extension on each quest script.
 
@@ -422,12 +455,116 @@ A planet holds several companies: 2 by default on the world-creation page, at mo
 - **Every company is hostile to every other**, from the moment it's generated.
 - **Colors.** Each company takes a palette color no other company uses: drab green, desert khaki, urban gray, faded blue and faded red (`CompanyColorsExtension` on the def). The color is the faction's color (world map, faction icons, permit menus). Company personnel wear it, so rival troops can be told apart in a fight. Issued uniforms take the employer's color.
 - **Inherited enemies.** On signing, every faction hostile to the employer becomes hostile to the colony. Rival companies drop to −100. Other factions drop to −75 or stay lower if they already were.
+- **The Empire** starts neutral to every company (a patch lists `PMC_Company` in its `permanentEnemyToEveryoneExcept`), so signing doesn't make it an enemy.
 - **Locked rivals.** While under contract, the colony's goodwill with a rival company is capped at −100 (goodwill situation "rival of your employer"), so gifts and quests can't buy peace. The sweep also repairs the hostility. Other inherited enemies follow vanilla diplomacy after signing.
 - **Before signing**, every company is neutral to the colony and pays no Performance. Any company's comms console entry offers the contract, and the terms name the enemies the colony would take on. HQ's offer comes from a random company the colony could sign with.
 
+## Campaigns
+
+*Designed and built 2026-10-26 (phase 9). Art is placeholder (vanilla textures) until our own is drawn. Campaigns give a unit its long arc. Contracts are the day-to-day work, and a campaign is the war they belong to. Three won campaigns earn the unit its way off the planet.*
+
+A **campaign** is HQ's offensive against one enemy faction. The unit gathers **Intel**, spends it to unlock **campaign missions** one stage at a time, and ends the campaign by storming the enemy's forward operating base. That last mission is Defend the FOB turned around.
+
+### The target
+
+- **A rival company if there is one.** While any rival company is on the planet (not defeated), the campaign targets one of them, chosen at random and weighted toward the closest settlement.
+- **Otherwise a hostile faction:** one that is hostile to the employer and the colony, not hidden, humanlike, and has at least one settlement. Mechanoids, insects and Anomaly entities never qualify, since they keep no paperwork to capture.
+- The target is fixed for the whole campaign. While a campaign is on, `ContractTarget` prefers the campaign target over other rivals, so 75% of contracts (`rivalTargetChance`) fight it. That way the regular contract flow feeds the campaign too.
+- **Retargeting.** If the target is defeated or stops being hostile mid-campaign (peace with a tribe, a mod event), HQ moves the campaign to a new target. The campaign keeps its stage. Any open mission ends with no penalty, and its intel is refunded. A letter explains the change.
+- If no faction qualifies, the campaign waits and HQ checks again every day.
+
+### Intel
+
+`PMC_Intel` is a new item: captured orders, maps and radio logs. It stacks to 25, is light, and can't be traded (no trader buys or sells it, so it never becomes wealth or silver).
+
+**Only in a PMC game.** No drop tables change. Intel isn't added to any pawn kind, faction or loot def. Drops come from one runtime roll in a Harmony hook, which does nothing unless the colony is signed (`ServiceContract.Signed`) and a campaign target exists. A game without a PMC unit, or one that hasn't signed yet, sees no Intel anywhere. Contract rewards add Intel only to quests from the employer.
+
+**Sources:**
+
+| Source | Intel |
+|---|---|
+| Fighter of the campaign target or of any rival company, killed or downed | 15% chance of 1 |
+| An NCO or officer of a rival company, a pawn holding a royal title, or a faction leader | 1 always (3 for a faction leader) |
+| Company contract reward, any target | +1–2, on top of the chosen reward (not an option) |
+| Company contract reward against the campaign target | +2–4 instead |
+| High-value target captured (see missions) | +3 |
+
+- Drops spawn next to the pawn where it falls, so the player sees them. Each pawn rolls once, and it doesn't matter whether the pawn dies or is downed first.
+- The **Intelligence estimate** plan also raises the drop chance: ×1.25, ×1.5 or ×2 by tier. That gives it a campaign role next to bad intel and FOB warnings.
+
+**Using it.** Intel counts only once an **officer** analyzes it. Analyze intel is a right-click order on the item, offered only to officers. The acting commander, soldiers and followers can't do it. The officer carries the whole stack to a seat or table and works 15 minutes per item. The stack is used up, and its count goes into the campaign's **intel pool**. This gives officers a second job besides staff work. A unit without an officer can't move its campaign forward: the intel waits until the guaranteed replacement officer arrives. A "Unanalyzed intel" alert lists home-map stacks while the next stage still needs intel. Intel analyzed between campaigns waits in the pool for the next one.
+
+### Stages
+
+A campaign is a track of **three to five stages**. Each stage has an **intel cost**. When the pool reaches the next stage's cost, that cost is spent, the stage **unlocks**, and HQ offers its mission. Intel beyond the cost carries over to the next stage.
+
+| Stage | Mission | Intel cost |
+|---|---|---|
+| 1 | Reconnaissance (always first) | 4 |
+| 2 | Drawn from the operations pool | 6 |
+| 3 | Drawn from the operations pool | 8 |
+| 4 | Drawn from the operations pool | 10 |
+| last | Assault the FOB (always last) | 14 |
+
+One to three middle missions are drawn without repeats when the campaign opens, never the same set as the previous campaign's, so the whole track is known from the start and the player can plan for it. A shorter track skips the later middle costs: with one middle stage it costs 4, 6, 14.
+
+- **Offer:** the mission comes as a quest from the company leader, open for 4 days. If it lapses, HQ re-offers it after 3 days without spending more intel.
+- **Success** completes the stage and moves to the next.
+- **Failure after acceptance** costs standing (10, or 15 for the assault). The stage locks again with **half its intel refunded**, rounded down.
+- Campaign missions aren't part of the contract pool and don't take a contract slot. They're company contracts in every other way: scrip or goodwill reward, a Performance pool split among the members who took part, bad intel (where an enemy force is involved) and Operation Order plans all apply.
+
+### Missions
+
+| Mission | Where | Win | Notes |
+|---|---|---|---|
+| **Reconnaissance** | An observation post 4–8 tiles away, in the direction of the enemy FOB | Have a detachment on the site for 1 day | One enemy patrol (a raid) arrives at a random time. Success marks the **enemy FOB** on the world map (`PMC_EnemyFOB`). Until stage 5 it can't be entered, and its inspect string reads "Assault not yet authorized". Built like Hold Position |
+| **Depot strike** | A target-owned outpost site 3–8 tiles away | Destroy every marked supply cache (3–5 `PMC_EnemySupplyCache`) | Whatever is lost there is the unit's to keep (not issued) |
+| **High-value target** | A target-owned outpost hosting a visiting enemy officer | Kill or capture the officer before they leave (3–5 days) | Capture pays the pool ×1.5 and +3 intel when the officer reaches a home map as a prisoner |
+| **Convoy ambush** | A tile 2–5 from the base on the convoy's route | Defeat the escort | The site expires after 2 days. Pack animals carry the enemy's loot |
+| **Counterattack** | The home base | Defeat every wave | Defend the FOB against the target, with 2–3 waves and points ×1.3. The briefing says the enemy has found out what the unit is doing |
+
+### Assault the FOB
+
+The finale is Defend the FOB from the other side.
+
+- **The site.** `PMC_EnemyFOB` sits where Reconnaissance marked it, 5–10 tiles from the base. Its map is a walled outpost (`GenStep_Outpost`, a larger variant) with sandbag lines, turrets where the target's tech allows them, and a **command post** at the center. A rival company's command post is its **unit colors**, glowing in its own palette color, which mirrors the player's own base.
+- **Garrison:** threat points ×2 (at least 1.5× the unit's own Defend the FOB points), defending in place. Bad intel applies as usual.
+- **Reinforcements:** 2–4 hours after the unit arrives, the FOB radios for help. 1–3 waves of the target then come in from the map edge, 4–8 hours apart. These are the waves from Defend the FOB, now hitting the unit from behind.
+- **Win:** the command post is destroyed and every hostile on the map is defeated, reinforcements included.
+- **Fail:** missing the 10-day deadline to reach the site, or the detachment leaving the map before it wins. The FOB stays put, and a later attempt faces a garrison 10% stronger.
+- **Pay** (all placeholders):
+  - **Assault pool:** vanilla's favor for the reward value ×4, clamped to 30–80, split among the members on the FOB map at the win.
+  - **Campaign bonus:** a flat 5 Performance to every unit member on the roster, wherever they are, because the whole unit won the campaign.
+  - **Standing +10**, and the usual scrip or goodwill choice.
+- **The war doesn't end.** Winning destroys the FOB site and nothing else: the target keeps its settlements and goes on raiding. No faction is ever defeated by a campaign. The next campaign prefers a different rival company if there are several. With only one rival (the default), the next campaign fights the same company again under a new operation name. All the unit can hope for is to fight well and long enough to be rotated off the planet.
+
+### Between campaigns
+
+- The first campaign opens 10–15 days after signing. A letter names the operation, the target and the track (three to five stages). Operation names come from a rule pack, such as "Operation Iron Ledger" or "Operation Quiet Harrow".
+- **A win means a redeployment.** With the FOB taken, HQ moves the unit to a new sector. Winning issues a [redeployment order](#redeployment) at once, with the usual area, transport choice, deadline and pay. If the unit has fewer than 3 members, as the regular order requires, no order comes.
+- On a win that offers Rotating Out (the third and every later one), the redeployment order waits. It is issued only if Rotating Out is declined, lapses or fails.
+- **Stand-down:** a short breather. The next campaign opens 2–3 days after the redeployment is resolved (met, missed or refused), or 2–3 days after the win if no order came. The move itself is the real break between campaigns, so the stand-down only gives the unit time to set up at the new base. Its target is weighted toward settlements close to the new base. Intel still drops and can be analyzed meanwhile, and it goes into the next campaign's pool.
+- Campaigns don't expire. A unit can spend a long time on one, and nothing pushes it except Performance.
+
+**Pacing target:** one campaign in roughly one in-game year (60 days). At a contract every 4–7 days, contract rewards bring about 0.5 intel a day. Kills during target raids and the missions themselves bring about as much again, so the 42-intel track takes 40–50 days, plus the missions. Three campaigns, plus two redeployments between them (20–30 days each, with short stand-downs), come to about 3.5–4 years, in line with the DLC endings. Tune drop chances first.
+
+### Rotating Out
+
+After the **third** won campaign, HQ offers **Rotating Out**: the unit's tour is over, and the company will lift it off the planet. It's an ending, like Royal Ascent or the ship launch, and the player may decline it and keep playing.
+
+- **Offer:** a quest open for 10 days. If it's ignored or fails, HQ offers it again after each later campaign win, or 30 days on, whichever comes first.
+- **Accepting:** in 3–5 days HQ sends the rotation transport: company shuttles at the unit colors, one per 8 colonists plus one, built on the redeployment shuttles. They wait 2 days.
+- **The parting shot.** Word of the pullout gets out. While the shuttles wait, the most recent campaign target (or else a hostile faction) attacks the base in 2 waves at threat points ×1.5. That mirrors the attacks in Royal Ascent.
+- **Departure:** "Lift off" (or the shuttles' timer) sends them away. Anyone aboard leaves the planet: members, followers, prisoners, animals. `QuestNode_EndGame` then rolls the credits, with intro and ending texts of our own, listing the pawns who rotated out.
+- **Fail:** the shuttles are destroyed, or they leave with no member aboard. There's no standing penalty, and HQ offers again later.
+
+### Saved state
+
+`CampaignManager` (an `IExposable` owned by `PMCGameComponent`, like `Redeployment`) holds the current campaign (target faction, operation name, the five stage mission types, current stage, intel pool, open mission quest, the enemy FOB world object, the garrison factor after failed assaults). It also holds the count of campaigns won with a short history (operation, target, day won) and the Rotating Out offer timer. Analyzed intel lives only in the pool.
+
 ## Redeployment
 
-- **Trigger:** HQ issues a redeployment order on its own schedule (first after about 45 days, then every 60–100 days, with at least 3 members), not from the contract pool. The order names an area 10–30 tiles away over passable ground, marked on the world map. The marker doesn't block settling or landing.
+- **Trigger:** HQ issues a redeployment order only when a campaign is won (see [Between campaigns](#between-campaigns)), and only with at least 3 members. It is not drawn from the contract pool and has no schedule of its own (an earlier timed schedule was dropped in playtest round 4; an order it already issued in a save still plays out). The order names an area 10–30 tiles away over passable ground, marked on the world map. The marker doesn't block settling or landing.
 - **Refusing** (letting the offer lapse) costs 15 standing. Missing the deadline after accepting costs 20.
 - **The order is met** when at least 75% of the unit's living members are on a player home within 3 tiles of the marker, within 20–30 days of accepting. Any home counts: a settled caravan, a landed gravship, a modded transport. That is why HQ doesn't need the gravship API.
 - **Transport is the unit's choice.** After accepting, a letter asks:
@@ -442,7 +579,7 @@ A planet holds several companies: 2 by default on the world-creation page, at mo
 - **Pay in scrip.** While signed, every quest from the employer pays scrip in place of reward items. That covers our contracts and the vanilla quests the employer gives. Each option's items become scrip of the same market value: one `PMC_Scrip` is worth 1 silver, and it stacks to 2,000 (large payouts arrive as several stacks). Troop, goodwill and Performance rewards stay as they are. The swap is a postfix on `QuestGen_Rewards.TryGenerateNonRepeatingRewards`. It runs after vanilla's repeat checks and before the reward text and drop pods are made, so a second scrip-only option counts as a repeat and is dropped.
 - **Only the employer takes scrip.** While signed, the employer's traders use scrip as their currency instead of silver: the Quartermaster, the employer's caravans and its settlements. Silver drops out of those deals, and the trader's own silver turns into scrip when a trade opens, so it can pay. Every other trader won't take scrip, so it's worthless outside the company. That includes the employer before signing, rival companies and modded catch-all traders. Vanilla hard-codes silver in three places (`Tradeable.IsCurrency`, `TradeDeal.CurrencyTradeable`, `TradeDeal.AddAllTradeables`), plus `TraderKindDef.WillTrade`. Each is patched only for a scrip trader (`ScripTrade.Active`).
 - **The Quartermaster** (`PMC_Quartermaster`, `QuartermasterShip`) is a trade ship that stays in orbit over every home map while the colony is signed. It is where the unit buys rations. Like any trade ship, it's called from a comms console and needs an orbital trade beacon to trade. Both need Microelectronics, which the company start knows.
-  - **Stock:** industrial to spacer ranged and melee weapons, armor, and packed turrets, plus a scrip float to buy with (`StockGenerator_TechBand`). It also sells basic field stores: steel, components, medicine, chemfuel and cloth. Vanilla generators only cap the top tech level. A def without a tech level, such as a vanilla turret, takes the highest tech level of its research prerequisites.
+  - **Stock:** industrial ranged and melee weapons, industrial to spacer armor and packed turrets, plus a scrip float to buy with (`StockGenerator_TechBand`). It also sells basic field stores: steel, components, medicine, chemfuel and cloth, go-juice, and parkas dyed in the company color (`StockGenerator_CompanyDyed`; bought, not issued, so they can be resold and carry no standing charge). Sniper rifles are always in stock for long range. With CE, disposable rocket launchers (anti-armor) and the sniper rifle's ammo are always in stock too (`StockGenerator_CEAmmo`). With Biotech it sells one genepack holding every hussar gene, labelled "hussar genes" (`StockGenerator_XenotypeGenepacks`), and buys any genepack. Vanilla generators only cap the top tech level. A def without a tech level, such as a vanilla turret, takes the highest tech level of its research prerequisites.
   - **Buying:** it buys the same kinds of goods it sells, except issued gear.
   - **Restocks** every 15 days.
   - **With CE:** it also stocks ammo, by CE's ammo tags, and buys any ammo back.
@@ -489,6 +626,7 @@ A colony serves the company only once it has signed a **service contract**. Ever
 6. **Starts:** scenario polish and the mid-game contract flow. A basic scenario exists from phase 1 for testing.
 7. **Scrip:** company scrip as pay and as the employer's trade currency, and the Quartermaster ship.
 8. **Unit tab:** in sub-phases. 8a the staff-hour pool and readiness model replace per-officer backing and reviews (Planning speed stat, priority funding, shelving, reserve draft, acting commander slot, "Plan lapsed" alert, and the new plan types). 8b the main tab with the Plans sub-tab, which takes over plan selection from the table. 8c the Roster and Supply sub-tabs, which are read-only views of existing state (plus a supply forecast helper split out of `SupplyDrops.Deliver`).
+9. **Campaigns:** in sub-phases. 9a `CampaignManager`, target choice, the Intel item, drops and contract rewards, Analyze intel, and the Campaign sub-tab. 9b the stage missions: Reconnaissance (and the enemy FOB marker), Depot strike, High-value target, Convoy ambush and Counterattack. 9c Assault the FOB and the campaign payout. 9d Rotating Out. Add self-test checks for each.
 
 ## To verify before implementing
 
@@ -508,6 +646,10 @@ A colony serves the company only once it has signed a **service contract**. Ever
 - [x] Unit tab plumbing. Research is a `MainButtonDef` (`tabWindowClass` `MainTabWindow_Research`, worker `MainButtonWorker_ToggleResearchTab`). `MainButtonWorker` has virtual `Visible`, `Disabled` and `ButtonBarPercent`, and `MainButtonsRoot` skips any button whose worker isn't `Visible`, so overriding it hides the tab. Sub-tabs are `TabRecord`s drawn by `TabDrawer.DrawTabs` above the content rect (`TabDrawer.TabHeight`). Drag-reordering uses `ReorderableWidget.NewGroup` (on Repaint) plus `Reorderable` per row; the callback's `to` is the insertion index before removal (`Page_ConfigureStartingPawns`). The roster uses clickable names (`CameraJumper.TryJumpAndSelect`), not portraits.
 - [ ] **To do (requested 2026-10-22):** pawns incapable of Intellectual work can't be officers. Officers exist to do staff work (`PMC_StaffWork` carries the `Intellectual` work tag), so a pawn with that tag disabled would hold slots but produce no staff hours. Block it in `MembershipActions.CanBeCommissioned` (with its own reason string), and decide what happens to an officer who later loses the capability (trait, gene or injury), and to PMC arrivals delivered as officers (`Dispatch`, the founding officer, the scenario's most sociable pawn).
 - [ ] Morale's recreation hook. `Need_Joy.GainJoy(float amount, JoyKindDef joyKind)` is the single gain point (`BabyPlayUtility` and `JoyUtility` read `JoyGainFactor` from the source thing). Check that popular joy mods still call it.
+- [ ] Intel drops. Where to roll: a `Pawn.Kill` prefix (it captures the map and position before the corpse is made) plus downed handling, or `Pawn_HealthTracker.MakeDowned`. Each pawn must roll only once.
+- [ ] How the redeployment shuttles' departure can send `QuestNode_EndGame` its `SENTCOLONISTS` signal argument (see `QuestPart_EndGame`), and how vanilla handles colonists left behind after the credits.
+- [ ] `GenStep_Outpost` parameters (size, points) for the larger FOB map, and how to place our command post or a rival's colors at its center.
+- [ ] Whether the drop chance needs a cap per raid, so mass kills (a mortar barrage on a big raid) don't flood the pool.
 - [x] A Planning speed stat. `StatWorker` multiplies every `skillNeedFactors` entry (`StatWorker.cs:374`), so Intellectual and Social both feed `PMC_PlanningSpeed`. The table has its own `PMC_PlanningSpeedFactor`, built like `ResearchSpeedFactor` (outdoors, temperature and room cleanliness parts), applied the way `JobDriver_Research` applies the bench factor.
 
 ## Decision log
@@ -601,3 +743,14 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-10-23 | Lieutenants want a floored room of 12, not 16. Performance pools halved (factors 1 to 1.5, cap 20, Deployment 90 per member-day). Patrol waypoints are 2–4 tiles apart and within 6 of the base, and Hold Position is placed near the contract's own base. The Quartermaster sells steel, components, medicine, chemfuel and cloth. Rations carry optimality −60 so colonists eat real meals first |
 | 2026-10-23 | Playtest round 3. The company start brings 400 scrip (not silver) and knows Microelectronics, so the Quartermaster's console and beacon are buildable. The colors work only under open sky, like a long-range scanner (`PlaceWorker_NotUnderRoof`, `canBeUsedUnderRoof` false, `CompUnitColors.CanUseNow` gates drops, the board, ceremonies, drill and the glow). The entitlement now includes about two days of field rations per member (3.5). No trader buys issued gear. Members in the full issued uniform, in the uniform color, get +3 "in company uniform". Two supply plans: Extra Rations (1.5x nutrient bases) and Storm Unit (half the rifles become SMGs and shotguns). `PMC_Recruit` is a cheap (40 power) uniform-helmet-rifle soldier in company raids, so site detection raids at the 52.5-point floor have a strategy. Empty patrol waypoints resolve on the world map (`PMC_PatrolCheckpoint`). Quest delay texts (Hold Position relief, FOB attack) gained their missing `{0}`. The ration draws at 0.8 size, and company scrip has a category icon |
 | 2026-10-25 | Plans get tiers: Basic, Solid and Comprehensive, chosen by the player (draft ×1/×2/×3.5, upkeep ×1/×1.75/×3). Random-feeling quality is gone: officer skill only sets Planning speed, so better officers afford higher tiers and more officers still give more slots. Tier effects are exact numbers per tier (no lerp). Upgrades draft the cost difference while the plan stays in effect; downgrades are instant with no refund. Understrength raises plan upkeep ×1.33 instead of weakening effects. The acting commander drafts Basic only. Extra Rations folds into Logistics (Comprehensive). Intelligence and Personnel have flat costs (`unitSizeScaling` 0). Plan melee hit offsets were in the wrong unit (percent, not skill levels) and are now +1/+1.5/+2. Comprehensive extras: mental break resistance (combat plans), injury healing (Casualty Care), a mood thought (Morale) |
+| 2026-10-26 | Campaigns are the unit's meta-progression (phase 9, designed). Each targets a rival company if one exists, else a hostile humanlike faction with settlements. Intel (an untradeable item from target and rival fighters, plus every company contract) is analyzed by members into a pool. The pool unlocks a five-stage track: Reconnaissance, three drawn operations, then Assault the FOB (Defend the FOB turned around). Failing a stage refunds half its intel. Winning pays an assault pool, a flat bonus to every member and standing. The war is unending: no faction is ever defeated by a campaign, and the next one prefers a different rival if there is one. Intel drops are a runtime roll gated on a signed colony, with no drop-table changes. Only officers analyze Intel. Each win issues a redeployment order (held back while Rotating Out is on offer), and the next campaign opens 2–3 days after the move. Anyone aboard leaves on Rotating Out, and campaigns past the third run the same way, each win re-offering it. Three wins offer Rotating Out, an optional ending built on `QuestNode_EndGame` |
+| 2026-10-26 | Phase 9 built. Tuning lives in `PMC_Campaign` (a `CampaignDef`) and each mission's `ContractTuning`. Rival pawns carry no ranks, so "rival NCO or officer" means the pawn kinds marked with `IntelCarrierExtension` (`PMC_Veteran`, `PMC_Officer`, `PMC_Director`). Drops start at the first campaign's opening; between campaigns the last target's fighters still count. Missions are offered outside the contract pool through `Contracts.Generate` with the target forced, and outcomes are read from the quest's state, as redeployment does. A mission HQ withdraws (retargeting) ends with no outcome and refunds its full cost. The enemy FOB marker is removed while an assault is under way and comes back if it fails or lapses. Rotating Out reuses the redeployment shuttles with its own wait job; it ends once no rotation shuttle is left waiting |
+| 2026-10-26 | Playtest round 4. Patrol threat waypoints no longer use vanilla's AllEnemiesDefeated, which fires on arrival at an ambush (no pawns until triggered) and never fires while dormant enemies hide in fog. A waypoint worker springs a waiting ambush an hour after arrival and sends "Swept" once no awake enemy is left. Unswept waypoint sites survive the patrol leaving their map (`Site.ShouldRemoveMapNow` postfix). The fail timer is a plain quest delay. A periodic repair counts waypoints that vanished unswept (older builds) as swept, so stuck Patrols in existing saves complete |
+| 2026-10-26 | Free-time Drill stops at the target (capped at 99%) and restarts only 5% below it, so members at a 100% target no longer hop between drill buildings |
+| 2026-10-26 | Campaign tracks vary: 1–3 middle stages (`middleStageCount`), never the same set as the previous campaign. `stageCosts` is the longest track; shorter tracks take the first costs and always end on the assault's. Each campaign stores its own costs (older saves rebuild theirs from the def) |
+| 2026-10-26 | Corporals provide 1 command point (covering their own slot), Sergeants and Sergeant Majors 2, so the unit can grow before a second officer. The enlistment ceremony is disabled at the colors with the slot count when the unit has no free command slot |
+| 2026-10-26 | Playtest round 5. Supply forecasts count issued kit carried by members off the drop maps (caravans, other maps, shuttles) toward the first drop map, which already supplies their headcount. A cooked meal counts the "company stock" memory once in food choice: vanilla scored one entry per base, so a meal with both bases ranked below raw food. Defend the FOB and Assault the FOB waves pass only when every group of the raid is gone (one lord per arrival group, all sharing the tag); older quests are repaired by a `QuestPart_PassAll` prefix. Drill break threshold −4/−8/−12 points (was −1/−2/−3). New members start at a 25% Drill target; saves keep 0.6 as the omitted-value default so members left at the old default keep it |
+| 2026-10-30 | Weapons from the Quartermaster and supply stay at industrial tech (supersedes the spacer weapons of 2026-10-18; armor and turrets still reach spacer). Sniper rifles are always in stock for long range. With CE, disposable rocket launchers give anti-armor, and the sniper rifle's ammo is always in stock |
+| 2026-11-01 | Letting a contract or campaign mission offer lapse costs 3 standing, so ignoring HQ isn't comfortable (supersedes "ignoring an offer costs nothing"). Redeployment orders and officer offers keep their larger penalties; the service contract offer and the rotation offer stay free |
+| 2026-11-01 | Companies are neutral to the Empire by default. Old saves are repaired once on load: companies become neutral to the Empire, and a signed colony that is hostile to it returns to neutral at goodwill 0 |
+| 2026-11-08 | The Quartermaster sells go-juice (8–16). With Biotech it also sells one genepack holding every hussar gene, enough to assemble a hussar xenogerm, and buys genepacks |

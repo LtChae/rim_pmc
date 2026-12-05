@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+
+  <!--
+    The Empire is a permanent enemy of every faction not on this list. Listing the company makes companies start
+    neutral to it, so signing a service contract doesn't make the Empire the colony's enemy.
+  -->
+  <Operation Class="PatchOperationFindMod">
+    <mods>
+      <li>Royalty</li>
+    </mods>
+    <match Class="PatchOperationAdd">
+      <xpath>Defs/FactionDef[defName="Empire"]/permanentEnemyToEveryoneExcept</xpath>
+      <value>
+        <li>PMC_Company</li>
+      </value>
+    </match>
+  </Operation>
+
+</Patch>

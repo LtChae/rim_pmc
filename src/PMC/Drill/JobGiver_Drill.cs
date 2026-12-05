@@ -31,7 +31,7 @@ namespace PMC
             if (DrillRules.InDrillHour(pawn))
                 return DrillHourPriority;
             TimeAssignmentDef assignment = pawn.timetable?.CurrentAssignment ?? TimeAssignmentDefOf.Anything;
-            if (assignment == TimeAssignmentDefOf.Anything && need.BelowTarget)
+            if (assignment == TimeAssignmentDefOf.Anything && need.WantsFreeTimeDrill)
                 return FreeTimePriority;
             return 0f;
         }

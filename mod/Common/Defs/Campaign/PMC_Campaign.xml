@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!--
+    Campaigns: HQ's offensive against one enemy faction. Analyzed Intel unlocks the stages one at a time; the last
+    stage is the assault on the enemy FOB. Three won campaigns earn Rotating Out. Code: PMC.CampaignManager.
+    All numbers are placeholders until playtesting.
+  -->
+  <PMC.CampaignDef>
+    <defName>PMC_Campaign</defName>
+    <label>campaign</label>
+    <stageCosts>
+      <li>4</li>
+      <li>6</li>
+      <li>8</li>
+      <li>10</li>
+      <li>14</li>
+    </stageCosts>
+    <firstMission>PMC_CampaignRecon</firstMission>
+    <lastMission>PMC_CampaignAssault</lastMission>
+    <middleMissions>
+      <li>PMC_CampaignDepotStrike</li>
+      <li>PMC_CampaignHighValueTarget</li>
+      <li>PMC_CampaignConvoyAmbush</li>
+      <li>PMC_CampaignCounterattack</li>
+    </middleMissions>
+    <!-- Each campaign draws this many middle stages, never the same set twice running. -->
+    <middleStageCount>1~3</middleStageCount>
+    <operationNamer>PMC_NamerOperation</operationNamer>
+    <firstCampaignDays>10~15</firstCampaignDays>
+    <standDownDays>2~3</standDownDays>
+    <reofferDays>3</reofferDays>
+    <failRefund>0.5</failRefund>
+    <garrisonGrowth>1.1</garrisonGrowth>
+    <campaignBonus>5</campaignBonus>
+    <winStanding>10</winStanding>
+    <dropChance>0.15</dropChance>
+    <carrierIntel>1</carrierIntel>
+    <leaderIntel>3</leaderIntel>
+    <contractIntel>1~2</contractIntel>
+    <targetContractIntel>2~4</targetContractIntel>
+    <captureIntel>3</captureIntel>
+    <analyzeTicksPerItem>625</analyzeTicksPerItem>
+    <campaignsToRotate>3</campaignsToRotate>
+    <rotationReofferDays>30</rotationReofferDays>
+    <rotationQuest>PMC_RotatingOut</rotationQuest>
+  </PMC.CampaignDef>
+
+  <!-- Operation names: two words, a hard adjective and a plain noun. -->
+  <RulePackDef>
+    <defName>PMC_NamerOperation</defName>
+    <rulePack>
+      <rulesStrings>
+        <li>r_name->Operation [opAdj] [opNoun]</li>
+        <li>opAdj->Iron</li>
+        <li>opAdj->Quiet</li>
+        <li>opAdj->Grey</li>
+        <li>opAdj->Long</li>
+        <li>opAdj->Cold</li>
+        <li>opAdj->Bitter</li>
+        <li>opAdj->Red</li>
+        <li>opAdj->Hollow</li>
+        <li>opAdj->Patient</li>
+        <li>opAdj->Broken</li>
+        <li>opAdj->Northern</li>
+        <li>opAdj->Narrow</li>
+        <li>opAdj->Steady</li>
+        <li>opAdj->Brass</li>
+        <li>opAdj->Sudden</li>
+        <li>opAdj->Distant</li>
+        <li>opNoun->Ledger</li>
+        <li>opNoun->Harrow</li>
+        <li>opNoun->Lantern</li>
+        <li>opNoun->Anvil</li>
+        <li>opNoun->Causeway</li>
+        <li>opNoun->Furrow</li>
+        <li>opNoun->Gate</li>
+        <li>opNoun->Kestrel</li>
+        <li>opNoun->Millstone</li>
+        <li>opNoun->Orchard</li>
+        <li>opNoun->Pike</li>
+        <li>opNoun->Quarry</li>
+        <li>opNoun->Ridge</li>
+        <li>opNoun->Saddle</li>
+        <li>opNoun->Tally</li>
+        <li>opNoun->Weir</li>
+      </rulesStrings>
+    </rulePack>
+  </RulePackDef>
+
+  <!-- Intel: what the unit takes off fallen enemies. Worthless to traders; officers analyze it for the campaign. -->
+  <ThingDef ParentName="ResourceBase">
+    <defName>PMC_Intel</defName>
+    <label>intel</label>
+    <description>Captured orders, marked maps, radio logs and notebooks taken from the enemy. Raw, it means little. An officer can work through it (right-click it) to turn it into something HQ can plan a campaign with. No trader has any use for it.</description>
+    <!-- Placeholder art (vanilla schematic) until our own is drawn. -->
+    <graphicData>
+      <texPath>Things/Item/Book/Schematic/Schematic</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <drawSize>(0.8,0.8)</drawSize>
+    </graphicData>
+    <useHitPoints>true</useHitPoints>
+    <healthAffectsPrice>false</healthAffectsPrice>
+    <genericMarketSellable>false</genericMarketSellable>
+    <tradeability>None</tradeability>
+    <statBases>
+      <MaxHitPoints>30</MaxHitPoints>
+      <MarketValue>0</MarketValue>
+      <Mass>0.05</Mass>
+      <Flammability>1</Flammability>
+      <DeteriorationRate>2</DeteriorationRate>
+    </statBases>
+    <thingCategories>
+      <li>ItemsMisc</li>
+    </thingCategories>
+    <stackLimit>25</stackLimit>
+    <smallVolume>true</smallVolume>
+  </ThingDef>
+
+  <!-- The enemy FOB on the world map, once Reconnaissance has found it. A marker only; the assault opens a site here. -->
+  <WorldObjectDef ParentName="StaticWorldObjectBase">
+    <defName>PMC_EnemyFOB</defName>
+    <label>enemy FOB</label>
+    <description>The enemy's forward operating base, found by the unit's reconnaissance. HQ will order the assault when the campaign is ready for it.</description>
+    <worldObjectClass>PMC.WorldObject_PMCEnemyFOB</worldObjectClass>
+    <texture>World/WorldObjects/Sites/Outpost</texture>
+    <expandingIcon>true</expandingIcon>
+    <expandingIconTexture>World/WorldObjects/Expanding/Sites/Outpost</expandingIconTexture>
+    <expandingIconPriority>65</expandingIconPriority>
+  </WorldObjectDef>
+
+  <!-- A company shuttle waiting to take the unit off the planet (Rotating Out). -->
+  <ShipJobDef>
+    <defName>PMC_RotationWait</defName>
+    <jobClass>PMC.ShipJob_PMCRotationWait</jobClass>
+  </ShipJobDef>
+
+</Defs>

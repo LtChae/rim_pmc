@@ -151,7 +151,7 @@
     <defName>PMC_PatrolWaypoint</defName>
     <label>patrol waypoint</label>
     <description>A point on the unit's patrol route. Something may be waiting here, or nothing at all.</description>
-    <workerClass>SitePartWorker</workerClass>
+    <workerClass>PMC.SitePartWorker_PMCPatrolWaypoint</workerClass>
     <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture>
     <expandingIconTexture>World/WorldObjects/Expanding/Sites/Ambush</expandingIconTexture>
     <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart>

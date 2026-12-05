@@ -14,7 +14,14 @@ namespace PMC
     /// </summary>
     public class Need_Drill : Need
     {
-        public const float DefaultTarget = 0.6f;
+        /// <summary>The target a new member starts with: enough to hold "drilled" without costing much colony time.</summary>
+        public const float DefaultTarget = 0.25f;
+
+        /// <summary>
+        /// The target saves omit when it equals this. Older saves wrote nothing for members left at the old
+        /// default (60%), so this stays 0.6 to keep their targets; it is not the starting target.
+        /// </summary>
+        private const float SaveDefaultTarget = 0.6f;
 
         /// <summary>Drain per day by band: below LowBand, below HighBand, and above.</summary>
         public const float LowBand = 0.3f;
@@ -51,7 +58,19 @@ namespace PMC
             }
         }
 
-        public bool BelowTarget => CurLevel < target - 0.005f;
+        /// <summary>How far below target the meter must fall before free-time drilling starts again.</summary>
+        public const float ResumeMargin = 0.05f;
+
+        /// <summary>Where a free-time session stops: the target, but never above what the meter can reach.</summary>
+        public float StopLevel => Mathf.Min(target, JobGiver_Drill.FullLevel);
+
+        public bool ReachedTarget => CurLevel >= StopLevel - 0.005f;
+
+        /// <summary>
+        /// Whether to start a free-time session. Lags the stop point by ResumeMargin, so a member who just finished
+        /// doesn't start again (at another building) the moment the meter ticks down.
+        /// </summary>
+        public bool WantsFreeTimeDrill => CurLevel < StopLevel - ResumeMargin;
 
         /// <summary>Ticks left before Drill starts to fade (0 once it is fading).</summary>
         public int GraceTicksLeft => Mathf.Max(0, lastDrillTick + GraceTicks - Find.TickManager.TicksGame);
@@ -126,7 +145,7 @@ namespace PMC
         public override void ExposeData()
         {
             base.ExposeData();
-            Scribe_Values.Look(ref target, "target", DefaultTarget);
+            Scribe_Values.Look(ref target, "target", SaveDefaultTarget);
             Scribe_Values.Look(ref lastDrillTick, "lastDrillTick", NeverDrilled);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
                 Target = target;

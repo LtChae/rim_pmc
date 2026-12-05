@@ -27,7 +27,7 @@ namespace PMC
             builtFrame = Time.frameCount;
             dropMaps.Clear();
             forecasts.Clear();
-            dropMaps.AddRange(Find.Maps.Where(m => m.IsPlayerHome && SupplyDrops.DropPoint(m) != null));
+            dropMaps.AddRange(SupplyDrops.DropMaps());
             headcount = dropMaps.Count > 0 ? SupplyDrops.Headcount(dropMaps) : new Dictionary<Map, int>();
             foreach (Map map in dropMaps)
                 forecasts[map] = SupplyDrops.Forecast(map, headcount[map]);

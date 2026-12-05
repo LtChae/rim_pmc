@@ -212,7 +212,7 @@
   <PreceptDef>
     <defName>PMC_PromotionParade</defName>
     <label>promotion parade</label>
-    <description>An officer holds a parade at the colors and promotes every eligible soldier at once. Each soldier must already have earned the Performance for their next rank.</description>
+    <description>An officer or the acting commander holds a parade at the colors and promotes every eligible member at once. Each must already have earned the Performance for their next rank, and an officer can only be promoted by a presiding officer who holds that rank or higher.</description>
     <issue>Ritual</issue>
     <preceptClass>Precept_Ritual</preceptClass>
     <visible>false</visible>
@@ -260,8 +260,8 @@
         <mustBeAbleToReachTarget>true</mustBeAbleToReachTarget>
       </li>
       <li Class="PMC.RitualRole_PromotionCandidate">
-        <label>soldier</label>
-        <missingDesc>a soldier eligible for promotion</missingDesc>
+        <label>candidate</label>
+        <missingDesc>a member eligible for promotion</missingDesc>
         <id>candidate</id>
         <required>true</required>
         <maxCount>20</maxCount>
@@ -328,7 +328,7 @@
 
   <RitualOutcomeEffectDef>
     <defName>PMC_PromotionParade</defName>
-    <description>Every assigned soldier who still has the Performance for it is promoted one rank. Parade quality decides how proud they feel.</description>
+    <description>Every assigned member who still has the Performance for it, and whom the presider may promote, goes up one rank. Parade quality decides how proud they feel.</description>
     <workerClass>PMC.RitualOutcomeEffectWorker_Promote</workerClass>
     <allowAttachableOutcome>false</allowAttachableOutcome>
     <givesDevelopmentPoints>false</givesDevelopmentPoints>

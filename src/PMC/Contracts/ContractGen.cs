@@ -12,12 +12,12 @@ namespace PMC
     public static class ContractGen
     {
         /// <summary>
-        /// The contract's enemy: the targeted rival company if HQ aimed this contract at one (ContractTarget),
+        /// The contract's enemy: the faction HQ aimed this contract at, if any (ContractTarget: a campaign target or a rival company),
         /// otherwise any hostile humanlike faction that can field a combat group, rival companies included.
         /// </summary>
         public static bool TryFindEnemy(out Faction enemy)
         {
-            enemy = ContractTarget.Rival;
+            enemy = ContractTarget.Target;
             if (enemy != null)
                 return true;
             return Find.FactionManager.AllFactionsListForReading

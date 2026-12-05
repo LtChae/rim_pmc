@@ -17,4 +17,10 @@
     <allowOpportunisticPrefix>true</allowOpportunisticPrefix>
   </JobDef>
 
+  <JobDef>
+    <defName>PMC_AnalyzeIntelJob</defName>
+    <driverClass>PMC.JobDriver_AnalyzeIntel</driverClass>
+    <reportString>analyzing TargetA.</reportString>
+  </JobDef>
+
 </Defs>

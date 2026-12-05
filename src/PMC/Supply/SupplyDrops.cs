@@ -18,7 +18,7 @@ namespace PMC
         /// <summary>Delivers to every player home map that has a drop point. Returns the number of items dropped.</summary>
         public static int DeliverAll(bool sendLetter = true, bool instant = false)
         {
-            List<Map> dropMaps = Find.Maps.Where(m => m.IsPlayerHome && DropPoint(m) != null).ToList();
+            List<Map> dropMaps = DropMaps();
             if (dropMaps.Count == 0)
                 return 0;
 
@@ -46,12 +46,24 @@ namespace PMC
                     continue;
                 if (Membership.IsSoldier(pawn) && !CommandState.IsActingCommander(pawn) && soldierAllowance-- <= 0)
                     continue;
-                Map map = pawn.MapHeld;
-                if (map == null || !headcount.ContainsKey(map))
-                    map = dropMaps[0];
-                headcount[map]++;
+                headcount[SupplyMapFor(pawn, dropMaps)]++;
             }
             return headcount;
+        }
+
+        /// <summary>Player home maps with a drop point, in map order (the first one supplies everyone off-map).</summary>
+        public static List<Map> DropMaps() => Find.Maps.Where(m => m.IsPlayerHome && DropPoint(m) != null).ToList();
+
+        /// <summary>
+        /// The drop map that supplies this pawn: the one it is on, else the first drop map (caravans, deployments,
+        /// shuttles in flight). Without drop maps, the map it is on.
+        /// </summary>
+        public static Map SupplyMapFor(Pawn pawn, List<Map> dropMaps)
+        {
+            Map held = pawn.MapHeld;
+            if (held != null && dropMaps.Contains(held))
+                return held;
+            return dropMaps.Count > 0 ? dropMaps[0] : held;
         }
 
         /// <summary>
@@ -167,7 +179,10 @@ namespace PMC
             }
         }
 
-        /// <summary>Issued items already held by the unit on this map: on the ground, worn, equipped and carried.</summary>
+        /// <summary>
+        /// Issued items already held by the unit for this map: loose on the map, plus worn, equipped and carried by
+        /// the pawns it supplies (see SupplyMapFor), so kit away in a caravan or on another map is not sent again.
+        /// </summary>
         public static Dictionary<ThingDef, int> CountIssuedStock(Map map) => CountIssuedStock(map, Entitlement.CurrentLines);
 
         /// <param name="lines">The supplied lines whose loose stock on the map is counted.</param>
@@ -187,9 +202,11 @@ namespace PMC
                 foreach (Thing t in map.listerThings.ThingsOfDef(line.thing))
                     Add(t);
             }
-            foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned)
+            List<Map> dropMaps = DropMaps();
+            // Snapshot: PawnsFinder refills one shared list on every access.
+            foreach (Pawn pawn in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.ToList())
             {
-                if (pawn.Faction == null || !pawn.Faction.IsPlayer || !pawn.RaceProps.Humanlike)
+                if (!pawn.RaceProps.Humanlike || SupplyMapFor(pawn, dropMaps) != map)
                     continue;
                 if (pawn.apparel != null)
                 {

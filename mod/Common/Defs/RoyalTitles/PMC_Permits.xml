@@ -66,7 +66,7 @@
   <RoyalTitlePermitDef ParentName="PMC_PermitBase">
     <defName>PMC_EmergencySupplies</defName>
     <label>emergency supplies</label>
-    <description>Request an unscheduled drop of 20 company rations and 6 medicine kits. Also the usual way an officer feeds the civilians who follow the unit.</description>
+    <description>Request an unscheduled drop of 20 company rations and 6 medicine kits. For when the regular drops can't keep the unit going.</description>
     <workerClass>RoyalTitlePermitWorker_DropResources</workerClass>
     <minTitle>PMC_SecondLieutenant</minTitle>
     <cooldownDays>30</cooldownDays>

@@ -19,6 +19,7 @@
   <!-- Rituals -->
   <PMC_RitualRole_MustBeOfficer>{PAWN_nameDef} is not an officer of the unit.</PMC_RitualRole_MustBeOfficer>
   <PMC_RitualRole_NoFreeSlot>The unit has no free command slot. More officers are needed before anyone else can enlist.</PMC_RitualRole_NoFreeSlot>
+  <PMC_Enlist_NoCapacity>The unit is at its command limit ({USED} of {TOTAL} slots used). Promote soldiers to corporal or sergeant, or bring in another officer, before anyone else can enlist.</PMC_Enlist_NoCapacity>
   <PMC_RitualRole_NeedsUniform>{PAWN_nameDef} must wear company-issued apparel to enlist.</PMC_RitualRole_NeedsUniform>
   <PMC_RitualRole_NotEligibleForPromotion>{PAWN_nameDef} is not eligible for promotion.</PMC_RitualRole_NotEligibleForPromotion>
   <PMC_EnlistSucceeded>{PAWN_nameDef} has enlisted as {RANK}.</PMC_EnlistSucceeded>
@@ -63,7 +64,7 @@
   <PMC_DrillNeedTip>Target: {TARGET}. Below the target, this member drills in free time as well as in Drill hours.\nAfter drilling, the level holds for {GRACE}. Then it fades by {LOW} a day when low, {MID} when middling and {HIGH} when sharp.</PMC_DrillNeedTip>
   <PMC_DrillGraceTip>Holding steady for another {LEFT}.</PMC_DrillGraceTip>
   <PMC_DrillGizmoTitle>Drill</PMC_DrillGizmoTitle>
-  <PMC_DrillGizmoTip>Drill: {LEVEL}\nTarget: {TARGET}\n\nDrag to set the target. Below it, this member drills in free time. In Drill hours they drill until full.</PMC_DrillGizmoTip>
+  <PMC_DrillGizmoTip>Drill: {LEVEL}\nTarget: {TARGET}\n\nDrag to set the target. Below it, this member drills in free time. In Drill hours they drill for the whole block, even when full, and their skills keep training.</PMC_DrillGizmoTip>
 
   <!-- Plans -->
   <PMC_PlanTier_Basic>basic</PMC_PlanTier_Basic>
@@ -99,6 +100,7 @@
   <PMC_UnitTabPlans>Plans</PMC_UnitTabPlans>
   <PMC_UnitTabRoster>Roster</PMC_UnitTabRoster>
   <PMC_UnitTabSupply>Supply</PMC_UnitTabSupply>
+  <PMC_UnitTabCampaign>Campaign</PMC_UnitTabCampaign>
   <PMC_UnitDays>{0} d</PMC_UnitDays>
   <PMC_UnitHours>{0} h</PMC_UnitHours>
   <PMC_UnitPerDay>{0}/day</PMC_UnitPerDay>
@@ -158,6 +160,7 @@
   <PMC_PlanEffectSupplyInterval>time between supply drops x{0}</PMC_PlanEffectSupplyInterval>
   <PMC_PlanEffectStandingShortfall>supply lost to poor standing x{0}</PMC_PlanEffectStandingShortfall>
   <PMC_PlanEffectBadIntel>chance of bad intel x{0}</PMC_PlanEffectBadIntel>
+  <PMC_PlanEffectIntelDrop>Intel dropped by enemy fighters x{0}</PMC_PlanEffectIntelDrop>
   <PMC_PlanEffectRecruitInterval>time between recruits x{0}</PMC_PlanEffectRecruitInterval>
   <PMC_PlanEffectJoy>recreation gain x{0}</PMC_PlanEffectJoy>
   <PMC_PlanEffectFobWarning>attack warning +{0} days</PMC_PlanEffectFobWarning>
@@ -168,7 +171,7 @@
   <PMC_RosterHeader>Soldiers {USED} / {TOTAL} slots   Unit size {SIZE}   Plan slots {SLOTS}   Staff hours {HOURS}/day</PMC_RosterHeader>
   <PMC_RosterCapacityOk>Command at strength: {0} free slots.</PMC_RosterCapacityOk>
   <PMC_RosterOverstretched>Overstretched by {0}: understrength in {1} unless capacity returns.</PMC_RosterOverstretched>
-  <PMC_RosterUnderstrength>Understrength: {0} soldiers beyond capacity. They go unsupplied, Drill fades faster and plans weaken.</PMC_RosterUnderstrength>
+  <PMC_RosterUnderstrength>Understrength: {0} soldiers beyond capacity. They go unsupplied, Drill fades faster and plans cost more upkeep.</PMC_RosterUnderstrength>
   <PMC_RosterOfficers>Command</PMC_RosterOfficers>
   <PMC_RosterNoOfficers>No officer on duty, and no NCO senior enough to stand in.</PMC_RosterNoOfficers>
   <PMC_RosterCommandPoints>command {0}</PMC_RosterCommandPoints>
@@ -197,7 +200,7 @@
   <PMC_SupplyLastDrop>Last drop: {DATE}, {COUNT} items.</PMC_SupplyLastDrop>
   <PMC_SupplySize>What drives it</PMC_SupplySize>
   <PMC_SupplyHeadcount>Headcount: {0} members (followers are never supplied).</PMC_SupplyHeadcount>
-  <PMC_SupplyStanding>Standing {STANDING}: drops cover {FACTOR} of the shortfall.</PMC_SupplyStanding>
+  <PMC_SupplyStanding>Standing {STANDING}: drops cover {FACTOR} of the shortfall and come at {FACTOR} of the usual pace.</PMC_SupplyStanding>
   <PMC_SupplyStandingLogistics>(without the logistics plan: {0})</PMC_SupplyStandingLogistics>
   <PMC_SupplyUnderstrength>Understrength: {0} soldiers beyond capacity are not covered.</PMC_SupplyUnderstrength>
   <PMC_SupplyForecast>Forecast</PMC_SupplyForecast>
@@ -231,9 +234,9 @@
   <PMC_BoardAdjournedLabel>Board adjourned</PMC_BoardAdjournedLabel>
   <PMC_BoardAdjournedText>HQ's officer waited, but the promotion board was never held. The officer is flying home. Request another board when the unit is ready.</PMC_BoardAdjournedText>
   <PMC_UnderstrengthLabel>Command understrength</PMC_UnderstrengthLabel>
-  <PMC_UnderstrengthText>The unit has had more soldiers than its officers can command for too long. Until the command is back to strength, HQ will not supply the excess, Drill fades faster, plans are weaker and the troops are unsettled.\n\nPromote or commission officers, or wait for HQ to send a replacement.</PMC_UnderstrengthText>
+  <PMC_UnderstrengthText>The unit has had more soldiers than its officers can command for too long. Until the command is back to strength, HQ will not supply the excess, Drill fades faster, plans take more staff work to keep up and the troops are unsettled.\n\nPromote or commission officers, or wait for HQ to send a replacement.</PMC_UnderstrengthText>
   <PMC_ActingCommanderLabel>Acting commander</PMC_ActingCommanderLabel>
-  <PMC_ActingCommanderText>With no officer on duty, {PAWN_labelShort} has taken acting command of the unit. {PAWN_pronoun} provides {POINTS} command slots and can lead promotion parades, but cannot swear in recruits or commission officers.\n\nHQ will send a replacement officer.</PMC_ActingCommanderText>
+  <PMC_ActingCommanderText>With no officer on duty, {PAWN_labelShort} has taken acting command of the unit, providing {POINTS} command slots. An acting commander can lead promotion parades, but cannot swear in recruits or commission officers.\n\nHQ will send a replacement officer.</PMC_ActingCommanderText>
   <PMC_AlertOverstretched>Command overstretched</PMC_AlertOverstretched>
   <PMC_AlertUnderstrength>Command understrength</PMC_AlertUnderstrength>
   <PMC_AlertCommandCounts>{USED} soldiers for {TOTAL} command slots.</PMC_AlertCommandCounts>
@@ -242,6 +245,7 @@
 
   <!-- Contracts -->
   <PMC_StandingReason_ContractFailed>a contract failed</PMC_StandingReason_ContractFailed>
+  <PMC_StandingReason_MissionIgnored>the unit ignored a mission from HQ</PMC_StandingReason_MissionIgnored>
   <PMC_ContractPaidLabel>{CURRENCY} paid</PMC_ContractPaidLabel>
   <PMC_ContractPaidText>HQ has paid out for "{QUEST}". The {CURRENCY} was split among the unit members who took part:\n\n{LIST}</PMC_ContractPaidText>
   <PMC_SplitSuffix>(split)</PMC_SplitSuffix>
@@ -285,10 +289,11 @@
   <PMC_InheritedEnemiesText>The colony has taken on the enemies of {FACTION_name}:\n\n{LIST}\n\nRival companies stay hostile for as long as the contract lasts, and most contracts will be aimed at them.</PMC_InheritedEnemiesText>
   <PMC_ScenarioEmployerText>The unit serves {FACTION_name}. Its people wear the company's colors.</PMC_ScenarioEmployerText>
   <PMC_WelcomeLabel>Unit standing orders</PMC_WelcomeLabel>
-  <PMC_WelcomeText>How the unit works:\n\n- Unit colors: officers hold enlistment ceremonies here to turn camp followers into soldiers, and promotion parades for those with enough Performance. Each officer can command only so many soldiers.\n- Supply drops: every few days HQ drop-pods rations, uniforms, rifles, armor and medicine, enough for the soldiers and officers on the base. They come down at a powered orbital trade beacon or ship landing beacon if the base has one, otherwise at the unit colors, so keep open sky nearby. Followers are never supplied, and selling issued kit is noticed.\n- Drill: soldiers lose their edge unless they train. Schedule Drill blocks and build a firing range and a sparring dummy, or form up at the unit colors.\n- Operations table: officers draft plans there that strengthen the whole unit, then review them every few days.\n- Contracts: HQ offers missions every few days. They pay in Performance, shared among the members who take part, and in company scrip. Officers spend Performance on rank and on support permits.\n- Quartermaster: the company keeps a supply ship in orbit that sells weapons, armor and turrets for scrip, and buys them too. Call it from a comms console; trading needs an orbital trade beacon.\n- Standing: failed contracts, ignored orders and lost unit colors lower the unit's standing, and with it the supply HQ sends.</PMC_WelcomeText>
+  <PMC_WelcomeText>How the unit works:\n\n- Unit colors: officers hold enlistment ceremonies here to turn camp followers into soldiers, and promotion parades for those with enough Performance. Each officer can command only so many soldiers.\n- Supply drops: every few days HQ drop-pods cooking stock, field rations, uniforms, rifles, armor and medicine, enough for the unit's soldiers and officers. They come down at a powered orbital trade beacon or ship landing beacon if the base has one, otherwise at the unit colors, so keep open sky nearby. Followers are never supplied, and issued kit is company property: no trader will buy it.\n- Drill: soldiers lose their edge unless they train. Schedule Drill blocks and build a firing range and a sparring dummy, or form up at the unit colors.\n- Operations table: officers draft plans there that strengthen the whole unit, then review them every few days.\n- Contracts: HQ offers missions every few days. They pay in Performance, shared among the members who take part, and in company scrip. Members spend Performance on rank, and sergeants and officers also spend it on support permits.\n- Quartermaster: the company keeps a supply ship in orbit that sells weapons, armor and turrets for scrip, and buys them too. Call it from a comms console; trading needs an orbital trade beacon.\n- Standing: failed contracts, ignored orders and lost unit colors lower the unit's standing, and with it the size and frequency of HQ's drops.</PMC_WelcomeText>
 
   <!-- Quartermaster -->
   <PMC_QuartermasterName>{FACTION_name} quartermaster</PMC_QuartermasterName>
+  <PMC_XenotypeGenepackName>{XENOTYPE} genes</PMC_XenotypeGenepackName>
   <PMC_QuartermasterArrived>{0} is in orbit. It trades in company scrip; call it from a comms console.</PMC_QuartermasterArrived>
   <PMC_QuartermasterLeft>{0} has left orbit now that the colony is no longer under contract.</PMC_QuartermasterLeft>
   <PMC_QuartermasterReturned>{0} is back in orbit with fresh stock.</PMC_QuartermasterReturned>
@@ -308,4 +313,83 @@
   <PMC_BadIntelPatrol>The threat at this waypoint is much heavier than HQ's intel reported. The briefing was wrong; the fight is real.</PMC_BadIntelPatrol>
   <PMC_SweepWaypoint>Sweep {0}</PMC_SweepWaypoint>
   <PMC_WaypointSwept>{CARAVAN} swept a patrol waypoint: all clear.</PMC_WaypointSwept>
+  <PMC_WaypointSweptSite>Patrol waypoint swept: no enemies left.</PMC_WaypointSweptSite>
+
+  <!-- Campaigns -->
+  <PMC_CampaignIntelCost>{0} intel</PMC_CampaignIntelCost>
+  <PMC_CampaignOpenedLabel>{OPERATION}</PMC_CampaignOpenedLabel>
+  <PMC_CampaignOpenedText>HQ has opened a campaign: {OPERATION}, against {TARGET_name}.\n\nThe unit gathers Intel from fallen enemies and company contracts, and an officer analyzes it (right-click an Intel stack). Each stage of the campaign costs Intel to unlock, and HQ then offers its mission:\n\n{TRACK}\n\nTaking the enemy's forward operating base wins the campaign. There is no deadline.</PMC_CampaignOpenedText>
+  <PMC_CampaignTargetLostLabel>Campaign on hold</PMC_CampaignTargetLostLabel>
+  <PMC_CampaignTargetLostText>{OLD_name} no longer counts as an enemy, and HQ has no other target for {OPERATION}. Any open mission has been withdrawn and its Intel returned. The campaign keeps its progress and resumes when HQ finds a new enemy.</PMC_CampaignTargetLostText>
+  <PMC_CampaignRetargetedLabel>Campaign retargeted</PMC_CampaignRetargetedLabel>
+  <PMC_CampaignRetargetedText>{OLD_name} no longer counts as an enemy, so HQ has turned {OPERATION} against {TARGET_name}. The campaign keeps its progress. Any open mission has been withdrawn with no penalty and its Intel returned.</PMC_CampaignRetargetedText>
+  <PMC_CampaignTargetFoundText>HQ has found a new enemy for {OPERATION}: {TARGET_name}. The campaign picks up where it left off.</PMC_CampaignTargetFoundText>
+  <PMC_CampaignStageFailed>The {STAGE} mission failed. HQ salvaged {REFUND} of the Intel spent on it.</PMC_CampaignStageFailed>
+  <PMC_CampaignWonLabel>{OPERATION} won</PMC_CampaignWonLabel>
+  <PMC_CampaignWonText>The enemy FOB has fallen. {OPERATION} against {TARGET} is over, and it is the unit's win.\n\nHQ thanks the unit: every member gets {BONUS} {CURRENCY}, and the unit gains {STANDING} standing.\n\nCampaigns won: {WINS} of the {NEEDED} that complete a tour. The war goes on: {TARGET} still holds its settlements, and HQ will open the next campaign after the unit moves to a new sector.</PMC_CampaignWonText>
+
+  <PMC_IntelDelivered>HQ has sent {COUNT} Intel for {QUEST}.</PMC_IntelDelivered>
+  <PMC_IntelRewardDesc>{COUNT} Intel for the campaign, sent by HQ whichever reward is chosen</PMC_IntelRewardDesc>
+  <PMC_IntelAnalyzed>{PAWN_labelShort} analyzed {COUNT} Intel. Campaign pool: {POOL}.</PMC_IntelAnalyzed>
+  <PMC_AnalyzeIntel>Analyze intel ({COUNT})</PMC_AnalyzeIntel>
+  <PMC_AnalyzeIntelOfficersOnly>officers only</PMC_AnalyzeIntelOfficersOnly>
+  <PMC_AlertUnanalyzedIntel>Unanalyzed intel</PMC_AlertUnanalyzedIntel>
+  <PMC_AlertUnanalyzedIntelDesc>{COUNT} Intel is lying around unanalyzed. The campaign's next stage, {STAGE}, needs {COST} Intel and the pool holds {POOL}.\n\nRight-click the Intel with an officer to analyze it.</PMC_AlertUnanalyzedIntelDesc>
+
+  <PMC_EnemyFOBNotAuthorized>Assault not yet authorized.</PMC_EnemyFOBNotAuthorized>
+  <PMC_EnemyFOBAuthorized>HQ has authorized the assault.</PMC_EnemyFOBAuthorized>
+  <PMC_ReconTimeLeft>Watch ends in {0}</PMC_ReconTimeLeft>
+  <PMC_ReconTimeLeftTip>The post must be held until {0}</PMC_ReconTimeLeftTip>
+  <PMC_BadIntelRecon>The patrol that found the observation post is far bigger than HQ expected. The briefing was wrong; the fight is real.</PMC_BadIntelRecon>
+  <PMC_BadIntelDepot>The depot's garrison is much stronger than HQ's intel reported. The briefing was wrong; the fight is real.</PMC_BadIntelDepot>
+  <PMC_BadIntelHVT>The officer's bodyguard is much larger than HQ's intel reported. The briefing was wrong; the fight is real.</PMC_BadIntelHVT>
+  <PMC_BadIntelConvoy>The convoy's escort is much stronger than HQ's intel reported. The briefing was wrong; the fight is real.</PMC_BadIntelConvoy>
+  <PMC_BadIntelAssault>The FOB's garrison is far stronger than HQ's estimate. The briefing was wrong; the fight is real.</PMC_BadIntelAssault>
+  <PMC_AssaultReinforcementsLabel>FOB calls for help</PMC_AssaultReinforcementsLabel>
+  <PMC_AssaultReinforcementsText>The enemy FOB has radioed for help. Relief forces are coming in from outside the base and will hit the unit from behind. The FOB isn't taken until they are beaten too.</PMC_AssaultReinforcementsText>
+
+  <PMC_RotationShuttlesIn>Shuttles arrive in {0}</PMC_RotationShuttlesIn>
+  <PMC_RotationShuttlesOn>The rotation shuttles are due on {0}</PMC_RotationShuttlesOn>
+  <PMC_RotationShuttlesLabel>Rotation shuttles landing</PMC_RotationShuttlesLabel>
+  <PMC_RotationShuttlesText>{COUNT} company shuttles are landing to take the unit off the planet. Load everyone and everything that should leave, then give the order to lift off. Whoever is aboard leaves for good.\n\nThe shuttles will wait {DAYS} days, then leave with whoever is aboard. Expect trouble while they wait.</PMC_RotationShuttlesText>
+  <PMC_RotationLiftOff>Lift off</PMC_RotationLiftOff>
+  <PMC_RotationLiftOffDesc>Send this tour's shuttles off the planet with everyone aboard. This ends the game.</PMC_RotationLiftOffDesc>
+  <PMC_RotationShuttleDeparts>Leaves the planet in {TIME}.</PMC_RotationShuttleDeparts>
+  <PMC_RotationCreditsIntro>The company shuttles climbed out of the atmosphere and docked with the transport waiting in orbit. The unit's tour was over.</PMC_RotationCreditsIntro>
+  <PMC_RotationCreditsEnding>Somewhere far away there would be a debrief, a pay settlement and a few days of rest before the next posting. For now the unit slept, with nobody shooting at it, for the first time in years.</PMC_RotationCreditsEnding>
+
+  <PMC_CampaignPoolOnly>Intel pool: {0}, held for the next campaign.</PMC_CampaignPoolOnly>
+  <PMC_CampaignVs>vs</PMC_CampaignVs>
+  <PMC_CampaignRival>rival company</PMC_CampaignRival>
+  <PMC_CampaignNoTarget>HQ is looking for a target</PMC_CampaignNoTarget>
+  <PMC_CampaignNone>No campaign under way</PMC_CampaignNone>
+  <PMC_CampaignsWon>Campaigns won</PMC_CampaignsWon>
+  <PMC_CampaignRotateIn>({0} to rotate out)</PMC_CampaignRotateIn>
+  <PMC_CampaignRotateOffered>(Rotating Out offered)</PMC_CampaignRotateOffered>
+  <PMC_CampaignRotateAgain>(Rotating Out available again in {0} days)</PMC_CampaignRotateAgain>
+  <PMC_CampaignFirstIn>HQ will open a campaign in about {0} days.</PMC_CampaignFirstIn>
+  <PMC_CampaignFirstSoon>HQ will open a campaign some days after the contract is signed.</PMC_CampaignFirstSoon>
+  <PMC_CampaignAwaitingRotation>Campaign won. HQ is waiting for the unit's answer on Rotating Out.</PMC_CampaignAwaitingRotation>
+  <PMC_CampaignRedeploying>Redeploying. The next campaign opens after the move.</PMC_CampaignRedeploying>
+  <PMC_CampaignStandingDown>Standing down. Next campaign in {0} days.</PMC_CampaignStandingDown>
+  <PMC_CampaignDay>day {0}</PMC_CampaignDay>
+  <PMC_CampaignUnderWay>under way</PMC_CampaignUnderWay>
+  <PMC_CampaignOffered>offered</PMC_CampaignOffered>
+  <PMC_CampaignUnlocked>unlocked</PMC_CampaignUnlocked>
+  <PMC_CampaignNext>Next: {STAGE}    {POOL} / {COST} intel  ({MORE} more)</PMC_CampaignNext>
+  <PMC_CampaignNextUnlocked>Next: {STAGE}    unlocked</PMC_CampaignNextUnlocked>
+  <PMC_CampaignIntelFrom>Intel from: fighters of {TARGET} or any rival company ({CHANCE}, officers always), company contracts (+{ANY}, +{AGAINST} against {TARGET})</PMC_CampaignIntelFrom>
+  <PMC_CampaignFOBFound>Enemy FOB: located, {0} tiles from the base.</PMC_CampaignFOBFound>
+  <PMC_CampaignFOBUnknown>Enemy FOB: not yet located (Reconnaissance finds it).</PMC_CampaignFOBUnknown>
+  <PMC_CampaignUnanalyzed>Unanalyzed intel on your maps: {COUNT} ({WHERE}).</PMC_CampaignUnanalyzed>
+  <PMC_CampaignUnanalyzedEnough>Enough to unlock once analyzed.</PMC_CampaignUnanalyzedEnough>
+  <PMC_CampaignMissionOffered>Mission: offered, "{QUEST}" (expires in {LEFT})</PMC_CampaignMissionOffered>
+  <PMC_CampaignMissionOngoing>Mission: under way, "{QUEST}"</PMC_CampaignMissionOngoing>
+  <PMC_CampaignMissionReoffer>Mission: the offer lapsed. HQ offers it again in {0} days.</PMC_CampaignMissionReoffer>
+  <PMC_CampaignMissionNone>Mission: none yet.</PMC_CampaignMissionNone>
+  <PMC_CampaignOpenQuest>Open quest</PMC_CampaignOpenQuest>
+  <PMC_CampaignHistory>History</PMC_CampaignHistory>
+  <PMC_CampaignHistoryNone>No campaigns won yet.</PMC_CampaignHistoryNone>
+  <PMC_CampaignHistoryLine>{OPERATION}   vs {TARGET}   won day {DAY}</PMC_CampaignHistoryLine>
+  <PMC_CampaignHistoryAssault>(assault: {0} members)</PMC_CampaignHistoryAssault>
 </LanguageData>

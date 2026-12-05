@@ -8,7 +8,7 @@
   <StatDef>
     <defName>PMC_PlanningSpeed</defName>
     <label>planning speed</label>
-    <description>How fast this person turns staff work into plans: briefings, rosters, orders and estimates. Each point is one staff hour per hour of work at an operations table.</description>
+    <description>How fast this person turns staff work into plans: briefings, rosters, orders and estimates. At 100%, an hour of work at an operations table produces one staff hour.</description>
     <category>PawnWork</category>
     <defaultBaseValue>1</defaultBaseValue>
     <minValue>0.1</minValue>

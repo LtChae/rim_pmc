@@ -22,6 +22,9 @@ namespace PMC
             AcceptanceReport can = target.Thing.TryGetComp<CompUnitColors>()?.CanUseNow ?? true;
             if (!can.Accepted)
                 return can.Reason ?? "";
+            // Say so on the gizmo rather than let the dialog report that no camp follower is available.
+            if (parent?.def == PMC_DefOf.PMC_Enlistment && !Capacity.HasFreeSlot())
+                return "PMC_Enlist_NoCapacity".Translate(Capacity.Used().Named("USED"), Capacity.Total().Named("TOTAL")).Resolve();
             return true;
         }
     }
