@@ -32,7 +32,7 @@ docs/design/       the mod's design (pmc-design.md is the source of truth for fe
 tools/             PowerShell helpers (validate, find-def, deploy, check-log, originality-check, decompile)
 .claude/skills/    project skills (rimworld-*)
 mod/               the mod itself (created by the rimworld-new-mod skill); junctioned into the game's Mods folder
-src/               C# project(s); build output goes to mod/1.7/Assemblies (mod/1.6/Assemblies is a frozen last 1.6 build)
+src/               C# project(s); build output goes to mod/1.7/Assemblies
 art/               full-size source art (not shipped); scale into mod/ with tools/scale-texture.ps1 (docs/kb/14-art-style.md)
 .reference/        decompiled game code. Gitignored, never commit or redistribute
 ```

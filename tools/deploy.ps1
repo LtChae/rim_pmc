@@ -40,7 +40,7 @@ if (Test-Path $link) {
 }
 
 if ($Activate) {
-    if (Get-Process -Name RimWorldWin64 -ErrorAction SilentlyContinue) { throw 'RimWorld is running; close it before editing ModsConfig.xml (the game overwrites it on exit).' }
+    if (Get-Process -Name RimWorld, RimWorldWin64 -ErrorAction SilentlyContinue) { throw 'RimWorld is running; close it before editing ModsConfig.xml (the game overwrites it on exit).' }
     $about = (Read-XmlFile (Join-Path $ModDir 'About\About.xml')).ModMetaData
     $pid_ = ([string]$about.packageId).ToLowerInvariant()
     $cfgPath = Join-Path $UserDataDir 'Config\ModsConfig.xml'
