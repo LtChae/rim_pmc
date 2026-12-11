@@ -688,7 +688,7 @@ namespace PMC
         public void ExposeData()
         {
             if (Scribe.mode == LoadSaveMode.Saving)
-                history.RemoveAll(r => !PMCGameComponent.WillBeSaved(r.pawn));
+                history.RemoveAll(r => !PMCGameComponent.WillBeSavedAsReference(r.pawn));
             Scribe_Collections.Look(ref plans, "plans", LookMode.Deep);
             Scribe_Deep.Look(ref draft, "draft");
             Scribe_Deep.Look(ref suspended, "suspended");

@@ -362,17 +362,24 @@ namespace PMC
         public static bool WillBeSaved(Pawn pawn) =>
             pawn != null && !pawn.Discarded && (pawn.Spawned || pawn.ParentHolder != null || pawn.IsWorldPawn());
 
+        /// <summary>
+        /// For our own Scribe_References: a plain reference to a destroyed thing is written as "null" (vanilla's
+        /// CheckSaveReferenceToDestroyedThing), so a destroyed pawn must be dropped before saving too.
+        /// </summary>
+        public static bool WillBeSavedAsReference(Pawn pawn) => WillBeSaved(pawn) && !pawn.Destroyed;
+
         public override void ExposeData()
         {
             base.ExposeData();
             if (Scribe.mode == LoadSaveMode.Saving)
             {
-                dischargeRecords.RemoveAll(kv => !WillBeSaved(kv.Key));
-                appliedPolicyStatus.RemoveAll(kv => !WillBeSaved(kv.Key));
-                announcedEligible.RemoveWhere(p => !WillBeSaved(p));
+                dischargeRecords.RemoveAll(kv => !WillBeSavedAsReference(kv.Key));
+                appliedPolicyStatus.RemoveAll(kv => !WillBeSavedAsReference(kv.Key));
+                announcedEligible.RemoveWhere(p => !WillBeSavedAsReference(p));
             }
-            Scribe_Collections.Look(ref dischargeRecords, "dischargeRecords", LookMode.Reference, LookMode.Deep, ref tmpRecordPawns, ref tmpRecords);
-            Scribe_Collections.Look(ref appliedPolicyStatus, "appliedPolicyStatus", LookMode.Reference, LookMode.Value, ref tmpStatusPawns, ref tmpStatuses);
+            // logNullErrors off: saves written before WillBeSavedAsReference can hold null keys; PostLoadInit drops them.
+            Scribe_Collections.Look(ref dischargeRecords, "dischargeRecords", LookMode.Reference, LookMode.Deep, ref tmpRecordPawns, ref tmpRecords, logNullErrors: false);
+            Scribe_Collections.Look(ref appliedPolicyStatus, "appliedPolicyStatus", LookMode.Reference, LookMode.Value, ref tmpStatusPawns, ref tmpStatuses, logNullErrors: false);
             Scribe_Collections.Look(ref announcedEligible, "announcedEligible", LookMode.Reference);
             Scribe_Values.Look(ref nextSupplyTick, "nextSupplyTick");
             Scribe_Values.Look(ref nextContractTick, "nextContractTick");

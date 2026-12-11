@@ -299,11 +299,34 @@ namespace PMC
             Check(sample.All(p => p.equipment?.Primary?.def.defName == "Gun_AssaultRifle"),
                 $"field contractors carry the issued rifle ({string.Join(", ", sample.Select(p => p.equipment?.Primary?.def.defName ?? "none").Distinct())})");
 
+            // Every contractor is generated in the whole kit (apparelRequired). Say why a piece is missing if one is.
+            var bare = new List<string>();
+            for (int i = 0; i < 40; i++)
+            {
+                Pawn p = i < sample.Count ? sample[i] : PawnGenerator.GeneratePawn(new PawnGenerationRequest(fieldKind, Faction.OfPlayer,
+                    developmentalStages: DevelopmentalStage.Adult, canGeneratePawnRelations: false));
+                foreach (ThingDef req in fieldKind.apparelRequired)
+                {
+                    if (p.apparel.WornApparel.Any(a => a.def == req))
+                        continue;
+                    bare.Add($"{req.defName} on {p.LabelShort} (xenotype {p.genes?.Xenotype?.defName ?? "none"}, head {p.story?.headType?.defName}, " +
+                        $"body {p.story?.bodyType?.defName}, hasParts {ApparelUtility.HasPartsToWear(p, req)}, canWear {req.apparel.PawnCanWear(p)}, " +
+                        $"wears {string.Join("/", p.apparel.WornApparel.Select(a => a.def.defName))})");
+                }
+            }
+            Check(bare.Count == 0, $"field contractors are generated in the whole kit (missing: {string.Join("; ", bare)})");
+
             // The uniform moodlet: the full issued kit in the uniform color, checked on an unspawned contractor.
             Pawn dressed = sample[2];
             foreach (Apparel a in dressed.apparel.WornApparel)
                 SupplyDrops.DyeUniform(a);
-            Check(ThoughtWorker_InUniform.InUniform(dressed), "a contractor in the full issued kit, dyed, is in uniform");
+            string Worn(Pawn p) => string.Join(", ", p.apparel.WornApparel.Select(a =>
+            {
+                CompColorable c = a.TryGetComp<CompColorable>();
+                return c == null ? a.def.defName : $"{a.def.defName} ({(c.Active ? c.Color.ToString() : "undyed")})";
+            }));
+            Check(ThoughtWorker_InUniform.InUniform(dressed),
+                $"a contractor in the full issued kit, dyed, is in uniform (wears {Worn(dressed)}; uniform color {SupplyDrops.UniformColor})");
             Apparel dyeable = dressed.apparel.WornApparel.FirstOrDefault(a => a.TryGetComp<CompColorable>() != null);
             dyeable?.SetColor(UnityEngine.Color.white, reportFailure: false);
             Check(dyeable != null && !ThoughtWorker_InUniform.InUniform(dressed), $"a uniform piece in the wrong color breaks the uniform ({dyeable?.def.defName})");

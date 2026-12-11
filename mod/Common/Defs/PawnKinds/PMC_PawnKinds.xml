@@ -114,6 +114,8 @@
     <backstoryCryptosleepCommonality>0</backstoryCryptosleepCommonality>
     <apparelMoney>0~0</apparelMoney>
     <apparelAllowHeadgearChance>1</apparelAllowHeadgearChance>
+    <!-- PlayerColony's apparelStuffFilter only allows Synthread, which would silently drop the metal helmet. -->
+    <ignoreFactionApparelStuffRequirements>true</ignoreFactionApparelStuffRequirements>
     <apparelRequired>
       <li>Apparel_CollarShirt</li>
       <li>Apparel_Pants</li>
