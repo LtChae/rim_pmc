@@ -55,8 +55,6 @@ namespace PMC
             need.Gain(ext.drillPerHour * delta / TicksPerHour);
             if (ext.skill != null)
                 pawn.skills?.Learn(ext.skill, ext.xpPerTick * delta);
-            if (ext.restFallPerHour > 0f && pawn.needs?.rest != null)
-                pawn.needs.rest.CurLevel -= ext.restFallPerHour * delta / TicksPerHour;
 
             // In Drill hours the session runs its full length, as meditation does: the meter caps but skills still train.
             if (DrillRules.InDrillHour(pawn))

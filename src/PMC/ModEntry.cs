@@ -13,6 +13,7 @@ namespace PMC
         {
             Settings = GetSettings<PMCSettings>();
             new Harmony(content.PackageId).PatchAll(typeof(PMCMod).Assembly);
+            PMCBackCompatibility.Register();
             PMCSelfTest.ScheduleMigrationLoad();
             Log.Message($"[PMC] loaded v{content.ModMetaData.ModVersion}");
         }

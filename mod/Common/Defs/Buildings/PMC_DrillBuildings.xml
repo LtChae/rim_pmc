@@ -2,8 +2,7 @@
 <Defs>
 
   <!--
-    Drill activity buildings. Placeholder graphics reference vanilla texPaths until original art exists.
-    Each is used by one member at a time from its interaction cell; the unit colors (flagpole) is the
+    Drill activity buildings. Each is used by one member at a time from its interaction cell; the unit colors (flagpole) is the
     parade ground for formation drill.
   -->
 
@@ -102,44 +101,6 @@
         <drillPerHour>0.07</drillPerHour>
         <skill>Melee</skill>
         <xpPerTick>0.06</xpPerTick>
-      </li>
-    </modExtensions>
-  </ThingDef>
-
-  <!--
-    Shelved for the first release (art cost): not buildable or tradeable, so it never appears in play. Drill works
-    without it. Kept, with its values, so saves that hold one still load and it can come back. To restore it, delete
-    the designationCategory and tradeability lines below and add it back to the Drill need and welcome text.
-  -->
-  <ThingDef ParentName="PMC_DrillBuildingBase">
-    <defName>PMC_ObstacleCourse</defName>
-    <designationCategory IsNull="True" />
-    <tradeability>None</tradeability>
-    <label>obstacle course</label>
-    <description>Walls, beams and crawl nets for fitness drill. The quickest way to restore Drill, but it leaves members tired.</description>
-    <graphicData>
-      <texPath>Things/Building/Joy/HoopstoneRing</texPath>
-      <graphicClass>Graphic_Single</graphicClass>
-      <color>(120,110,90)</color>
-      <drawSize>(3,1.2)</drawSize>
-    </graphicData>
-    <size>(3,1)</size>
-    <interactionCellOffset>(0,0,-1)</interactionCellOffset>
-    <passability>PassThroughOnly</passability>
-    <pathCost>60</pathCost>
-    <fillPercent>0.3</fillPercent>
-    <statBases>
-      <MaxHitPoints>150</MaxHitPoints>
-      <WorkToBuild>1400</WorkToBuild>
-      <Mass>25</Mass>
-      <Flammability>1.0</Flammability>
-    </statBases>
-    <costStuffCount>60</costStuffCount>
-    <uiOrder>2212</uiOrder>
-    <modExtensions>
-      <li Class="PMC.DrillActivityExtension">
-        <drillPerHour>0.10</drillPerHour>
-        <restFallPerHour>0.06</restFallPerHour>
       </li>
     </modExtensions>
   </ThingDef>

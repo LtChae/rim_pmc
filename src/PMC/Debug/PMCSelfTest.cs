@@ -2066,11 +2066,8 @@ namespace PMC
 
             // ---- activities ----
             Check(JobGiver_Drill.CanUse(soldier, (Building)flagpole, flagpole.def.GetModExtension<DrillActivityExtension>(), out _), "members can form up at the unit colors");
-            foreach (string shelved in new[] { "PMC_ObstacleCourse", "PMC_SupplyBeacon" })
-            {
-                ThingDef def = DefDatabase<ThingDef>.GetNamed(shelved);
-                Check(def.designationCategory == null && def.tradeability == Tradeability.None, $"{shelved} is shelved: not buildable or tradeable");
-            }
+            ThingDef beacon = DefDatabase<ThingDef>.GetNamed("PMC_SupplyBeacon");
+            Check(beacon.designationCategory == null && beacon.tradeability == Tradeability.None, "PMC_SupplyBeacon is shelved: not buildable or tradeable");
             // The dummy faces its interaction cell: at North (the default) the pawn stands south and sees the front.
             ThingDef dummyDef = PMC_DefOf.PMC_SparringDummy;
             Graphic dummyGraphic = dummyDef.graphic;

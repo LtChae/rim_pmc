@@ -403,7 +403,6 @@ The window has four sub-tabs (`TabRecord`, as Research does for its Main and Ano
 - **Scheduled with a Drill timetable block**, like Royalty's Meditate block.
 - **Activities:**
   - **Firing range:** Shooting XP.
-  - **Obstacle course:** fitness. *Shelved for the first release* (art cost); the def stays, unbuildable.
   - **Sparring ring:** Melee XP.
   - **Parade-ground zone:** discipline.
 
@@ -754,3 +753,4 @@ A colony serves the company only once it has signed a **service contract**. Ever
 | 2026-11-01 | Letting a contract or campaign mission offer lapse costs 3 standing, so ignoring HQ isn't comfortable (supersedes "ignoring an offer costs nothing"). Redeployment orders and officer offers keep their larger penalties; the service contract offer and the rotation offer stay free |
 | 2026-11-01 | Companies are neutral to the Empire by default. Old saves are repaired once on load: companies become neutral to the Empire, and a signed colony that is hostile to it returns to neutral at goodwill 0 |
 | 2026-11-08 | The Quartermaster sells go-juice (8–16). With Biotech it also sells one genepack holding every hussar gene, enough to assemble a hussar xenogerm, and buys genepacks |
+| 2026-12-04 | The obstacle course is out of scope. Its def, its `restFallPerHour` drill option and its docs are removed. It was unbuildable and untradeable since 2026-10-19, before any save existed, so no save holds one |

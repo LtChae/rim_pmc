@@ -19,9 +19,6 @@ namespace PMC
         public bool requiresRangedWeapon;
         public bool requiresViolence = true;
 
-        /// <summary>Extra rest lost per hour (hard physical training).</summary>
-        public float restFallPerHour;
-
         /// <summary>0 = one user at the interaction cell; otherwise how many members can form up around it.</summary>
         public int formationSlots;
         public float formationRadius = 4f;
