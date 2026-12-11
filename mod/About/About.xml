@@ -3,14 +3,38 @@
   <name>Rim PMC</name>
   <author>Liegeman</author>
   <packageId>Liegeman.RimPMC</packageId>
+  <url>https://github.com/LtChae/rim_pmc</url>
   <modVersion>0.1.0</modVersion>
   <supportedVersions>
-    <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description>Run your colony as a unit of a private military company. HQ supplies rations, uniforms and weapons; your soldiers earn Performance, climb an enlisted and officer rank ladder, and fulfil contracts. Requires Royalty.
+  <description>Run your colony as a unit of a private military company. HQ keeps you fed, uniformed and armed. In return your soldiers take contracts, climb the ranks and fight the company's wars, until the company rotates the unit off the planet.
 
-Icons from game-icons.net under CC BY 3.0: "Divided square" and "Rank 1" by Skoll, "Star medal" and "Stars stack" by Delapouite, "Knife fork" by Lorc. Full credits in About/Credits.md.</description>
+Features
+- Membership: colonists are camp followers until an officer enlists them in a ritual. Only soldiers and officers are supplied, ranked and paid, so a small unit can live inside a larger colony.
+- Ranks: an enlisted and an officer ladder built on Royalty titles. Members earn Performance and spend it on promotions. Sergeants can order a charge, and Sergeant Majors can also tell the line to hold.
+- Support permits: higher ranks call in mortar fire, emergency supplies, engineers, special weapons, a company shuttle and reinforcements.
+- Supply: HQ drop-pods the shortfall of an authorized stock (nutrient bases for your cooks, field rations, uniforms, rifles, armor). Issued gear can't be sold, and losing it costs you standing with the company.
+- Drill: soldiers keep a Drill meter up at firing ranges, sparring dummies and in formation at the unit colors, for steadier nerves and better aim.
+- Plans: officers spend staff hours at an operations table on unit-wide plans, managed from a new Unit tab with the roster and the supply forecast.
+- Contracts: patrols, holding a position, defending the base, deployments and assaults on enemy camps, paid in Performance and company scrip.
+- The Quartermaster: a company trade ship in orbit that only takes scrip.
+- Rival companies: several companies share the planet and all of them are at war. Signing with one makes its rivals your enemies.
+- Campaigns: gather Intel to unlock a track of missions against an enemy faction (reconnaissance, depot strikes, ambushes and more), then storm its forward base. A won campaign moves the unit to a new sector.
+- Rotating Out: after three won campaigns HQ offers to lift the unit off the planet, an ending in the style of the DLC endings.
+- Fortunes of war: lost supply drops, an absent Quartermaster and bad intel.
+
+Starting
+Pick the "Company Field Unit" scenario, or sign a service contract mid-game from a comms console. Safe to add to an existing save. Removing it from a save, or leaving a contract once signed, is not supported.
+
+Requirements and compatibility
+- Requires Harmony and Royalty. Ideology, Biotech, Anomaly and Odyssey are optional.
+- Combat Extended: supported (ammo in the supply and at the Quartermaster). Tested on RimWorld 1.7 with CE's 1.6 release.
+- Vanilla Apparel Expanded: the military uniform replaces the issued shirt and pants.
+
+Early release: numbers are still being tuned, and some art is placeholder.
+
+Credits: icons from game-icons.net under CC BY 3.0: "Divided square" and "Rank 1" by Skoll; "Star medal", "Stars stack" and "Upgrade" by Delapouite; "Defensive wall" by HeavenlyDog; "Knife fork" by Lorc. Full credits in About/Credits.md.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

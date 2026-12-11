@@ -66,3 +66,42 @@ Thing steel = ThingMaker.MakeThing(ThingDefOf.Steel);
 # IncidentWorker override signatures dictated by the RimWorld API; every mod with an incident has them verbatim.
 protected override bool CanFireNowSub(IncidentParms parms)
 protected override bool TryExecuteWorker(IncidentParms parms)
+
+# Phase 9 / 1.7 release scan (2026-12-04). Override signatures dictated by the RimWorld API: they must match the base
+# declaration exactly (ThingComp.PostDestroy, WorldObject.GetFloatMenuOptions, QuestPart.QuestLookTargets / Notify_PawnKilled).
+public override void PostDestroy(DestroyMode mode, Map previousMap)
+public override IEnumerable<FloatMenuOption> GetFloatMenuOptions(Caravan caravan)
+public override IEnumerable<GlobalTargetInfo> QuestLookTargets
+public override void Notify_PawnKilled(Pawn pawn, DamageInfo? dinfo)
+
+# Harmony postfix on TradeUtility.PlayerSellableNow(Thing t, ...): Harmony binds arguments by name, so the parameter
+# must be called t, and __result is Harmony's fixed name for the return value.
+public static void Postfix(Thing t, ref bool __result)
+
+# One-line vanilla idioms with no other natural spelling: the standard goto toils, a site part's thing holder,
+# making silver, opening the Quests tab, extending an inspect string, and a Scribe call whose save label is the
+# field name (inSignal* is vanilla's QuestPart naming).
+yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.ClosestTouch).FailOnDespawnedNullOrForbidden(TargetIndex.A);
+yield return Toils_Goto.GotoCell(TargetIndex.C, PathEndMode.OnCell);
+sitePart.things = new ThingOwner<Thing>(sitePart);
+Thing silver = ThingMaker.MakeThing(ThingDefOf.Silver);
+Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Quests);
+var sb = new StringBuilder(base.GetInspectString());
+Scribe_Values.Look(ref inSignalArrested, "inSignalArrested");
+
+# More RimWorld API override signatures (BackCompatibilityConverter, JobDriver/FloatMenuOptionProvider,
+# CaravanArrivalAction, StockGenerator). They must match the base declaration exactly; the bodies are our own.
+public override bool AppliesToVersion(int majorVer, int minorVer) => true;
+public override Type GetBackCompatibleType(Type baseType, string providedClassName, XmlNode node) => null;
+protected override bool RequiresManipulation => true;
+public override FloatMenuAcceptanceReport StillValid(Caravan caravan, PlanetTile destinationTile)
+protected override FloatMenuOption GetSingleOptionFor(Thing clickedThing, FloatMenuContext context)
+public override IEnumerable<Thing> GenerateThings(PlanetTile forTile, Faction faction = null)
+
+# Harmony postfix on Faction.TryMakeInitialRelationsWith(Faction other): __instance is Harmony's fixed name and
+# other is the vanilla parameter name, so every mod patching it writes this line.
+public static void Postfix(Faction __instance, Faction other)
+
+# Single vanilla calls with no other spelling: discarding a pawn, and the standard reachability test.
+Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.Discard);
+if (!pawn.CanReach(clickedThing, PathEndMode.ClosestTouch, Danger.Deadly))
